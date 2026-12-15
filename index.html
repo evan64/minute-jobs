@@ -137,6 +137,12 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 .tw b{font-weight:400;color:#c8a0ff;font-size:14px}.tw small{display:block;color:var(--mut);font-size:8px}
 .chips2{display:flex;flex-wrap:wrap;gap:6px}.chip{background:var(--case);border-radius:8px;padding:6px 8px;font-size:8px;color:var(--mut)}.chip.on{color:#ff5a7a}
 </style>
+<style>
+.br.mast{margin-top:8px}.tal3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.para{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(135deg,#3a1a4a,#1b1530);border:2px solid #b07aff;border-radius:12px;padding:10px;margin-top:8px;font-size:10px}
+.para small{display:block;color:var(--mut);font-size:7px;line-height:1.7}.para.lock{opacity:.5}
+@media(max-width:480px){.tal3{grid-template-columns:1fr}}
+</style>
 <div id="ov"></div>
 
 <style>
@@ -240,7 +246,7 @@ const SLOTS=['weapon','armor','acc'];
 const frameC=lv=>lv>=40?'#ff7af0':lv>=25?'#ffcf3f':lv>=10?'#c8d0dc':'#8a6a4a';
 
 /* ---------- talents: two branches of three nodes per job, 5 ranks each ---------- */
-const TK={atkP:'% attack',hpP:'% HP',defP:'% defense',magP:'% magic',crit:'% crit',cdr:'% ability recharge',ls:'% lifesteal',gold:'% gold',heal:'% healing',dr:'% less damage taken',evade:'% dodge',abil:'% ability damage'};
+const TK={free:'% chance to recast instantly',atkP:'% attack',hpP:'% HP',defP:'% defense',magP:'% magic',crit:'% crit',cdr:'% ability recharge',ls:'% lifesteal',gold:'% gold',heal:'% healing',dr:'% less damage taken',evade:'% dodge',abil:'% ability damage'};
 const TAL={
  warrior:[['Slayer',[['Brute Force','atkP',.04],['Keen Edge','crit',.03],['Executioner','abil',.08]]],['Guardian',[['Toughness','hpP',.05],['Plate Mastery','defP',.06],['Bulwark','dr',.03]]]],
  thief:[['Rogue',[['Sharp Knives','atkP',.04],['Vital Spots','crit',.04],['Quick Hands','cdr',.05]]],['Scoundrel',[['Pickpocket','gold',.06],['Evasion','evade',.02],['Second Wind','ls',.01]]]],
@@ -271,6 +277,7 @@ const TAL={
 const GEM={ruby:{n:'Ruby',st:'atk',v:2,c:'#ff4060'},sapphire:{n:'Sapphire',st:'mag',v:2,c:'#4a90ff'},diamond:{n:'Diamond',st:'def',v:2,c:'#e0f0ff'},emerald:{n:'Emerald',st:'hp',v:6,c:'#40e070'},
  topaz:{n:'Topaz',fx:'gold',v:.08,c:'#ffc040',d:'+8% gold'},onyx:{n:'Onyx',fx:'crit',v:.03,c:'#b090d0',d:'+3% crit'},blood:{n:'Bloodstone',fx:'ls',v:.02,c:'#d02040',d:'+2% lifesteal'}};
 const LM=L=>Math.pow(1.06,L),TM=t=>t*Math.pow(1.05,t-1);
+const gemStacks=()=>{const m={};for(const g of S.gems){const k=g.gem+':'+g.tier;(m[k]=m[k]||{gem:g.gem,tier:g.tier,ids:[]}).ids.push(g.id)}return Object.values(m).sort((a,b)=>b.tier-a.tier||a.gem.localeCompare(b.gem))};
 const gemTxt=g=>{const d=GEM[g.gem];return d.n+' T'+g.tier+' ('+(d.st?d.st.toUpperCase()+'+'+nf(d.v*TM(g.tier)):d.d)+')'};
 const RULES={blood:{n:'Blood Pact',d:"Wearer's abilities recharge twice as fast, but each cast costs 5% of their max HP."},
  rotate:{n:'Carousel',d:'Every 5s the hero at the front of the line rotates to the back.'},
@@ -426,23 +433,27 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const need=lv=>Math.round(10+8*Math.pow(lv,1.6));
 const gs=d=>Math.pow(1+d,1.5);
 function base(j,L){const c=CLS[j],m=LM(L);return{hp:(c.hp+c.g.hp*L)*m,atk:(c.atk+c.g.atk*L)*m,def:(c.def+c.g.def*L)*m,mag:(c.mag+c.g.mag*L)*m,spd:c.spd}}
-const FX0=()=>({atkP:0,hpP:0,defP:0,magP:0,crit:0,cdr:0,ls:0,gold:0,heal:0,dr:0,evade:0,abil:0});
+const FX0=()=>({free:0,atkP:0,hpP:0,defP:0,magP:0,crit:0,cdr:0,ls:0,gold:0,heal:0,dr:0,evade:0,abil:0});
 function calc(h){const j=h.job,s=base(j,jl(h)-1),fx=FX0();
  for(const k of SLOTS){const it=h.eq[k];if(!it)continue;for(const st in it.st)s[st]+=it.st[st];
   for(const g of it.sock||[])if(g){const d=GEM[g.gem];if(d.st)s[d.st]+=Math.round(d.v*TM(g.tier));else fx[d.fx]+=d.v}}
  const cf=CLS[j].fx;if(cf)for(const k in cf)fx[k]+=cf[k];
  if(S.merits)for(const m of MER)if(m[4])fx[m[4]]+=m[5]*mr(m[0]);
  {const sc={};for(const x of activeHeroes())for(const k of SLOTS){const it=x.eq[k];if(it&&it.set!=null)sc[it.set]=(sc[it.set]||0)+1}for(const r in sc){const b=SETS[r].b;if(sc[r]>=2)fx[b[0][0]]+=b[0][1];if(sc[r]>=4)fx[b[1][0]]+=b[1][1]}}
- const tr=h.tal[j]||{};TAL[j].forEach((br,bi)=>br[1].forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[bi*3+ni]||0)}));
+ const tr=h.tal[j]||{};TAL[j].forEach((br,bi)=>br[1].forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[bi*3+ni]||0)}));MAST.forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[6+ni]||0)});
  s.hp*=1+fx.hpP;s.atk*=1+fx.atkP;s.def*=1+fx.defP;s.mag*=1+fx.magP;
+ {const pg=1+.01*(tr[9]||0),as=Math.pow(1.06,mr('asc'));for(const k of ['hp','atk','def','mag'])s[k]*=pg*as}
  for(const k of ['hp','atk','def','mag'])s[k]=Math.round(s[k]);s.spd=+s.spd.toFixed(2);s.fx=fx;return s}
+// talent board: nodes 0-5 are the job's two branches (5 ranks, 10 from Lv 50), 6-8 Mastery (Lv 60, 5 ranks), 9 Paragon (Lv 80, no cap)
+const MAST=[['Overflow','free',.01],['Fortitude','hpP',.03],['Devastation','abil',.04]];
+const talMax=(i,lv)=>i<6?(lv>=50?10:5):i<9?(lv>=60?5:0):(lv>=80?1e9:0);
 const talSpent=h=>Object.values(h.tal[h.job]||{}).reduce((a,b)=>a+b,0);
 const talFree=h=>jl(h)-1-talSpent(h);
 const hitRate=cd=>1/(Math.ceil(cd/TAP-1e-9)*TAP);
 function dpsOf(j,s){const fx=s.fx||FX0();let d=s.atk*hitRate(CLS[j].cd)*(1+(j==='monk'?.2:.07)+fx.crit);return d+s.mag*.35*s.spd}
 const power=()=>Math.round(activeHeroes().reduce((a,h)=>a+dpsOf(h.job,calc(h)),0));
 // the party you are *expected* to have at difficulty d: six base jobs at level 2d+1 with Magic gear of tier floor(d)+1, no accessory
-function expStats(j,d){const c=CLS[j],s=base(j,2*d),t=Math.floor(d)+1,r=1.2;
+function expStats(j,d){const c=CLS[j],L=Math.min(2*d,CAP-1),s=base(j,L),t=Math.floor(d)+1,r=1.2,ax=Math.pow(1.06,Math.max(0,2*d-(CAP-1)));for(const k of ['hp','atk','def','mag'])s[k]*=ax;
  for(const it of [IT[c.ew],IT[c.ea]])for(const k in it.st)s[k]+=it.st[k]*(k==='spd'?t:TM(t))*r;return s}
 const EXP={};
 function expDps(d){const k=d.toFixed(2);if(EXP[k]==null)EXP[k]=Math.round(BASE.reduce((a,j)=>a+dpsOf(j,expStats(j,d)),0));return EXP[k]}
@@ -653,8 +664,11 @@ const RELIC_STEP=[null,{nm:'',mul:1,mats:8,sh:60},{nm:'Awakened ',mul:1.15,mats:
 const relicReg=(j,s)=>{const i=JOBS.indexOf(j);return s===1?i%3:s===2?3+i%3:6+i%4};
 const MER=[['hp','Vitality','+1% HP',30,'hpP',.01],['atk','Strength','+1% attack',30,'atkP',.01],['mag','Intellect','+1% magic',30,'magP',.01],['def','Guard','+1% defense',30,'defP',.01],
  ['cdr','Alacrity','+1% ability recharge',20,'cdr',.01],['gold','Fortune','+2% gold',25],['drop','Treasure Hunter','+2% gear drop rate',25],['xp','Insight','+2% XP',25]];
+// merit caps grow by 10 ranks (5 for recharge) with every Cycle; Ascension has no cap and works like a level beyond 99 for every hero
+const merMax=m=>m[0]==='cdr'?m[3]+5*S.cycle:m[3]+10*S.cycle;
+const ASC_COST=18;
 const mr=k=>(S.merits&&S.merits.r[k])||0;
-const merCost=k=>1+Math.floor(mr(k)/5);
+const merCost=k=>k==='asc'?ASC_COST:1+Math.floor(mr(k)/5);
 const MXP=()=>Math.round(need(CAP)/3);
 const BEST=[50,500,5000],btier=k=>BEST.filter(x=>(S.kills[k]||0)>=x).length;
 const WMODS=[{k:'regen',n:'Regenerating foes',d:'Monsters regenerate 3% HP per second.'},{k:'gems',n:'Gem rush',d:'Guardians always drop gems, and monsters sometimes do.'},{k:'noitem',n:'No supplies',d:'Potions, feathers and elixirs can’t be used.'},
@@ -802,7 +816,7 @@ function finish(){G.state='done';G.auto=false;hold=0;delete S.runs[G.si];sfx('wi
 
 /* ---------- loop ---------- */
 let hold=0,holdT=0;
-function castAb(m,id){const a=ABI[id];m.cds[id]=a.cd;m.cast=.4;m.agcd=.5;pop(a.n,memX(m),GY-44,'#9fd0ff');G.caster=m;a.go(m);
+function castAb(m,id){const a=ABI[id];m.cds[id]=a.cd;if(m.fx.free&&Math.random()<m.fx.free){m.cds[id]=a.cd*.1;pop('Free cast!',memX(m),GY-58,'#ff9af0')}m.cast=.4;m.agcd=.5;pop(a.n,memX(m),GY-44,'#9fd0ff');G.caster=m;a.go(m);
  if(wears(m,'echo')&&Math.random()<.3&&G.state==='play'){pop('Echo!',memX(m),GY-52,'#ff9af0');a.go(m)}G.caster=null;
  if(wears(m,'blood'))m.hp=Math.max(1,m.hp-m.s.hp*.05)}
 function tickAbilities(dt){const fight=!!FF();
@@ -928,6 +942,8 @@ const condSel=(h,id,a)=>a.pas?'':`<select data-gm="${id}" aria-label="When to ca
 function diffTxt(it,cur){const ks=new Set([...Object.keys(it.st),...Object.keys(cur?cur.st:{})]);return [...ks].map(k=>{const d=(it.st[k]||0)-(cur&&cur.st[k]||0);if(!d)return '';const v=k==='spd'?Math.round(d*100)+'%':nf(d);return `<span class="${d>0?'ok':'bad'}">${k.toUpperCase()}${d>0?'+':''}${v}</span>`}).filter(Boolean).join(' ')||'<span style="color:var(--mut)">same stats</span>'}
 function heroCard(x){const act=S.active.includes(x.id);
  return `<button class="hc ${x.id===selId?'sel':''} ${reorder&&act?'rmode':''} ${swapA===x.id?'pick':''} ${act?'':'bn'}" data-o="${x.id}" style="--fr:${frameC(jl(x))}"><canvas data-h="${x.id}" width="10" height="12"></canvas><b>${esc(x.name.slice(0,8))}</b><small>${S.exp[x.id]?'Away':CLS[x.job].sh+' '+jl(x)}${act?' · '+(x.row==='front'?'F':'B'):''}</small></button>`}
+function tnode(h,idx,nd,prev){const lv=jl(h),tr=h.tal[h.job]||{},r=tr[idx]||0,mx=talMax(idx,lv),cap5=idx<6?10:5,can=talFree(h)>0&&r<mx&&prev>=2;
+ return `<button class="tn ${r?'on':''}" data-tn="${idx}" ${can?'':'disabled'}><span>${nd[0]} <span style="color:var(--mut)">${r}/${mx||cap5}</span></span><span class="pips">${'●'.repeat(Math.min(r,cap5))}${'○'.repeat(Math.max(0,(mx||cap5)-r))}</span><small>${nd[1]==='dr'?'−':'+'}${+(nd[2]*100).toFixed(1)}${TK[nd[1]]} each${idx%3&&prev<2?' · 2 in the node above first':''}${idx<6&&lv<50&&r>=5?' · ranks 6–10 at Lv 50':''}</small></button>`}
 function partyTab(){
  const act=activeHeroes(),h=hero(selId)||act[0];selId=h.id;const c=CLS[h.job],s=calc(h),lv=jl(h),n=slotsFor(lv),isAct=S.active.includes(h.id);
  const bench=S.roster.filter(x=>!S.active.includes(x.id));
@@ -956,8 +972,9 @@ function partyTab(){
  else if(ptab==='talents'){
   const tr=h.tal[h.job]||{},free=talFree(h);
   body=`<div class="row2 tight"><span class="hint"><b style="color:var(--acc)">${free}</b> point${free===1?'':'s'} to spend · 1 per level</span>${mode==='town'?`<button class="btn alt" id="treset">Reset ${nf(20*priceMul())} G</button>`:''}</div>
-  <div class="tal">${TAL[h.job].map((br,bi)=>`<div class="br"><b>${br[0]}</b>${br[1].map((nd,ni)=>{const idx=bi*3+ni,r=tr[idx]||0,prev=ni?(tr[idx-1]||0):2,can=free>0&&r<5&&prev>=2;
-   return `<button class="tn ${r?'on':''}" data-tn="${idx}" ${can?'':'disabled'}><span>${nd[0]}</span><span class="pips">${'●'.repeat(r)}${'○'.repeat(5-r)}</span><small>${nd[1]==='dr'?'−':'+'}${+(nd[2]*100).toFixed(1)}${TK[nd[1]]} each${ni&&prev<2?' · 2 above first':''}</small></button>`}).join('')}</div>`).join('')}</div>`}
+  <div class="tal">${TAL[h.job].map((br,bi)=>`<div class="br"><b>${br[0]}</b>${br[1].map((nd,ni)=>tnode(h,bi*3+ni,nd,ni?(tr[bi*3+ni-1]||0):2)).join('')}</div>`).join('')}</div>
+  <div class="br mast"><b>Mastery ${lv<60?'· opens at Lv 60':''}</b><div class="tal3">${MAST.map((nd,ni)=>tnode(h,6+ni,nd,ni?(tr[5+ni]||0):2)).join('')}</div></div>
+  <div class="para ${lv<80?'lock':''}"><div><b>Paragon</b> <span class="pips">${tr[9]||0}</span><small>${lv<80?'Opens at Lv 80. ':''}Every point: +1% HP, attack, defense and magic. No cap, so spare points always count.</small></div><div class="ud"><button data-tn="9" ${lv>=80&&free>0?'':'disabled'}>+1</button><button data-tall="1" ${lv>=80&&free>0?'':'disabled'}>All ${free}</button></div></div>`}
  else if(ptab==='skills'){
   const eq=h.jab[h.job]||[],gsrc={};for(const k of SLOTS){const it=h.eq[k];if(it&&it.ab)gsrc[it.ab]=it}
   const slotsHtml=Array.from({length:n},(_,i)=>{const id=eq[i];if(!id)return `<div class="sk empty">Slot ${i+1} · empty — pick one below</div>`;const a=ABI[id];
@@ -995,23 +1012,27 @@ function forgeTab(){const all=[];for(const h of S.roster)for(const k of SLOTS)if
  const sel=fsel&&findItem(fsel);let panel='<p class="tiny">Pick an item below to work on it.</p>';
  if(sel){const it=sel.it,cost=k=>FC[k](it),b=(k,lab,ok=true)=>`<button class="btn" data-fx="${k}" ${ok&&S.shards>=cost(k)?'':'disabled'}>${lab} ${cost(k)}◈</button>`;
   const socks=(it.sock||[]).map((g,i)=>g?`<div class="it"><div><span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span></div><button class="alt" data-un="${i}" ${S.shards>=FC.un(it)?'':'disabled'}>Remove ${FC.un(it)}◈</button></div>`
-   :`<div class="it"><div>◇ Empty socket<small>${S.gems.length?'Choose a gem:':'No gems yet. Elites and bosses drop them.'}</small><div class="row2">${S.gems.map(g=>`<button class="btn alt" data-in="${i}:${g.id}" style="min-height:34px;color:${GEM[g.gem].c}">${gemTxt(g)}</button>`).join('')}</div></div></div>`).join('');
+   :`<div class="it"><div>◇ Empty socket<small>${S.gems.length?'Choose a gem:':'No gems yet. Elites and bosses drop them.'}</small><div class="row2">${gemStacks().map(st=>`<button class="btn alt" data-in="${i}:${st.ids[0]}" style="min-height:34px;color:${GEM[st.gem].c}">${gemTxt(st)} ×${st.ids.length}</button>`).join('')}</div></div></div>`).join('');
   panel=`${itemRow(it,'',sel.h&&sel.h.name)}<div class="row2">${it.relic?b('rt','Retemper to T'+progTier(),it.tier<progTier()):b('re','Reroll stats')+b('up','Upgrade rarity',it.rar<3)+b('ab','Reroll ✦',it.rar>=2)}</div>${socks?`<div class="list">${socks}</div>`:'<p class="tiny">Only Rare (1) and Legendary (2) gear has sockets. Upgrade rarity to add them.</p>'}`}
- const gems=S.gems.length?S.gems.map(g=>`<span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span>`).join(' · '):'none yet';
+ const gstk=gemStacks(),gems=gstk.length?`${S.gems.length} gems in ${gstk.length} stacks`:'none yet';
+ const gemList=gstk.length?`<h2>Gem pouch · fuse 3 of the same gem into one 3 tiers higher</h2><div class="list">${gstk.map(st=>`<div class="it"><div><span style="color:${GEM[st.gem].c}">◆ ${gemTxt(st)}</span> <b style="color:var(--acc)">×${st.ids.length}</b></div><div class="ud"><button data-fz="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>Fuse 3</button><button class="alt" data-fza="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>All</button></div></div>`).join('')}</div>`:'';
  return `<div class="pow">Shards <b style="color:#9fd0ff">${S.shards} ◈</b> · salvage gear in the Town tab to get more.<br>Gems: ${gems}</div>
  <h2>Workbench</h2>${panel}
+ ${gemList}
  <h2>Your gear</h2><div class="list">${all.sort((a,b)=>b[0].rar-a[0].rar||b[0].tier-a[0].tier).map(([it,o])=>itemRow(it,`<button class="${fsel===it.id?'':'alt'}" data-fs="${it.id}">${fsel===it.id?'Selected':'Select'}</button>`,o)).join('')}</div>`}
 
 const genLen=i=>{let n=8;for(let k=0;k<SECS;k++)n+=secLen(i)+(k<SECS-1?8:2);return n};
 function campTab(){const now=Date.now(),M=S.merits;
- const mer=MER.map(([k,n,d,mx])=>{const r=mr(k),c=merCost(k);return `<div class="it"><div>${n} <span style="color:var(--acc)">${r}/${mx}</span><small>${d} per rank · now +${k==='gold'||k==='drop'||k==='xp'?r*2:r}%</small></div><button data-mer="${k}" ${M.pts<c||r>=mx?'disabled':''}>${r>=mx?'MAX':c+' pt'}</button></div>`}).join('');
+ const ar=mr('asc'),asc=`<div class="it on"><div>Ascension <span style="color:#ff9af0">${ar}</span><small>×1.06 HP, attack, defense and magic per rank for every hero, like a level past 99. No cap. Now ×${Math.pow(1.06,ar)<100?Math.pow(1.06,ar).toFixed(2):nf(Math.pow(1.06,ar))}.</small></div><button data-mer="asc" ${M.pts<ASC_COST?'disabled':''}>${ASC_COST} pt</button></div>`;
+ const mer=MER.map(m=>{const [k,n,d]=m,mx=merMax(m),r=mr(k),c=merCost(k);return `<div class="it"><div>${n} <span style="color:var(--acc)">${r}/${mx}</span><small>${d} per rank · now +${k==='gold'||k==='drop'||k==='xp'?r*2:r}%</small></div><button data-mer="${k}" ${M.pts<c||r>=mx?'disabled':''}>${r>=mx?'MAX':c+' pt'}</button></div>`}).join('');
  const capped=S.roster.filter(h=>jl(h)>=CAP).length;
  const away=Object.keys(S.exp).map(id=>{const h=hero(id),e=S.exp[id];if(!h)return '';const left=Math.max(0,e.end-now),done=left<=0;
   return `<div class="it"><div style="display:flex;gap:8px;align-items:center"><canvas data-h="${h.id}" width="10" height="12" style="width:20px;height:24px;image-rendering:pixelated"></canvas><div>${esc(h.name)} · ${e.hours>=1?e.hours+'h':Math.round(e.hours*60)+'m'} trip<small data-left="${e.end}">${done?'Back with loot!':'Returns in '+fmtT(left)}</small></div></div>${done?`<button data-col="${id}">Collect</button>`:`<button class="alt" data-rec="${id}">Recall</button>`}</div>`}).join('');
  const bench=S.roster.filter(h=>!S.active.includes(h.id)&&!S.exp[h.id]);
  const send=bench.map(h=>`<div class="it"><div style="display:flex;gap:8px;align-items:center"><canvas data-h="${h.id}" width="10" height="12" style="width:20px;height:24px;image-rendering:pixelated"></canvas><div>${esc(h.name)}<small>${CLS[h.job].name} Lv ${jl(h)}</small></div></div><div class="ud">${[[1/6,'10m'],[1,'1h'],[8,'8h']].map(([hr,l])=>`<button data-exp="${h.id}:${hr}">${l}</button>`).join('')}</div></div>`).join('');
  return `<div class="pow">Merit points <b style="color:#ff9af0">${M.pts}</b> · next in ${nf(MXP()-M.xp)} XP<br>Heroes at the level ${CAP} cap turn their XP into merits for the whole account. ${capped?capped+' hero'+(capped>1?'es are':' is')+' capped.':'No heroes capped yet.'}</div>
- <h2>Merits · bonuses for every hero</h2><div class="list">${mer}</div>
+ <h2>Ascension · keeps pace with Cycle and tower scaling</h2><div class="list">${asc}</div>
+ <h2>Merits · bonuses for every hero${S.cycle?' · caps raised by Cycle '+(S.cycle+1):' · caps rise with every Cycle'}</h2><div class="list">${mer}</div>
  <h2>Expeditions · benched heroes bring back gold, shards, gems, materials and gear</h2>
  ${away?`<div class="list">${away}</div>`:''}
  <div class="list" style="margin-top:8px">${send||'<p class="tiny">Bench a hero (Party tab) or hire one in a town tavern to send them out. Rewards scale with level and trip length.</p>'}</div>`}
@@ -1079,7 +1100,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  if($('restart'))$('restart').onclick=()=>{delete S.runs[Math.min(S.stage,S.cleared,NST-1)];save();draw()};
  if($('tower'))$('tower').onclick=()=>startRun('tower');
  on('[data-tw]',b=>{S.tower.at=+b.dataset.tw;save();draw()});
- on('[data-mer]',b=>{const k=b.dataset.mer,c=merCost(k),mx=MER.find(m=>m[0]===k)[3];if(S.merits.pts>=c&&mr(k)<mx){S.merits.pts-=c;S.merits.r[k]=mr(k)+1;save();sfx('lvl');draw()}});
+ on('[data-mer]',b=>{const k=b.dataset.mer,c=merCost(k),mx=k==='asc'?1e9:merMax(MER.find(m=>m[0]===k));if(S.merits.pts>=c&&mr(k)<mx){S.merits.pts-=c;S.merits.r[k]=mr(k)+1;save();sfx('lvl');draw()}});
  on('[data-exp]',b=>{const [id,hr]=b.dataset.exp.split(':');if(S.active.includes(id))return;S.exp[id]={start:Date.now(),end:Date.now()+(+hr)*3600e3,hours:+hr};save();sfx('go');draw()});
  on('[data-rec]',b=>{delete S.exp[b.dataset.rec];save();draw()});
  on('[data-col]',b=>{const id=b.dataset.col,e=S.exp[id],h=hero(id);if(!e||Date.now()<e.end||!h)return;const r=expReward(h,e.hours);delete S.exp[id];S.gold+=r.gold;S.shards+=r.shards;for(const k in r.mats)S.mats[k]+=r.mats[k];S.gems.push(...r.gems);r.items.forEach(it=>{if(S.bag.length<99)S.bag.push(it)});save();sfx('loot');
@@ -1100,7 +1121,8 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  if($('join'))$('join').onclick=()=>{if(S.active.length<6){S.active.push(selId);save();draw()}};
  on('[data-sk]',b=>{H().skin=+b.dataset.sk;save();draw()});
  on('[data-jb]',b=>{setJob(H(),b.dataset.jb);sfx('magic');draw()});
- on('[data-tn]',b=>{const h=H(),i=+b.dataset.tn;if(talFree(h)>0){h.tal[h.job]=h.tal[h.job]||{};h.tal[h.job][i]=(h.tal[h.job][i]||0)+1;save();draw()}});
+ on('[data-tall]',()=>{const h=H();if(jl(h)<80)return;h.tal[h.job]=h.tal[h.job]||{};h.tal[h.job][9]=(h.tal[h.job][9]||0)+talFree(h);save();sfx('lvl');draw()});
+ on('[data-tn]',b=>{const h=H(),i=+b.dataset.tn,t=h.tal[h.job]||{};if(talFree(h)>0&&(t[i]||0)<talMax(i,jl(h))){h.tal[h.job]=h.tal[h.job]||{};h.tal[h.job][i]=(h.tal[h.job][i]||0)+1;save();draw()}});
  if($('treset'))$('treset').onclick=()=>{const c=Math.round(20*priceMul());if(S.gold>=c){S.gold-=c;H().tal[H().job]={};save();draw()}};
  O.querySelectorAll('[data-gm]').forEach(s=>s.onchange=()=>{H().gam[s.dataset.gm]=s.value;save()});
  const mv=(i,d)=>{const a=H().jab[H().job];[a[i],a[i+d]]=[a[i+d],a[i]];save();draw()};
@@ -1127,6 +1149,8 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
   else if(k==='up'&&it.rar<3){const n=mkItem(it.type,it.tier,it.rar+1);it.rar++;it.st=n.st;it.name=n.name;while(it.sock.length<[0,0,1,2,3][it.rar])it.sock.push(null);if(!it.ab&&n.ab)it.ab=n.ab;if(!it.rule&&n.rule)it.rule=n.rule}
   else if(k==='ab'&&it.rar>=2){let a;do a=rollGab(it.rar);while(a===it.ab&&GAB.length>1);it.ab=a}
   if(f.h)fillAbilities(f.h);save();sfx('magic');draw()});
+ const fuse=(key,all)=>{const [g,t]=key.split(':');let n=0;for(;;){const ids=S.gems.filter(x=>x.gem===g&&x.tier===+t).slice(0,3).map(x=>x.id);if(ids.length<3)break;S.gems=S.gems.filter(x=>!ids.includes(x.id));S.gems.push({id:S.nid++,gem:g,tier:+t+3});n++;if(!all)break}if(n){save();sfx('magic');draw()}};
+ on('[data-fz]',b=>fuse(b.dataset.fz,false));on('[data-fza]',b=>fuse(b.dataset.fza,true));
  on('[data-in]',b=>{const f=findItem(fsel);if(!f)return;const [i,gid]=b.dataset.in.split(':').map(Number),gi=S.gems.findIndex(g=>g.id===gid);if(gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];save();sfx('loot');draw()});
  on('[data-un]',b=>{const f=findItem(fsel);if(!f)return;const i=+b.dataset.un,c=FC.un(f.it);if(S.shards<c||!f.it.sock[i])return;S.shards-=c;S.gems.push(f.it.sock[i]);f.it.sock[i]=null;save();draw()});
  $('hGold').textContent=nf(S.gold)+' G · P'+S.cons.potion+' F'+S.cons.feather+' E'+S.cons.elixir}
