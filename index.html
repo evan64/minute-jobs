@@ -186,6 +186,9 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 .lob{display:grid;grid-template-columns:1fr 1fr;gap:4px}.lob button{min-height:36px;font-size:8px;padding:0}
 .enh select{margin:0;max-width:55%;font-size:8px}.enh>.hint{flex:none;max-width:40%;text-align:right;margin:0}
 </style>
+<style>
+.tw.nyz{background:linear-gradient(#0a3a4a,#061418);border-color:#40c0d0}
+</style>
 <div id="ov"></div>
 
 <style>
@@ -971,8 +974,8 @@ function genTower(c){const R=rng(c*31+7),ents=[],towns=[2],st=TOWER_ST;let pos=8
   const e=makeFoe(k===9?'ogre':st.foes[Math.floor(R()*6)],pos+FL-2,d+.25,k===9?2:1,st);e.name=k===9?'Warden of Floor '+fl:'Floor '+fl+' Guardian';e.floor=fl;ents.push(e);pos+=FL+2}
  return{ents,towns,goal:pos,len:pos+1}}
 const floorAt=p=>G.towerC+Math.min(10,Math.max(1,Math.floor((p-8)/(FL+2))+1));
-function startRun(si){const ev=['sky','sea','znm','pw'].includes(si)?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):(()=>{const g0=genStage(si);placeHNM(g0,si);return g0})(),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
- G=Object.assign(gen,{st,si,ev,evGain:{},evLoot:[],dyn:dy,dz,dtime:DYN_TIME+(dy&&S.dynBuy?(S.dynBuy=0,120):0),dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,se:ev?gen.secs[0].d:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:ev?[{sky:'Sky camp',sea:'Sea camp',znm:'Arena camp',pw:'Arena camp'}[ev]]:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
+function startRun(si){const ev=['sky','sea','znm','pw','nyz'].includes(si)?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):(()=>{const g0=genStage(si);placeHNM(g0,si);return g0})(),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
+ G=Object.assign(gen,{st,si,ev,evGain:{},evLoot:[],dyn:dy,dz,dtime:DYN_TIME+(dy&&S.dynBuy?(S.dynBuy=0,120):0),dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,ntime:NYZ_TIME,se:ev?gen.secs[0].d:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:ev?[{sky:'Sky camp',sea:'Sea camp',znm:'Arena camp',pw:'Arena camp',nyz:'Runic portal'}[ev]]:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
   p:r.p!=null?r.p:2,dir:r.dir||1,ckpt:r.ckpt!=null?r.ckpt:2,opened:new Set(r.opened||[]),beaten:new Set(r.beaten||[]),
   mem:activeHeroes().map(h=>mkMem(h,r.hp&&r.hp[h.id]?r.hp[h.id][0]:null,r.hp&&r.hp[h.id]?r.hp[h.id][1]:0)),
   cam:0,gold:0,kills:0,state:'play',paused:false,gcd:0,hop:0,buf:{},shake:0,flash:0,parts:[],texts:[],t:0,saveT:0,regT:0,rotT:0,stocks:{},auto:false,resume:0,caster:null});
@@ -1048,6 +1051,7 @@ function killFoe(f){f.alive=false;f.deadAt=G.t;giveAP(f.kind===2?20:f.kind?5:1);
  gainXp(f.xp);saveRun()}
 function collect(p){for(const e of G.ents){if(e.pos!==p||e.taken||e.type==='foe')continue;const x=px(p)+12;
  if(e.type==='coin'){e.taken=1;const g=Math.round(gs(e.d)*gm());if(g){S.gold+=g;G.gold+=g;pop('+'+nf(g),x,GY-26,'#ffcf3f');sfx('coin')}}
+ else if(e.lamp){e.taken=1;pop('Lamp activated',x,GY-40,'#7fe0ff');sfx('magic')}
  else if(e.type==='chest'){e.taken=1;G.opened.add(p);burst(x,GY-8,'#ffcf3f',10);const r=Math.random();if(Math.random()<.06&&S.caskets.length<30){S.caskets.push({t:Math.floor(G.d)+1});pop('Locked Casket!',x,GY-50,'#ffcf3f')}
   if(r<.1)dropGem(null);else if(r<.5)dropAt(null,.2);else if(r<.68){const k=Math.random()<.75?'potion':'feather';if(S.cons[k]<9){S.cons[k]++;pop(k==='potion'?'Potion':'Phoenix Feather',x,GY-38,'#8fff8f')}else{S.shards+=3;pop('+3 shards',x,GY-38,'#9fd0ff')}sfx('loot')}
   else{const g=Math.round(14*gs(G.d)*Math.max(gm(),.5));S.gold+=g;G.gold+=g;pop('+'+nf(g)+'G',x,GY-38,'#ffcf3f');sfx('coin')}saveRun()}}}
@@ -1079,7 +1083,7 @@ function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass
  if(G.buf.protect>0)d*=.7;if(G.buf.bulwark>0)d*=.57;d*=1-Math.min(.6,m.fx.dr);if(wears(m,'glass'))d*=2;
  {const r=k=>pr(m,k);if(r('p_def')&&m.h.row==='front')d*=1-.03*r('p_def');if(r('p_rca')&&m.h.row==='back')d*=1-.04*r('p_rca');if(r('p_blr')&&pct(m)<.5)d*=1-.05*r('p_blr');
   if(f&&r('p_bhp')&&f.kind)d*=1-.04*r('p_bhp');if(f&&r('p_dsc')&&isDrag(f))d*=1-.06*r('p_dsc');if(r('p_pdef')){d*=1-.02*r('p_pdef')*stk(m,'p_pdef');addStk(m,'p_pdef',5)}
-  if(G.buf.vall>0)d*=1-(G.vallV||0);if(f)d*=1-Math.min(.6,kfMul(m,f,'res'))}
+  if(G.buf.vall>0)d*=1-(G.vallV||0);if(nyMod('frail'))d*=1.2;if(f)d*=1-Math.min(.6,kfMul(m,f,'res'))}
  d=Math.max(1,Math.round(d));
  if(m.hp-d<=0&&pr(m,'p_php')&&Math.random()<.3+.14*pr(m,'p_php')&&once(m,'p_php')){d=Math.max(0,m.hp-1);pop('Fealty!',memX(m),GY-44,'#ffe080')}
  m.hp-=d;m.tk=(m.tk||0)+d;if(m.st)delete m.st.p_atk;
@@ -1096,7 +1100,7 @@ function wipe(){if(G.ev){endEv(false,'PARTY WIPED');return}if(G.dyn){endDyn(fals
   for(const e of G.ents)if(e.type==='foe'){if(!e.kind){e.alive=true;e.hp=e.max}else if(!G.beaten.has(e.pos)){e.hp=e.max;e.eng=0}e.t=0}
   saveRun();G.state='play';G.paused=true;
   showMsg('PARTY WIPED',`Your party was carried back to ${G.tnames[G.towns.indexOf(G.ckpt)]} and lost ${lost} gold. Monsters have returned.`,'TO TOWN',()=>enterTown())},1000)}
-function finish(){if(G.ev){endEv(true);return}if(G.dyn){endDyn(true);return}G.state='done';G.auto=false;hold=0;delete S.runs[G.si];sfx('win');
+function finish(){if(G.ev==='nyz')for(const q of G.secs)if(!q.done)nyClear(q);if(G.ev){endEv(true);return}if(G.dyn){endDyn(true);return}G.state='done';G.auto=false;hold=0;delete S.runs[G.si];sfx('win');
  if(G.tower){const top=G.towerC+10;bump('tower',10);S.tower.best=Math.max(S.tower.best,top);S.tower.ckpt=Math.max(S.tower.ckpt,top);S.tower.at=top;save();setTimeout(()=>towerResults(top),700);return}
  S.cleared=Math.max(S.cleared,G.si+1);save();const r={si:G.si};setTimeout(()=>results(r),700)}
 
@@ -1116,14 +1120,14 @@ function castPas(m,id){const r=k=>pr(m,k),c0=G.caster;G.caster=null;G.healBy=m;
 function castAb(m,id){const a=ABI[id];m.cds[id]=a.cd;if(m.fx.free&&Math.random()<m.fx.free){m.cds[id]=a.cd*.1;pop('Free cast!',memX(m),GY-58,'#ff9af0')}m.cast=.4;m.agcd=.5;pop(a.n,memX(m),GY-44,'#9fd0ff');G.caster=m;G.castT=a.t;G.castId=id;m.castN=(m.castN||0)+1;m.astral=pr(m,'p_ssk')&&m.castN%4===0;a.go(m);m.burst=0;m.astral=false;castPas(m,id);
  if(wears(m,'echo')&&Math.random()<.3&&G.state==='play'){pop('Echo!',memX(m),GY-52,'#ff9af0');a.go(m)}G.caster=null;
  if(wears(m,'blood'))m.hp=Math.max(1,m.hp-m.s.hp*.05)}
-function tickAbilities(dt){const fight=!!FF();if(fight){G.fightT=(G.fightT||0)+dt;G.combatT=(G.combatT||0)+dt}else{if(G.fightT)G.fightN=(G.fightN||0)+1;G.fightT=0}
+function tickAbilities(dt){if(G.ev==='nyz'){nyTick(dt);if(G.state!=='play')return}const fight=!!FF();if(fight){G.fightT=(G.fightT||0)+dt;G.combatT=(G.combatT||0)+dt}else{if(G.fightT)G.fightN=(G.fightN||0)+1;G.fightT=0}
  if(G.later&&G.later.length){const due=G.later.filter(q=>q.t<=G.t);G.later=G.later.filter(q=>q.t>G.t);G.helix=1;for(const q of due)if(q.f.alive)hurtFoe(q.f,Math.round(q.d),false);G.helix=0;if(G.state!=='play')return}
  const march=1+.02*pasMax('p_bte');
  for(const m of G.mem){if(m.ko)continue;if(pr(m,'p_nev')&&!m.shad){m.shT=(m.shT||0)+dt;if(m.shT>=12-1.5*pr(m,'p_nev'))m.shad=1}
   if(pr(m,'p_prk')){m.rkT=(m.rkT||0)+dt;if(m.rkT>=10){m.rkT=0;G.healBy=m;healOne(m,m.s.hp*.02*pr(m,'p_prk'),true);G.healBy=null}}
   if(fight&&pr(m,'p_bwa')&&Math.random()<dt*.03*pr(m,'p_bwa')){const f=FF();if(f&&!f.stun){stun(f,1);pop('Lullaby',px(f.pos)+12,GY-50,'#c8a0ff')}}}
  for(const m of G.mem){if(m.ko)continue;m.cast-=dt;m.agcd-=dt;
-  const rate=m.s.spd*(G.buf.haste>0?2:1)*(1+.06*pr(m,'focusmana'))*march*(m.h.row==='back'?1+.04*pr(m,'p_sal'):1)*(1+m.fx.cdr)*(wears(m,'blood')?2:1);
+  const rate=m.s.spd*(G.buf.haste>0?2:1)*(1+.06*pr(m,'focusmana'))*march*(m.h.row==='back'?1+.04*pr(m,'p_sal'):1)*(nyMod('mute')?.7:1)*(1+m.fx.cdr)*(wears(m,'blood')?2:1);
   const list=eqAbs(m.h);for(const id of list){const a=ABI[id];if(!a||a.pas)continue;if(m.cds[id]==null)m.cds[id]=a.cd*.5;m.cds[id]-=dt*rate}
   if(!fight||m.agcd>0)continue;
   for(const id of list){const a=ABI[id];if(!a||a.pas||m.cds[id]>0)continue;if(wants(m.h.gam[id],a,m)){castAb(m,id);break}}
@@ -1205,7 +1209,7 @@ function buildCards(){if(!G)return;$('pty').innerHTML=G.mem.map(m=>`<div class="
  paint($('pty'));cards=[...$('pty').children].map(el=>({el,hb:el.querySelector('.bb i')}))}
 function hud(){if(!G)return;
  const sec=G.towns.filter(t=>G.p>=t).length;
- const sl=G.ev==='znm'||G.ev==='pw'?G.st.name+' · '+(G.ev==='pw'?'Form '+Math.min(8,1+G.ents.filter(e=>e.pwF!=null&&!e.alive).length)+'/8':(G.ents.find(e=>e.znm)||{name:''}).name):G.ev?G.st.name.split(',')[0]+' · '+(G.ev==='sea'?JAIL[(G.ents.find(e=>e.jail!=null)||{jail:0}).jail].n:'Isle '+Math.min(SKYG.length,G.secs.filter(q=>G.p>=q.from).length)):G.dyn?'Dynamis · '+Math.floor(G.dtime/60)+':'+String(Math.floor(G.dtime%60)).padStart(2,'0'):G.tower?'Tower · Floor '+floorAt(G.p):(G.si+1)+'. '+G.st.name+(S.cycle?' ★'+(S.cycle+1):'')+' · '+sec+'/'+SECS;if($('hStage').textContent!==sl)$('hStage').textContent=sl;
+ const sl=G.ev==='nyz'?'Nyzul · Floor '+((nyFloor()||G.secs[0]).fl)+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='znm'||G.ev==='pw'?G.st.name+' · '+(G.ev==='pw'?'Form '+Math.min(8,1+G.ents.filter(e=>e.pwF!=null&&!e.alive).length)+'/8':(G.ents.find(e=>e.znm)||{name:''}).name):G.ev?G.st.name.split(',')[0]+' · '+(G.ev==='sea'?JAIL[(G.ents.find(e=>e.jail!=null)||{jail:0}).jail].n:'Isle '+Math.min(SKYG.length,G.secs.filter(q=>G.p>=q.from).length)):G.dyn?'Dynamis · '+Math.floor(G.dtime/60)+':'+String(Math.floor(G.dtime%60)).padStart(2,'0'):G.tower?'Tower · Floor '+floorAt(G.p):(G.si+1)+'. '+G.st.name+(S.cycle?' ★'+(S.cycle+1):'')+' · '+sec+'/'+SECS;if($('hStage').textContent!==sl)$('hStage').textContent=sl;
  $('hGold').textContent=nf(S.gold)+' G · P'+S.cons.potion+' F'+S.cons.feather+' E'+S.cons.elixir;
  G.mem.forEach((m,i)=>{const c=cards[i];if(!c)return;c.hb.style.width=(100*m.hp/m.s.hp)+'%';c.el.classList.toggle('cast',m.cast>0);c.el.classList.toggle('ko',m.ko)});
  const ib=$('itemBtn'),inT=G.towns.includes(G.p)&&!G.paused;if(ib.hidden===inT){ib.hidden=!inT;$('ctl').classList.toggle('town',inT)}
@@ -1463,12 +1467,13 @@ const KIRIN={n:'Kirin',sp:'chimera',pal:{g:'#f0d070',y:'#ffffff',b:'#c08a30',r:'
 const JAIL=[{n:'Jailer of Hope',sp:'ahriman',pal:{g:'#8ab0d0',w:'#ffffff',r:'#40a0ff',k:'#1a2a3a'},d:89},{n:'Jailer of Justice',sp:'gigas',pal:{s:'#a0a8c0',k:'#1a1a3a',b:'#3a3a6a',w:'#ffe040',g:'#2a2a4a'},d:93},
  {n:'Jailer of Prudence',sp:'imp',pal:{g:'#c0c0e8',k:'#2a1a4a',r:'#ff40ff',y:'#ffffff'},d:97},{n:'Jailer of Love',sp:'golem',pal:{g:'#e080b0',b:'#8a3060',r:'#ffffff'},d:102},
  {n:'Absolute Virtue',sp:'dragon',pal:{g:'#f0f0ff',b:'#a080ff',r:'#ff40a0',k:'#200040'},d:109}];
-const EV_ST={znm:{name:'Aht Urhgan Arena',sky:['#e8a050','#fff0c0'],far:'#d89a60',near:'#c08050',ground:'#e0c080',dirt:'#a07040',deco:'pillar',foes:['scorpion','lizard'],boss:'wolf',bossName:'ZNM',bossPal:{},reg:3},
+const EV_ST={nyz:{name:'Nyzul Isle',sky:['#0a2a3a','#3a8a9a'],far:'#1a4a5a',near:'#2a5a6a',ground:'#6a8a8a',dirt:'#3a5a5a',deco:'pillar',foes:['golem','imp','gigas','wisp','scorpion','lizard','ahriman','wolf'],boss:'golem',bossName:'Archaic',bossPal:{},reg:5},
+ znm:{name:'Aht Urhgan Arena',sky:['#e8a050','#fff0c0'],far:'#d89a60',near:'#c08050',ground:'#e0c080',dirt:'#a07040',deco:'pillar',foes:['scorpion','lizard'],boss:'wolf',bossName:'ZNM',bossPal:{},reg:3},
  pw:{name:'Arrapago Remnants',sky:['#1a0a1a','#4a1a3a'],far:'#2a102a',near:'#3a1a3a',ground:'#4a2a3a',dirt:'#2a1020',deco:'crystal',foes:['wisp','imp'],boss:'ahriman',bossName:'Pandemonium Warden',bossPal:{},reg:9},
  sky:{name:"Tu'Lia, the Sky Isles",sky:['#5aa8f0','#fff0d0'],far:'#e8f0ff',near:'#c8dcf4',ground:'#e8e4d0',dirt:'#b8a888',deco:'pillar',foes:['harpy','cockatrice','bat','wisp','dragon','imp'],boss:'dragon',bossName:'Sky God',bossPal:{},reg:7},
  sea:{name:"Al'Taieu, the Sea of Shadows",sky:['#02101a','#0a4a5a'],far:'#06303a',near:'#0a3a48',ground:'#1a5a60',dirt:'#0a3038',deco:'crystal',foes:['ahriman','ghoul','gigas','golem','imp','wisp'],boss:'gigas',bossName:'Jailer',bossPal:{},reg:9}};
 function evItem(slot,tier,name,ab,ev){const ty=pick(Object.keys(IT).filter(k=>IT[k].slot===slot)),it=mkItem(ty,tier,4);delete it.rule;it.ev=ev;if(ab)it.ab=ab;it.name=name.replace('$',IT[ty].n);if(ev==='sea'){it.set=SEA_SET;rollKf(it,'undead','res')}if(ev==='sky'){rollKf(it,'wyrm','kill')}const fk=fixKey(it);if(fk)fixRoll(it,fk);return it}
-function genEv(ev){const R=Math.random,ents=[],towns=[2],st=EV_ST[ev],cy=S.cycle*NST,secs=[],spawn=[];let pos=8;
+function genEv(ev){if(ev==='nyz')return genNyz(EV_ST.nyz,S.cycle*NST);const R=Math.random,ents=[],towns=[2],st=EV_ST[ev],cy=S.cycle*NST,secs=[],spawn=[];let pos=8;
  const fill=(len,d,isle,elite)=>{secs.push({from:pos,d});const end=pos+len;let last=pos-2;
   for(let i=pos;i<end-5;i++){const r=R();if(r<.36&&i-last>=2){const f=Object.assign(makeFoe(pick(st.foes),i,d-1,0,st),{home:i,isle});ents.push(f);last=i}else if(r<.38)ents.push({type:'chest',pos:i})}
   return end};
@@ -1499,10 +1504,10 @@ function evDrops(f){const g=G.evGain,x=px(f.pos)+12,loot=it=>{S.bag.push(it);G.e
   if(Math.random()<[.4,.4,.45,.5,1][i])loot(evItem(i===4?'acc':pick(SLOTS),t+(i===4?5:4),'Abyssal $',i===4?'e_virtue':null,'sea'))}}
 function endEv(win,why){if(G.state==='done')return;G.state='done';G.auto=false;hold=0;sfx(win?'win':'lose');evRefund();save();
  const r={ev:G.ev,win,why,gain:G.evGain,loot:G.evLoot};setTimeout(()=>evResults(r),800)}
-const gainTxt=g=>Object.entries(g).map(([k,n])=>{const [a,b]=k.split(':');return a==='tro'?ZNM.find(z=>z.k===b).n+' Trophy':a==='jm'?GEM[b].n+' ×'+n:a==='pop'?cap(b)+' Seal ×'+n:a==='orb'?cap(b)+' Orb ×'+n:a==='key'?'Key to '+JAIL[+b].n+' ×'+n:a==='gold'?n+' Gold coin'+(n>1?'s':''):''}).filter(Boolean).join(' · ');
+const gainTxt=g=>Object.entries(g).map(([k,n])=>{const [a,b]=k.split(':');return a==='tok'?nf(n)+' Nyzul tokens':a==='fl'?n+' floor'+(n>1?'s':'')+' cleared':a==='tro'?ZNM.find(z=>z.k===b).n+' Trophy':a==='jm'?GEM[b].n+' ×'+n:a==='pop'?cap(b)+' Seal ×'+n:a==='orb'?cap(b)+' Orb ×'+n:a==='key'?'Key to '+JAIL[+b].n+' ×'+n:a==='gold'?n+' Gold coin'+(n>1?'s':''):''}).filter(Boolean).join(' · ');
 function evResults(r){const O=$('ov');O.hidden=false;
- O.innerHTML=`<div class="pn res"><h1>${r.win?{sky:'ISLES CLEARED!',sea:'JAILER DEFEATED!',znm:'ZNM DEFEATED!',pw:'WARDEN DEFEATED!'}[r.ev]:r.why}</h1><p>${EV_ST[r.ev].name}</p><p>${gainTxt(r.gain)||(r.ev==='znm'||r.ev==='pw'?'Your pop item was returned.':'No seals, orbs or keys this run.')}</p>
- ${r.loot.length?`<h2>${{sky:'Celestial',sea:'Abyssal',znm:'ZNM',pw:'Pandemonium'}[r.ev]} gear</h2><div class="list">${r.loot.map(it=>itemRow(it,'')).join('')}</div>`:''}
+ O.innerHTML=`<div class="pn res"><h1>${r.win?{sky:'ISLES CLEARED!',sea:'JAILER DEFEATED!',znm:'ZNM DEFEATED!',pw:'WARDEN DEFEATED!',nyz:'INVESTIGATION COMPLETE!'}[r.ev]:r.why}</h1><p>${EV_ST[r.ev].name}</p><p>${gainTxt(r.gain)||(r.ev==='nyz'?'No floors cleared.':r.ev==='znm'||r.ev==='pw'?'Your pop item was returned.':'No seals, orbs or keys this run.')}</p>
+ ${r.loot.length?`<h2>${{sky:'Celestial',sea:'Abyssal',znm:'ZNM',pw:'Pandemonium',nyz:'Nyzul'}[r.ev]} gear</h2><div class="list">${r.loot.map(it=>itemRow(it,'')).join('')}</div>`:''}
  <div class="row"><button id="rm">WORLD MAP</button><button class="go" id="rn2">RUN AGAIN ▶</button></div></div>`;
  $('rm').onclick=()=>{toWorld();tab='events';draw()};$('rn2').onclick=()=>startRun(r.ev);$('rn2').focus()}
 /* bounties */
@@ -1539,7 +1544,7 @@ function seaCard(){if(!seaOpen())return `<div class="pow" style="opacity:.6">Al'
  <div class="row2 tight">${JAIL.map((J,i)=>`<button class="btn ${i===at?'':'alt'}" data-sj="${i}" ${i>0&&!(S.sea.key[i]>0)?'disabled':''}>${J.n.replace('Jailer of ','')}${i?' · '+(S.sea.key[i]||0)+' key':''}</button>`).join('')}</div>
  <div class="row2 tight">${[1,2,3].map(i=>`<button class="btn alt" data-kb="${i}" ${S.gold>=keyCost(i)?'':'disabled'}>Forge key: ${JAIL[i].n.replace('Jailer of ','')}<br><small>${nf(keyCost(i))} G</small></button>`).join('')}</div>
  <button class="btn wide" id="sea">FACE ${JAIL[at].n.toUpperCase()} ▶</button></div>`}
-function eventsTab(){return `${hnmCard()}<h2>ZNM line</h2>${znmCard()}${dynOpen()?`<div class="it"><div>Dynamis hourglass <small>${S.dynBuy?'Bought: your next Dynamis run starts with +2 min.':'Start your next Dynamis run with +2 min.'}</small></div><button id="hbuy" ${S.dynBuy||S.gold<hourCost()?'disabled':''}>${S.dynBuy?'Ready':nf(hourCost())+' G'}</button></div>`:''}<p class="tiny">Endgame events. Their gear is Mythic and sits above anything the road drops.</p>${bountyCard()}<h2>Sky</h2>${skyCard()}<h2>Sea</h2>${seaCard()}<h2>Dynamis</h2>${dynCard()}`}
+function eventsTab(){return `${hnmCard()}<h2>Nyzul Isle</h2>${nyzCard()}<h2>ZNM line</h2>${znmCard()}${dynOpen()?`<div class="it"><div>Dynamis hourglass <small>${S.dynBuy?'Bought: your next Dynamis run starts with +2 min.':'Start your next Dynamis run with +2 min.'}</small></div><button id="hbuy" ${S.dynBuy||S.gold<hourCost()?'disabled':''}>${S.dynBuy?'Ready':nf(hourCost())+' G'}</button></div>`:''}<p class="tiny">Endgame events. Their gear is Mythic and sits above anything the road drops.</p>${bountyCard()}<h2>Sky</h2>${skyCard()}<h2>Sea</h2>${seaCard()}<h2>Dynamis</h2>${dynCard()}`}
 /* ---------- gil sinks ---------- */
 const bagMax=()=>99+20*(S.mog.bag||0),vaultMax=()=>30*(S.mog.vault||0);
 const gp=x=>Math.round(x*gs(Math.min(S.cleared,NST-1)+S.cycle*NST));
@@ -1656,6 +1661,66 @@ function znmCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">The
  <div class="tw pw"><div><b>PANDEMONIUM WARDEN</b><small>Needs one trophy from each Tier IV ZNM, plus ${nf(PW_Z)} Zeni. Eight forms, each a full boss, with Pandemonium Lamps between them. Defeat the true form for the best accessories in the game, two job materia and a unique ✦ ability.${Z.pwK?' Defeated '+Z.pwK+' time'+(Z.pwK>1?'s':'')+'.':''}</small></div>
  <div class="row2 tight"><button class="btn alt" id="pwb" ${pwCan()&&(S.zeni||0)>=PW_Z?'':'disabled'}>Pop item · ${nf(PW_Z)} Z</button><button class="btn" id="pwf" ${Z.pwPop?'':'disabled'}>FIGHT (${Z.pwPop||0}) ▶</button></div></div>`}
 function zeniGain(f){if(!dynOpen())return;const z=f.nm!=null?5:f.kind===2?10:f.kind?2:0;if(z)S.zeni=(S.zeni||0)+z}
+/* ---------- Nyzul Isle Investigation ---------- */
+const NYZ_TIME=720,NYZ_W=1500;
+const nyD=fl=>58+fl*.42+S.cycle*NST;
+const NOBJ=[{k:'ann',n:'Annihilate every enemy'},{k:'lead',n:'Eliminate the leader'},{k:'fam',n:'Exterminate the'},{k:'lamp',n:'Activate all lamps'},{k:'gaunt',n:'Defeat the elite gauntlet'}];
+const NMOD=[{k:'none',n:'No restriction',b:0},{k:'fort',n:'Fortified foes: +40% HP',b:.25},{k:'fury',n:'Fury: foes attack 30% faster',b:.25},{k:'mute',n:'Silence: abilities recharge 30% slower',b:.3},{k:'frail',n:'Frailty: party takes 20% more damage',b:.3}];
+const NBOSS={20:['Khrysokhimaira','chimera',{g:'#e0b040',b:'#8a5a10'}],40:['Long-Horned Chariot','golem',{g:'#8a8aa0',b:'#3a3a5a',r:'#ff4040'}],60:['Gigantobugard','scorpion',{g:'#3a6a3a',b:'#1a3a1a'}],
+ 80:['Archaic Gears','golem',{g:'#c8a040',b:'#6a5020',r:'#40ffe0'}],100:["Nyzul's Sovereign",'dragon',{g:'#1a4a5a',b:'#0a1a2a',r:'#40ffe0',k:'#000000'}]};
+const NWS={warrior:["Ukko's Fury",'2 hits of 7x power, both critical',14,m=>{for(let i=0;i<2;i++)hitF(pw(m)*7,true)}],
+ thief:["Rudra's Storm",'12x power to the front foe, critical',13,m=>hitF(pw(m)*12,true)],
+ monk:['Victory Smite','4 hits of 3.5x power, critical',13,m=>{for(let i=0;i<4;i++)hitF(pw(m)*3.5,true)}],
+ white:['Mystic Boon','heals the party 35% and deals 6x power to the front foe',20,m=>{for(const q of alive())healOne(q,q.s.hp*.35,true);hitF(pw(m)*6)}],
+ black:['Vidohunir','10x power to every foe on screen',18,m=>area(pw(m)*10,8,'#a060ff')],
+ red:['Death Blossom','9x power to the front foe and makes it take 30% more damage for 6s',15,m=>{const f=hitF(pw(m)*9);if(f)f.frail=Math.max(f.frail||0,6)}],
+ paladin:['Atonement','10x power to the front foe and Protect for the party (6s)',18,m=>{hitF(pw(m)*10);G.buf.protect=Math.max(G.buf.protect||0,6)}],
+ ninja:['Blade: Hi','13x power to the front foe, critical',13,m=>hitF(pw(m)*13,true)],
+ sage:['Myrkr','8x power to every foe on screen and takes 1s off every ally cooldown',20,m=>{area(pw(m)*8,8,'#60c0ff');for(const q of G.mem)for(const k in q.cds)q.cds[k]-=1}],
+ dark:['Insurgency','4 hits of 3.5x power and heals this hero 10%',14,m=>{for(let i=0;i<4;i++)hitF(pw(m)*3.5);healOne(m,m.s.hp*.1,true)}],
+ beast:['Primal Rend','11x power to the front foe and stuns it',15,m=>{const f=hitF(pw(m)*11);stun(f,1)}],
+ bard:['Mordant Rime','7x power to the front foe and doubles party speed for 4s',18,m=>{hitF(pw(m)*7);G.buf.haste=Math.max(G.buf.haste||0,4)}],
+ ranger:['Last Stand','3 shots of 5x power',14,m=>{for(let i=0;i<3;i++)hitF(pw(m)*5)}],
+ samurai:['Tachi: Fudo','13x power to the front foe',13,m=>hitF(pw(m)*13)],
+ dragoon:['Stardiver','4 hits of 3.5x power',13,m=>{for(let i=0;i<4;i++)hitF(pw(m)*3.5)}],
+ summoner:['Garland of Bliss','9x power to every foe on screen and heals the party 10%',20,m=>{area(pw(m)*9,8,'#ff9af0');for(const q of alive())healOne(q,q.s.hp*.1,true)}],
+ blue:['Expiacion','11x power to the front foe and heals this hero 15%',15,m=>{hitF(pw(m)*11);healOne(m,m.s.hp*.15,true)}],
+ corsair:['Leaden Salute','10x power to every foe on screen',18,m=>area(pw(m)*10,8,'#ffcf3f')],
+ puppet:['Stringing Pummel','5 hits of 2.8x power',14,m=>{for(let i=0;i<5;i++)hitF(pw(m)*2.8)}],
+ dancer:['Pyrrhic Kleos','4 hits of 3x power and stuns the foe',14,m=>{let f;for(let i=0;i<4;i++)f=hitF(pw(m)*3);stun(f,1)}],
+ scholar:['Omniscience','9x power to every foe on screen and takes 2s off every ally cooldown',22,m=>{area(pw(m)*9,8,'#a0e0ff');for(const q of G.mem)for(const k in q.cds)q.cds[k]-=2}],
+ geo:['Exudation','9x power to every foe on screen; the party takes 20% less damage for 5s',20,m=>{area(pw(m)*9,8,'#7fe0c0');G.vallV=Math.max(G.buf.vall>0&&G.vallV||0,.2);G.buf.vall=5}],
+ rune:['Dimidiation','2 hits of 7x power and Protect for the party (4s)',15,m=>{for(let i=0;i<2;i++)hitF(pw(m)*7);G.buf.protect=Math.max(G.buf.protect||0,4)}]};
+for(const j in NWS){const [n,d,cd,go]=NWS[j],a={id:'ws_'+j,ev:1,c:'gear',n,cd,t:'front',d:'Weaponskill: '+d+'.',go};GAB.push(a);ABI[a.id]=a}
+const nyS=()=>S.nyz=S.nyz||{best:0,tok:0,start:1,runs:0};
+function nyWeapon(j,tier){const wts=(CLS[j].wt||[]).filter(t=>IT[t]&&IT[t].slot==='weapon'),ty=wts.length?pick(wts):CLS[j].ew,it=mkItem(ty,tier,4);delete it.rule;it.ev='nyz';it.ab='ws_'+j;it.name='Nyzul '+IT[ty].n+' · '+NWS[j][0];fixRoll(it,'nyz:'+j+':'+ty);return it}
+function genNyz(st,cy){const Z=nyS(),ents=[],towns=[2],secs=[];let pos=8;const R=Math.random;
+ for(let i=0;i<5;i++){const fl=Z.start+i,d=nyD(fl),boss=NBOSS[fl];const ob=boss?{k:'boss',n:'Defeat '+boss[0]}:pick(NOBJ),md=boss?NMOD[0]:pick(NMOD),fam=pick(Object.keys(FAM));
+  const sec={from:pos,d,fl,ob,md,fam,done:0};secs.push(sec);const len=boss?24:46,end=pos+len,pool=ob.k==='fam'?FAM[fam].k:st.foes;let last=pos-2;
+  const add=(k,p,kd,dd)=>{const f=Object.assign(makeFoe(k,p,dd,kd,st),{fl});if(md.k==='fort'){f.hp=f.max=Math.round(f.hp*1.4)}if(md.k==='fury')f.int*=.7;ents.push(f);return f};
+  if(boss){const b=add(boss[1],end-6,2,d+1.5);b.name=boss[0]+' (Floor '+fl+')';b.pal=Object.assign({},FT[boss[1]].pal,boss[2]);b.nyB=fl}
+  else{const dens=ob.k==='ann'?.5:ob.k==='gaunt'?.12:.32;
+   for(let p=pos;p<end-4;p++)if(R()<dens&&p-last>=2){add(ob.k==='gaunt'?pick(pool):pick(pool),p,ob.k==='gaunt'?1:0,d-1);last=p}
+   if(ob.k==='lead'){const l=add(pick(pool),end-3,1,d);l.name='Nyzul Leader'}
+   if(ob.k==='lamp')for(let k=0;k<3;k++)ents.push({type:'chest',pos:pos+8+k*12,lamp:1})}
+  pos=end+2}
+ return{ents,towns,goal:pos,len:pos+1,secs,spawn:[]}}
+function nyFloor(){return G.secs.filter(q=>G.p>=q.from).pop()}
+function nyTick(dt){if(G.ev!=='nyz'||G.state!=='play')return;G.ntime-=dt;
+ const cur=nyFloor();if(cur&&cur!==G.nyCur){G.nyCur=cur;pop('FLOOR '+cur.fl+': '+(cur.ob.k==='fam'?cur.ob.n+' '+FAM[cur.fam].n:cur.ob.n),W/2,30,'#7fe0ff');if(cur.md.k!=='none')pop(cur.md.n,W/2,42,'#ff9af0')}
+ for(let i=0;i<G.secs.length;i++){const q=G.secs[i],nx=G.secs[i+1];if(!q.done&&nx&&G.p>=nx.from)nyClear(q)}
+ if(G.ntime<=0){G.ntime=0;endEv(false,"TIME'S UP")}}
+function nyClear(q){q.done=1;const Z=nyS(),t=Math.round((10+q.fl*1.5)*(1+q.md.b)*(q.ob.k==='boss'?3:1));Z.tok+=t;G.evGain.tok=(G.evGain.tok||0)+t;G.evGain.fl=(G.evGain.fl||0)+1;if(q.fl>Z.best)Z.best=q.fl;G.ntime+=30;
+ pop('Floor '+q.fl+' cleared · +'+t+' tokens · +0:30',W/2,54,'#7fe0c0');bump('elite',1);
+ if(q.ob.k==='boss'||(q.fl%5===0&&Math.random()<.15)){const jobs=activeHeroes().map(h=>h.job),j=Math.random()<.7?pick(jobs):pick(JOBS),it=nyWeapon(j,Math.floor(q.d)+3);S.bag.push(it);G.evLoot.push(it);pop(it.name,W/2,66,RAR[4].c);sfx('loot')}
+ if(q.ob.k==='boss'&&Math.random()<.5){const m=jobMat(pick(JOBS));m.tier=Math.floor(q.d);S.gems.push(m);G.evGain['jm:'+m.gem]=(G.evGain['jm:'+m.gem]||0)+1}save()}
+const nyMod=k=>G&&G.ev==='nyz'&&(()=>{const c=nyFloor();return c&&c.md.k===k})();
+function nyzCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Nyzul Isle opens after you defeat all ${NST} bosses.</div>`;const Z=nyS(),top=Math.min(96,Math.floor(Z.best/5)*5+1);if(Z.start>top)Z.start=top;
+ const cps=[];for(let f=1;f<=top;f+=5)cps.push(f);
+ return `<div class="tw nyz"><div><b>NYZUL ISLE INVESTIGATION</b><small>Clear 5 floors per run. Each floor has its own objective and often a restriction. Clearing a floor gives Nyzul tokens and +30s. Floors 20, 40, 60, 80 and 100 are boss floors that always drop a Nyzul weapon. Nyzul weapons carry their job's weaponskill. Best floor <b style="color:var(--acc)">${Z.best}</b> · tokens <b style="color:var(--acc)">${nf(Z.tok)}</b></small></div>
+ <p class="hint">Runic Disk: start from floor</p><div class="chips3">${cps.slice(-10).map(f=>`<button data-nst="${f}" class="${Z.start===f?'on':''}">${f}</button>`).join('')}</div>
+ <button class="btn wide" id="nyz">INVESTIGATE FLOORS ${Z.start}–${Z.start+4} ▶</button>
+ <details class="pouch" data-k="nyshop"><summary>Token exchange · any job's Nyzul weapon for ${nf(NYZ_W)} tokens</summary><div class="list">${JOBS.map(j=>`<div class="it"><div>${CLS[j].name} <small>${NWS[j][0]}: ${NWS[j][1]}</small></div><button data-nyb="${j}" ${Z.tok>=NYZ_W?'':'disabled'}>${nf(NYZ_W)}</button></div>`).join('')}</div></details></div>`}
 function worldTab(){const pw=power();
  const btn=STAGES.map((s,i)=>{const se=i+S.cycle*NST,rq=expDps(se+1),cls=pw>=rq?'ok':pw>=rq*.8?'meh':'bad',r=S.runs[i];
   const prog=r?Math.round(100*r.p/(genLen(i)))+'% explored':i<S.cleared?'Cleared · farm it any time':'Not started';
@@ -1673,7 +1738,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  if(mode==='world'){tabs=T2('world','WORLD')+T2('events','EVENTS')+T2('party','PARTY')+T2('mog','MOG')+T2('camp','CAMP')+T2('log','LOG');body=tab==='world'?worldTab():tab==='events'?eventsTab():tab==='mog'?mogTab():tab==='camp'?campTab():tab==='log'?logTab():partyTab()}
  else if(mode==='town'){tabs=T2('town','TOWN')+T2('forge','FORGE')+T2('relics','RELICS')+T2('mog','MOG')+T2('party','PARTY')+`<button class="x" id="leave">LEAVE ▶</button>`;body=tab==='town'?townTab():tab==='mog'?mogTab():tab==='forge'?forgeTab():tab==='relics'?relicsTab():partyTab()}
  else{tabs=T2('party','PARTY')+`<button id="wmap">WORLD MAP</button><button class="x" id="leave">RESUME ▶</button>`;body=partyTab()}
- const title=mode==='town'?(G.ev?{sky:'SKY CAMP',sea:'SEA CAMP',znm:'ARENA CAMP',pw:'ARENA CAMP'}[G.ev]:G.dyn?'DYNAMIS CAMP':G.tower?'TOWER CAMP':G.tnames[G.towns.indexOf(G.p)]):mode==='pause'?'PAUSED':'MINUTE JOBS';
+ const title=mode==='town'?(G.ev?{sky:'SKY CAMP',sea:'SEA CAMP',znm:'ARENA CAMP',pw:'ARENA CAMP',nyz:'RUNIC PORTAL'}[G.ev]:G.dyn?'DYNAMIS CAMP':G.tower?'TOWER CAMP':G.tnames[G.towns.indexOf(G.p)]):mode==='pause'?'PAUSED':'MINUTE JOBS';
  O.innerHTML=`<div class="pn"><div class="top"><div><h1>${title}</h1><p class="sub">${mode==='world'?'A party of heroes. One long road. One button.':G?G.st.name+' · power '+nf(power()):''}</p></div><div class="gold">${nf(S.gold)} G · ${nf(S.shards)}◈<br><button class="mute" id="mute">${S.mute?'Sound off':'Sound on'}</button></div></div>
  <div class="tabs">${tabs}</div>${body}</div>`;
  paint(O);O.scrollTop=y;{const st=O.querySelector('.strip');if(st)st.scrollLeft=sx}
@@ -1755,6 +1820,8 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-fz]',b=>fuse(b.dataset.fz,false));on('[data-fza]',b=>fuse(b.dataset.fza,true));
  on('[data-in]',b=>{const f=findItem(fsel);if(!f)return;const [i,gid]=b.dataset.in.split(':').map(Number),gi=S.gems.findIndex(g=>g.id===gid);if(gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];save();sfx('loot');draw()});
  mogHandlers(O,on);
+ on('[data-nst]',b=>{nyS().start=+b.dataset.nst;save();draw()});if($('nyz'))$('nyz').onclick=()=>{lastClaim=null;nyS().runs++;startRun('nyz')};
+ on('[data-nyb]',b=>{const Z=nyS();if(Z.tok<NYZ_W)return;Z.tok-=NYZ_W;S.bag.push(nyWeapon(b.dataset.nyb,progTier()+3));save();sfx('loot');draw()});
  O.querySelectorAll('[data-inf]').forEach(el=>el.onchange=()=>{const f=findItem(fsel);if(!f)return;const it=f.it,di=S.bag.findIndex(x=>x.id===+el.value);if(di<0)return;const d=S.bag[di],c=FC.inf(it,d);if(S.shards<c||d.tier<=it.tier||d.slot!==it.slot)return;
   S.shards-=c;const r=TM(d.tier)/TM(it.tier);for(const k in it.st)if(k!=='spd')it.st[k]=Math.round(it.st[k]*r);else it.st[k]=+(it.st[k]*d.tier/it.tier).toFixed(2);it.tier=d.tier;S.bag.splice(di,1);for(const g of d.sock||[])if(g)S.gems.push(g);if(f.h)fillAbilities(f.h);save();sfx('magic');draw()});
  on('[data-hn]',b=>startRun(+b.dataset.hn));
