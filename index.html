@@ -147,6 +147,23 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 .tw.dyn{background:linear-gradient(135deg,#4a0a2a,#14000c);border-color:#ff40a0}.tw.dyn b{color:#ff8ad0}
 .sk.off{border-color:var(--case2)}
 </style>
+<style>
+.wb{background:var(--case2);border:2px solid var(--acc);border-radius:12px;padding:10px;scroll-margin-top:70px}
+.wb.empty{border-style:dashed;border-color:var(--case2);background:var(--case);color:var(--mut);font-size:9px;line-height:1.8}
+.wbh{display:flex;justify-content:space-between;gap:8px;font-size:10px;line-height:1.6}.wbh b{font-weight:400}.wbh small{display:block;color:var(--mut);font-size:8px}
+.x2{background:none;border:2px solid var(--mut);border-radius:8px;width:40px;height:40px;color:var(--mut);flex:none;align-self:flex-start}
+.wba{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.wba .btn{min-height:52px;font-size:8px;line-height:1.5}.wba small{font-size:8px;opacity:.8}
+.socks{display:grid;gap:6px}.sock{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1b1530;border-radius:8px;padding:6px 8px;font-size:9px;flex-wrap:wrap}
+.sock select{margin:0;flex:1;min-width:150px}.sock button{background:var(--case2);border:0;border-radius:8px;padding:6px 10px;min-height:40px;font-size:8px}
+.pouch{background:var(--case);border-radius:12px;padding:10px;margin-top:10px;font-size:9px}.pouch summary{cursor:pointer;color:var(--mut);min-height:28px;line-height:1.8}.pouch .list{margin-top:8px}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.seg3 button,.chips3 button{background:var(--case);border:2px solid #0a0712;border-radius:8px;min-height:44px;font-size:8px}
+.seg3 button.on,.chips3 button.on{border-color:var(--acc);color:var(--acc);background:var(--case2)}
+.chips3{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips3 button{min-height:38px;padding:0 10px}.chips3 .sp{flex:1}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.ft{background:var(--case);border:2px solid #0a0712;border-left:5px solid var(--rc);border-radius:10px;padding:8px;text-align:left;display:grid;gap:3px;font-size:8px;line-height:1.5;min-height:74px;align-content:start}
+.ft b{font-weight:400;color:var(--rc);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ft small{color:var(--mut);font-size:7px}.ft .own{color:#9fd0ff}
+.ft.sel{border-color:var(--acc);border-left-color:var(--rc);background:var(--case2)}
+</style>
 <div id="ov"></div>
 
 <style>
@@ -1105,18 +1122,35 @@ function townTab(){const k=G.towns.indexOf(G.p),tn=G.tnames[k],inn=Math.round(10
  <h2>${tn} armory · up to tier ${Math.floor(G.d)+1}</h2><div class="list">${stock}</div>
  <h2>Sell or salvage gear (${S.bag.length}/99) · salvage gives forge shards ◈</h2><div class="row2"><button class="btn alt" id="sellc">Sell all Common non-upgrades</button><button class="btn alt" id="salvc">Salvage all Common non-upgrades</button></div><div class="list">${sell||'<p class="tiny">Your bag is empty.</p>'}</div>`}
 
-function forgeTab(){const all=[];for(const h of S.roster)for(const k of SLOTS)if(h.eq[k])all.push([h.eq[k],h.name]);for(const it of S.bag)all.push([it,null]);
- const sel=fsel&&findItem(fsel);let panel='<p class="tiny">Pick an item below to work on it.</p>';
- if(sel){const it=sel.it,cost=k=>FC[k](it),b=(k,lab,ok=true)=>`<button class="btn" data-fx="${k}" ${ok&&S.shards>=cost(k)?'':'disabled'}>${lab} ${cost(k)}◈</button>`;
-  const socks=(it.sock||[]).map((g,i)=>g?`<div class="it"><div><span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span></div><button class="alt" data-un="${i}" ${S.shards>=FC.un(it)?'':'disabled'}>Remove ${FC.un(it)}◈</button></div>`
-   :`<div class="it"><div>◇ Empty socket<small>${S.gems.length?'Choose a gem:':'No gems yet. Elites and bosses drop them.'}</small><div class="row2">${gemStacks().map(st=>`<button class="btn alt" data-in="${i}:${st.ids[0]}" style="min-height:34px;color:${GEM[st.gem].c}">${gemTxt(st)} ×${st.ids.length}</button>`).join('')}</div></div></div>`).join('');
-  panel=`${itemRow(it,'',sel.h&&sel.h.name)}<div class="row2">${it.relic?b('rt','Retemper to T'+(progTier()+2),it.tier<progTier()+2):b('re','Reroll stats')+b('up','Upgrade rarity',it.rar<3)+b('ab','Reroll ✦',it.rar>=2)}</div>${socks?`<div class="list">${socks}</div>`:'<p class="tiny">Only Rare (1) and Legendary (2) gear has sockets. Upgrade rarity to add them.</p>'}`}
- const gstk=gemStacks(),gems=gstk.length?`${S.gems.length} gems in ${gstk.length} stacks`:'none yet';
- const gemList=gstk.length?`<h2>Gem pouch · fuse 3 of the same gem into one 3 tiers higher</h2><div class="list">${gstk.map(st=>`<div class="it"><div><span style="color:${GEM[st.gem].c}">◆ ${gemTxt(st)}</span> <b style="color:var(--acc)">×${st.ids.length}</b></div><div class="ud"><button data-fz="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>Fuse 3</button><button class="alt" data-fza="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>All</button></div></div>`).join('')}</div>`:'';
- return `<div class="pow">Shards <b style="color:#9fd0ff">${S.shards} ◈</b> · salvage gear in the Town tab to get more.<br>Gems: ${gems}</div>
+let fscope='party',fslot='all',fsort='rar',fpage=1;
+function forgeTab(){
+ const pool=[];
+ if(fscope!=='bag')for(const h of (fscope==='party'?activeHeroes():S.roster))for(const k of SLOTS)if(h.eq[k])pool.push([h.eq[k],h.name]);
+ if(fscope!=='party')for(const it of S.bag)pool.push([it,null]);
+ const sockN=it=>(it.sock||[]).length,sorts={rar:(a,b)=>b.rar-a.rar||b.tier-a.tier,tier:(a,b)=>b.tier-a.tier||b.rar-a.rar,sock:(a,b)=>sockN(b)-sockN(a)||b.rar-a.rar};
+ const list=pool.filter(([it])=>fslot==='all'||it.slot===fslot).sort((a,b)=>sorts[fsort](a[0],b[0]));
+ const shown=list.slice(0,24*fpage);
+ const sel=fsel&&findItem(fsel);let panel='<div class="wb empty">Tap any item below to reroll it, raise its rarity, or socket gems.</div>';
+ if(sel){const it=sel.it,cost=k=>FC[k](it),b=(k,lab,ok=true)=>`<button class="btn" data-fx="${k}" ${ok&&S.shards>=cost(k)?'':'disabled'}>${lab}<br><small>${cost(k)}◈</small></button>`;
+  const stacks=gemStacks();
+  const socks=(it.sock||[]).map((g,i)=>g?`<div class="sock on"><span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span><button class="alt" data-un="${i}" ${S.shards>=FC.un(it)?'':'disabled'}>Remove ${FC.un(it)}◈</button></div>`
+   :`<div class="sock"><span>◇ Empty socket</span>${stacks.length?`<select data-ins="${i}" aria-label="Choose a gem for socket ${i+1}"><option value="">Choose a gem…</option>${stacks.map(st=>`<option value="${st.ids[0]}">${gemTxt(st)} ×${st.ids.length}</option>`).join('')}</select>`:'<span class="hint">No gems yet</span>'}</div>`).join('');
+  panel=`<div class="wb"><div class="wbh"><div><b style="color:${RAR[it.rar].c}">${it.name}</b><small>${RAR[it.rar].n} ${it.slot} · T${it.tier}${sel.h?' · on '+esc(sel.h.name):' · in bag'}</small><small>${fmt(it.st)}</small>${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}</small>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${SETS[it.set].n} set</small>`:''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia</small>`:''}</div><button class="alt x2" data-fs="0" aria-label="Close workbench">✕</button></div>
+   <div class="wba">${it.relic?b('rt','Retemper to T'+(progTier()+2),it.tier<progTier()+2):b('re','Reroll stats')+b('up','Upgrade rarity',it.rar<3)+b('ab','Reroll ✦',it.rar>=2)}</div>
+   ${socks?`<div class="socks">${socks}</div>`:'<p class="hint">No sockets. Rare gear has 1, Legendary 2, Mythic 3: upgrade rarity to add them.</p>'}</div>`}
+ const gstk=gemStacks();
+ const gemList=gstk.length?`<details class="pouch"><summary>Gem pouch · ${S.gems.length} gems in ${gstk.length} stacks · fuse 3 into one 3 tiers higher</summary><div class="list">${gstk.map(st=>`<div class="it"><div><span style="color:${GEM[st.gem].c}">◆ ${gemTxt(st)}</span> <b style="color:var(--acc)">×${st.ids.length}</b></div><div class="ud"><button data-fz="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>Fuse 3</button><button class="alt" data-fza="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>All</button></div></div>`).join('')}</div></details>`:'';
+ const seg=(v,cur,attr,lab)=>`<button data-${attr}="${v}" class="${cur===v?'on':''}">${lab}</button>`;
+ const tile=([it,o])=>`<button class="ft ${fsel===it.id?'sel':''}" data-fs="${it.id}" style="--rc:${RAR[it.rar].c}"><b>${it.name}</b><small>T${it.tier} · ${it.slot==='acc'?'acc':it.slot}${sockN(it)?' · '+it.sock.map(g=>g?'◆':'◇').join(''):''}${it.ab?' · ✦':''}${it.rule?' ⚑':''}${it.relic?' · Relic':''}</small><small class="own">${o?esc(o):'Bag'}</small></button>`;
+ return `<div class="pow">Shards <b style="color:#9fd0ff">${nf(S.shards)} ◈</b> · salvage gear in the Town tab for more.</div>
  <h2>Workbench</h2>${panel}
  ${gemList}
- <h2>Your gear</h2><div class="list">${all.sort((a,b)=>b[0].rar-a[0].rar||b[0].tier-a[0].tier).map(([it,o])=>itemRow(it,`<button class="${fsel===it.id?'':'alt'}" data-fs="${it.id}">${fsel===it.id?'Selected':'Select'}</button>`,o)).join('')}</div>`}
+ <h2>Choose gear</h2>
+ <div class="seg3">${seg('party',fscope,'fsc','PARTY GEAR')}${seg('bag',fscope,'fsc','BAG')}${seg('all',fscope,'fsc','ALL')}</div>
+ <div class="chips3">${[['all','All'],['weapon','Weapons'],['armor','Armor'],['acc','Accessories']].map(([v,l])=>seg(v,fslot,'fsl',l)).join('')}<span class="sp"></span>${[['rar','Rarity'],['tier','Tier'],['sock','Sockets']].map(([v,l])=>seg(v,fsort,'fso','↓ '+l)).join('')}</div>
+ <p class="hint">${list.length} item${list.length===1?'':'s'}</p>
+ <div class="fgrid">${shown.map(tile).join('')||'<p class="tiny">Nothing here.</p>'}</div>
+ ${list.length>shown.length?`<button class="btn alt wide" data-fmore="1">Show ${Math.min(24,list.length-shown.length)} more</button>`:''}`}
 
 const genLen=i=>{let n=8;for(let k=0;k<SECS;k++)n+=secLen(i)+(k<SECS-1?8:2);return n};
 function campTab(){const now=Date.now(),M=S.merits;
@@ -1289,7 +1323,10 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  const junk=it=>it.rar===0&&!JOBS.some(j=>canUse(j,it)&&activeHeroes().some(h=>h.job===j&&score(j,it)>score(j,h.eq[it.slot])));
  if($('sellc'))$('sellc').onclick=()=>{S.bag=S.bag.filter(it=>{if(!junk(it))return true;S.gold+=val(it);return false});save();sfx('coin');draw()};
  if($('salvc'))$('salvc').onclick=()=>{S.bag=S.bag.filter(it=>{if(!junk(it))return true;salvage(it);return false});save();sfx('coin');draw()};
- on('[data-fs]',b=>{fsel=+b.dataset.fs;draw();O.scrollTop=0});
+ on('[data-fs]',b=>{fsel=+b.dataset.fs||null;draw();const w=O.querySelector('.wb');if(w&&fsel)w.scrollIntoView({block:'start'})});
+ on('[data-fsc]',b=>{fscope=b.dataset.fsc;fpage=1;draw()});on('[data-fsl]',b=>{fslot=b.dataset.fsl;fpage=1;draw()});on('[data-fso]',b=>{fsort=b.dataset.fso;draw()});
+ on('[data-fmore]',()=>{fpage++;draw()});
+ O.querySelectorAll('[data-ins]').forEach(el=>el.onchange=()=>{const f=findItem(fsel),i=+el.dataset.ins,gid=+el.value,gi=S.gems.findIndex(g=>g.id===gid);if(!f||gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];save();sfx('loot');draw()});
  on('[data-fx]',b=>{const f=findItem(fsel);if(!f)return;const it=f.it,k=b.dataset.fx,c=FC[k](it);if(S.shards<c)return;S.shards-=c;
   if(k==='rt'&&it.relic)temper(it);
   else if(k==='re'&&!it.relic){const n=mkItem(it.type,it.tier,it.rar);it.st=n.st;it.name=(it.set!=null?SETS[it.set].n+' ':'')+n.name}
