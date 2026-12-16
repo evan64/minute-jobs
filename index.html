@@ -467,7 +467,8 @@ function calc(h){const j=h.job,s=base(j,jl(h)-1),fx=FX0();
  for(const k of SLOTS){const it=h.eq[k];if(!it)continue;for(const st in it.st)s[st]+=it.st[st];
   for(const g of it.sock||[])if(g){const d=GEM[g.gem];if(d.st)s[d.st]+=Math.round(d.v*TM(g.tier));else fx[d.fx]+=d.v}}
  const cf=CLS[j].fx;if(cf)for(const k in cf)fx[k]+=cf[k];
- for(const id of eqPas(h)){const q=PSI[id];if(q&&q.k!=='S')fx[q.k]+=q.v*((h.pr&&h.pr[id])||1)}
+ for(const id of eqPas(h)){const q=PSI[id];if(q&&q.k!=='S'&&q.k!=='A')fx[q.k]+=q.v*((h.pr&&h.pr[id])||1)}
+ {const au={};for(const x of activeHeroes())for(const id of eqPas(x)){const q=PSI[id];if(q&&q.aura)au[id]=Math.max(au[id]||0,(x.pr&&x.pr[id])||1)}for(const id in au)for(const k in PSI[id].aura)fx[k]+=PSI[id].aura[k]*au[id]}
  {const w=h.eq.weapon;if(w&&w.relic===j){const st=S.relic[j]||1,mg=['black','white','sage','summoner','scholar','geo','bard'].includes(j);fx[mg?'magP':'atkP']+=[0,.15,.25,.4][st];fx.abil+=[0,.1,.15,.25][st]}
   if(h.eq.armor&&h.eq.acc&&h.eq.armor.jset===j&&h.eq.acc.jset===j)for(const k in JSET[j])fx[k]+=JSET[j][k]}
  if(S.merits)for(const m of MER)if(m[4])fx[m[4]]+=m[5]*mr(m[0]);
@@ -751,30 +752,116 @@ scorpion:{h:1.2,a:1.15,int:1000,pal:{g:'#c07a30',y:'#ffd040',r:'#ff2020'}},gigas
 TOWER_ST.foes=Object.keys(FT);
 
 /* ---------- passive skills: own slots, ranks bought with Job Points ---------- */
-const PDEF=[['p_atk','warrior','Attack Bonus','atkP',.04],['p_def','warrior','Defense Bonus','defP',.05],['p_hp','warrior','HP Boost','hpP',.04],['p_wcr','warrior','Double Attack','crit',.02],
- ['sense','thief','Treasure Hunter','S',0,'Gear drops 25% more often per rank, for the whole party.'],['p_eva','thief','Evasion Bonus','evade',.02],['p_tcr','thief','Critical Attack','crit',.02],['p_gil','thief','Gilfinder','gold',.06],
- ['counter','monk','Counter','S',0,'When the front hero is hit: 20% + 5% per rank chance this hero strikes back for 2x.'],['p_mhp','monk','Max HP Boost','hpP',.05],['p_ma','monk','Martial Arts','atkP',.05],['p_kick','monk','Kick Attacks','crit',.02],
- ['regen','white','Auto Regen','S',0,'The whole party regenerates HP every second; stronger per rank.'],['p_hea','white','Cure Potency','heal',.06],['p_mdef','white','Magic Defense','dr',.02],['p_clr','white','Clear Mind','cdr',.03],
- ['focusmana','black','Mana Focus','S',0,"This hero's abilities recharge 6% faster per rank."],['p_mab','black','Magic Attack Bonus','magP',.05],['p_fc','black','Fast Cast','cdr',.03],['p_mb','black','Magic Burst','abil',.05],
- ['spellblade','red','Spellblade','S',0,"This hero's basic hits add 25% of magic per rank."],['p_rfc','red','Fast Cast','cdr',.03],['p_rmab','red','Magic Attack','magP',.03],['p_rres','red','Resist','dr',.02],
- ['p_shld','paladin','Shield Mastery','dr',.03],['p_pdef','paladin','Defense Bonus','defP',.05],['p_pcur','paladin','Cure Potency','heal',.05],['p_php','paladin','HP Boost','hpP',.05],
- ['p_dw','ninja','Dual Wield','atkP',.05],['p_nev','ninja','Evasion','evade',.03],['p_ncr','ninja','Subtle Blow','crit',.02],['p_nutsu','ninja','Shadow Mastery','dr',.03],
- ['p_sma','sage','Elemental Mastery','magP',.05],['p_sgr','sage','Grace','heal',.06],['p_scl','sage','Celerity','cdr',.03],['p_smb','sage','Magic Burst','abil',.05],
- ['p_dsm','dark','Smite','atkP',.05],['p_dls','dark','Drain Potency','ls',.01],['p_dab','dark','Dread Arts','abil',.05],['p_dhp','dark','Endure','hpP',.04],
- ['p_pet','beast','Beast Affinity','S',0,'Pet damage +20% per rank.'],['p_bki','beast','Killer Instinct','crit',.02],['p_bhp','beast','Thick Hide','hpP',.05],['p_bgo','beast','Forager','gold',.05],
- ['p_bvi','bard','Virtuoso','abil',.05],['p_bhy','bard','Healing Hymn','heal',.05],['p_bte','bard','Tempo','cdr',.04],['p_bwa','bard','Ballad Ward','dr',.02],
- ['p_rts','ranger','True Shot','crit',.03],['p_rrs','ranger','Rapid Shot','atkP',.05],['p_rca','ranger','Camouflage','evade',.02],['p_rsl','ranger','Scavenger','gold',.05],
- ['p_zan','samurai','Zanshin Mastery','S',0,'Double-strike chance on basic hits +3% per rank.'],['p_stp','samurai','Store TP','cdr',.04],['p_sce','samurai','Critical Edge','crit',.02],['p_ssg','samurai','Seigan','dr',.02],
- ['p_djm','dragoon','Jump Mastery','abil',.06],['p_dat','dragoon','Attack Bonus','atkP',.04],['p_dwb','dragoon','Wyvern Bond','heal',.05],['p_dsc','dragoon','Dragon Scales','defP',.05],
- ['p_avt','summoner','Avatar Potency','S',0,'Avatar damage +20% per rank.'],['p_ssk','summoner','Summoning Skill','magP',.05],['p_sbh','summoner','Pact Haste','cdr',.04],['p_saw','summoner','Astral Ward','hpP',.04],
- ['p_bla','blue','Learned Arts','abil',.05],['p_blp','blue','Physical Lore','atkP',.03],['p_blm','blue','Magical Lore','magP',.03],['p_blr','blue','Monster Regen','heal',.05],
- ['p_clk','corsair','Lucky Roll','gold',.07],['p_cqd','corsair','Quick Draw Mastery','abil',.05],['p_cse','corsair','Snake Eye','crit',.02],['p_cpr','corsair','Phantom Roll','cdr',.03],
- ['p_aut','puppet','Automaton Tuning','S',0,'Automaton damage +20% per rank.'],['p_pma','puppet','Martial Arts','atkP',.04],['p_prk','puppet','Repair Kit','heal',.05],['p_ppl','puppet','Plating','defP',.05],
- ['p_dfd','dancer','Fan Dance','evade',.03],['p_dcf','dancer','Climactic Flourish','crit',.03],['p_dwp','dancer','Waltz Potency','heal',.06],['p_dse','dancer','Saber Edge','atkP',.04],
- ['p_sda','scholar','Dark Arts Lore','magP',.05],['p_sla','scholar','Light Arts Lore','heal',.06],['p_sal','scholar','Alacrity','cdr',.04],['p_shx','scholar','Helix Mastery','abil',.05],
- ['p_glu','geo','Luopan Potency','S',0,'The party takes 2% less damage per rank while this hero stands.'],['p_ggm','geo','Geomancy','magP',.05],['p_gec','geo','Ecliptic Haste','cdr',.04],['p_gew','geo','Earth Ward','hpP',.04],
- ['p_rwd','rune','Rune Ward','dr',.03],['p_rin','rune','Inquartata','evade',.02],['p_rre','rune','Rune Edge','atkP',.04],['p_rvi','rune','Vivacity','hpP',.05]];
-const PAS=PDEF.map(([id,c,n,k,v,d])=>({id,c,n,k,v,d:d||(k==='dr'?'−':'+')+(+(v*100).toFixed(1))+TK[k]+' per rank'}));
+const PDEF=[['p_atk','warrior','Berserker Rage','S',0,'Each basic hit adds a Rage stack (max 10): +0.6% damage per stack per rank. Taking a hit clears it.'],
+ ['p_def','warrior','Defender','S',0,'In the front row: takes 3% less damage per rank.'],
+ ['p_hp','warrior','Retaliation','S',0,'When hit: 8% + 4% per rank chance to strike back for 1.5x attack.'],
+ ['p_wcr','warrior','Warcry','S',0,"After this hero casts an ability, the whole party deals +2% damage per rank for 5s."],
+ ['sense','thief','Treasure Hunter','S',0,'Gear drops 25% more often per rank, for the whole party.'],
+ ['p_eva','thief',"Assassin's Charge",'S',0,'Damage to foes above 90% HP +15% per rank. Great openers.'],
+ ['p_tcr','thief','Sneak Attack','S',0,'Critical hits deal +10% more damage per rank.'],
+ ['p_gil','thief','Gilfinder','gold',.06],
+ ['counter','monk','Counter','S',0,'When the front hero is hit: 20% + 5% per rank chance this hero strikes back for 2x.'],
+ ['p_mhp','monk','Second Wind','S',0,'Once per fight, dropping below 40% HP heals this hero 10% + 5% per rank.'],
+ ['p_ma','monk','Impetus','S',0,'Each critical hit adds a stack (max 10): +0.8% damage per stack per rank. Fades after 6s without a crit.'],
+ ['p_kick','monk','Kick Attacks','S',0,'Basic hits: 5% chance per rank to add a kick for 0.6x that stuns the foe briefly.'],
+ ['regen','white','Auto Regen','S',0,'The whole party regenerates HP every second; stronger per rank.'],
+ ['p_hea','white','Afflatus Solace','S',0,'Each ability this hero casts heals the party 1% of max HP per rank.'],
+ ['p_mdef','white','Benediction','S',0,'Once per fight, when any ally drops below 25% HP, heals the whole party 20% + 5% per rank.'],
+ ['p_clr','white','Holy Light','S',0,'+12% damage per rank against undead.'],
+ ['focusmana','black','Mana Focus','S',0,"This hero's abilities recharge 6% faster per rank."],
+ ['p_mab','black','Elemental Seal','S',0,'Abilities deal +8% damage per rank to elites and bosses.'],
+ ['p_fc','black','Conserve MP','S',0,'Each ability cast: 5% chance per rank that it recharges instantly.'],
+ ['p_mb','black','Magic Burst','S',0,'Abilities deal +12% damage per rank to foes below 30% HP.'],
+ ['spellblade','red','Spellblade','S',0,"This hero's basic hits add 25% of magic per rank."],
+ ['p_rfc','red','Chainspell','S',0,"Each ability cast takes 0.3s per rank off this hero's other cooldowns."],
+ ['p_rmab','red','Saboteur','S',0,'Abilities make the front foe take +4% damage per rank from everyone for 4s.'],
+ ['p_rres','red','Composure','S',0,'+5% damage per rank while this hero is above 75% HP.'],
+ ['p_shld','paladin','Shield Mastery','S',0,'At the front of the line: 4% chance per rank to block a hit completely.'],
+ ['p_pdef','paladin','Sentinel','S',0,'Each hit taken adds a stack (max 5): 2% less damage taken per stack per rank. Fades after 6s.'],
+ ['p_pcur','paladin','Majesty','S',0,"This hero's heals also heal every other ally for 10% of the amount per rank."],
+ ['p_php','paladin','Fealty','S',0,'Once per fight, a hit that would knock this hero out leaves 1 HP instead: 30% + 14% chance per rank.'],
+ ['p_dw','ninja','Dual Wield','S',0,'Basic hits: 8% chance per rank to strike again for 0.6x.'],
+ ['p_nev','ninja','Utsusemi','S',0,'Gains a shadow that absorbs one hit, every 12s minus 1.5s per rank.'],
+ ['p_ncr','ninja','Kakka','S',0,'Each dodge adds a stack (max 5): +2% damage per stack per rank. Fades after 6s.'],
+ ['p_nutsu','ninja','Tool Expertise','S',0,"Each foe the party defeats takes 0.5s per rank off this hero's cooldowns."],
+ ['p_sma','sage','Elemental Mastery','S',0,'Each ability cast adds a stack (max 4): +3% ability damage per stack per rank. Fades after 6s.'],
+ ['p_sgr','sage','Grace','S',0,"This hero's heals on allies below 50% HP are 10% stronger per rank."],
+ ['p_scl','sage','Manifestation','S',0,'Abilities that hit every foe on screen deal +8% damage per rank.'],
+ ['p_smb','sage','Sublimation','S',0,'At full HP, abilities deal +6% damage per rank.'],
+ ['p_dsm','dark','Souleater','S',0,'Basic hits deal +8% damage per rank but cost 1% of max HP each (never below 20%).'],
+ ['p_dls','dark','Blood Weapon','S',0,'Below 50% HP, basic hits heal this hero 4% of the damage per rank.'],
+ ['p_dab','dark','Dread Spikes','S',0,'When hit, deals 15% of the damage taken back to the attacker per rank.'],
+ ['p_dhp','dark','Last Resort','S',0,'+5% damage per rank for each fallen ally.'],
+ ['p_pet','beast','Beast Affinity','S',0,'Pet damage +20% per rank.'],
+ ['p_bki','beast','Killer Instinct','S',0,'+10% damage per rank against beasts: wolves, lizards, behemoths and chimeras.'],
+ ['p_bhp','beast','Thick Hide','S',0,'Takes 4% less damage per rank from elites and bosses.'],
+ ['p_bgo','beast','Forager','S',0,'Each foe the party defeats: 3% chance per rank to find a Potion.'],
+ ['p_bvi','bard','Madrigal','A',{crit:.015},'Party aura: +1.5% crit chance per rank for every hero.'],
+ ['p_bhy','bard',"Mage's Paeon",'S',0,'Party aura: each foe defeated heals the party 1% of max HP per rank.'],
+ ['p_bte','bard','Victory March','S',0,'Party aura: everyone recharges abilities 2% faster per rank.'],
+ ['p_bwa','bard','Lullaby','S',0,'In a fight, a 3% chance per rank each second to put the front foe to sleep for 1s.'],
+ ['p_rts','ranger','True Shot','S',0,'In the back row: +6% damage per rank.'],
+ ['p_rrs','ranger','Barrage','S',0,'Every 5th basic hit fires 2 extra shots, each 20% + 10% per rank of the hit.'],
+ ['p_rca','ranger','Camouflage','S',0,'In the back row: takes 4% less damage per rank.'],
+ ['p_rsl','ranger','Scavenger','S',0,'Each elite or boss defeated gives 2 shards per rank.'],
+ ['p_zan','samurai','Zanshin Mastery','S',0,'Double-strike chance on basic hits +3% per rank.'],
+ ['p_stp','samurai','Store TP','S',0,"Every 10th basic hit takes 1s per rank off this hero's cooldowns."],
+ ['p_sce','samurai','Hasso','S',0,'In the front row: +4% damage per rank.'],
+ ['p_ssg','samurai','Seigan','S',0,'4% chance per rank to see a hit coming: dodge it and counter for 1x attack.'],
+ ['p_djm','dragoon','Wyrmslayer','S',0,'+10% damage per rank against dragons and flying foes.'],
+ ['p_dat','dragoon','Spirit Link','S',0,'Each ability cast heals the lowest-HP ally 3% of max HP per rank.'],
+ ['p_dwb','dragoon','Deep Breathing','S',0,'Each foe defeated adds a stack (max 5): +2% ability damage per stack per rank. Fades after 6s.'],
+ ['p_dsc','dragoon','Dragon Scales','S',0,'Takes 6% less damage per rank from dragons and flying foes.'],
+ ['p_avt','summoner','Avatar Potency','S',0,'Avatar damage +20% per rank.'],
+ ['p_ssk','summoner','Astral Flow','S',0,'Every 4th ability cast deals +25% damage per rank.'],
+ ['p_sbh','summoner','Pact Haste','S',0,"When this hero's ability defeats a foe, it recharges 1s per rank sooner."],
+ ['p_saw','summoner','Astral Ward','A',{hpP:.02},'Party aura: +2% HP per rank for every hero.'],
+ ['p_bla','blue','Monster Lore','S',0,'+2.5% damage per rank for each Bestiary tier of the foe type (up to III).'],
+ ['p_blp','blue','Chain Affinity','S',0,'After this hero casts, its next basic hit deals +40% per rank.'],
+ ['p_blm','blue','Burst Affinity','S',0,"After this hero lands a critical hit, its next ability deals +25% per rank."],
+ ['p_blr','blue','Cocoon','S',0,'Below 50% HP: takes 5% less damage per rank.'],
+ ['p_clk','corsair','Lucky Roll','S',0,'Each foe defeated: 9% chance of a lucky roll, +10% party damage per rank for 6s.'],
+ ['p_cqd','corsair','Quick Draw','S',0,'Abilities that strike the front foe deal +8% damage per rank.'],
+ ['p_cse','corsair','Fold','S',0,"Each foe defeated takes 1s per rank off the party's longest cooldown."],
+ ['p_cpr','corsair','Bust Proof','A',{gold:.02,crit:.01},'Party aura: +2% gold and +1% crit chance per rank for every hero.'],
+ ['p_aut','puppet','Automaton Tuning','S',0,'Automaton damage +20% per rank.'],
+ ['p_pma','puppet','Optic Fiber','S',0,'+1% damage per rank for each living ally.'],
+ ['p_prk','puppet','Repair Kit','S',0,'Every 10s, heals this hero 2% of max HP per rank.'],
+ ['p_ppl','puppet','Heat Capacitor','S',0,'Every 10 hits taken, vents heat: 3x + 1x per rank power to every foe on screen.'],
+ ['p_dfd','dancer','Fan Dance','S',0,'Each dodge heals the party 1% of max HP per rank.'],
+ ['p_dcf','dancer','Climactic Flourish','S',0,'Every 8th basic hit is a critical hit with +20% damage per rank.'],
+ ['p_dwp','dancer','Divine Waltz','heal',.08],
+ ['p_dse','dancer','Saber Dance','S',0,'Each basic hit adds a stack (max 5): attacks 1.5% faster per stack per rank. Fades after 6s.'],
+ ['p_sda','scholar','Dark Arts','S',0,"Abilities deal +5% damage per rank while the party's average HP is above 75%."],
+ ['p_sla','scholar','Light Arts','S',0,"This hero's heals are 5% stronger per rank while the party's average HP is below 50%."],
+ ['p_sal','scholar','Alacrity','S',0,'In the back row: abilities recharge 4% faster per rank.'],
+ ['p_shx','scholar','Helix Mastery','S',0,'Abilities strike again 2s later for 10% of the damage per rank.'],
+ ['p_glu','geo','Luopan Potency','S',0,'The party takes 2% less damage per rank while this hero stands.'],
+ ['p_ggm','geo','Geomancy','A',{magP:.02},'Party aura: +2% magic per rank for every hero.'],
+ ['p_gec','geo','Ecliptic Attrition','S',0,'Party aura: the longer a fight lasts, the harder the party hits: +0.5% per second per rank, up to 10s.'],
+ ['p_gew','geo','Entrust','S',0,"Each ability cast takes 0.5s per rank off a random ally's cooldowns."],
+ ['p_rwd','rune','Vallation','S',0,'After this hero casts, the party takes 2% less damage per rank for 5s.'],
+ ['p_rin','rune','Inquartata','S',0,'3% chance per rank to parry a hit completely, gaining a Rune (max 3, fades after 6s).'],
+ ['p_rre','rune','Rune Edge','S',0,'+3% damage per Rune per rank. Runes come from parries.'],
+ ['p_rvi','rune','Vivacity','S',0,'Each ability cast heals this hero 2% of max HP per rank.']];
+const PAS=PDEF.map(([id,c,n,k,v,d])=>({id,c,n,k,v,aura:k==='A'?v:null,d:d||(k==='dr'?'−':'+')+(+(v*100).toFixed(1))+TK[k]+' per rank'}));
+/* passive helpers */
+const stk=(m,id)=>{const s=m.st&&m.st[id];return s&&G.t-s.t<6?s.n:0};
+const addStk=(m,id,max)=>{m.st=m.st||{};const n=stk(m,id);m.st[id]={n:Math.min(max,n+1),t:G.t}};
+const once=(m,id)=>{m.once=m.once||{};const n=G.fightN||0;if(m.once[id]===n)return false;m.once[id]=n;return true};
+const DRAGONISH=new Set(['dragon','cockatrice','harpy','bat']),BEASTS=new Set(['wolf','lizard','behemoth','chimera']);
+const bk=f=>f.base?f.base.k:f.k,isFly=f=>!!(f.fly||(FT[bk(f)]&&FT[bk(f)].fly)),isDrag=f=>isFly(f)||DRAGONISH.has(bk(f));
+function pMul(m,f,abil){let x=1;const r=id=>pr(m,id);if(!f)return x;
+ if(r('p_eva')&&f.hp>=f.max*.9)x*=1+.15*r('p_eva');if(r('p_clr')&&f.undead)x*=1+.12*r('p_clr');
+ if(r('p_rres')&&pct(m)>=.75)x*=1+.05*r('p_rres');if(r('p_ncr'))x*=1+.02*r('p_ncr')*stk(m,'p_ncr');
+ if(r('p_dhp'))x*=1+.05*r('p_dhp')*G.mem.filter(q=>q.ko).length;if(r('p_bki')&&BEASTS.has(bk(f)))x*=1+.1*r('p_bki');
+ if(r('p_djm')&&isDrag(f))x*=1+.1*r('p_djm');if(r('p_bla'))x*=1+.025*r('p_bla')*btier(bk(f));
+ if(r('p_pma'))x*=1+.01*r('p_pma')*(alive().length-1);if(r('p_rre'))x*=1+.03*r('p_rre')*stk(m,'rune');
+ if(abil){if(r('p_mab')&&f.kind)x*=1+.08*r('p_mab');if(r('p_mb')&&f.hp<f.max*.3)x*=1+.12*r('p_mb');if(r('p_sma'))x*=1+.03*r('p_sma')*stk(m,'p_sma');
+  if(r('p_scl')&&G.castT==='seen')x*=1+.08*r('p_scl');if(r('p_smb')&&pct(m)>=.99)x*=1+.06*r('p_smb');if(r('p_cqd')&&G.castT==='front')x*=1+.08*r('p_cqd');
+  if(r('p_sda')&&avgHp()>.75)x*=1+.05*r('p_sda');if(r('p_dwb'))x*=1+.02*r('p_dwb')*stk(m,'p_dwb');if(m.astral)x*=1+.25*r('p_ssk');if(m.burst)x*=1+.25*m.burst}
+ return x}
+const partyMul=f=>(G.buf.wcry>0?1+(G.wcryV||0):1)*(G.buf.lucky>0?1+(G.luckyV||0):1)*(1+.005*pasMax('p_gec')*Math.min(10,G.fightT||0))*(f&&f.sabT>G.t?1+f.sabV:1);
 const PSI={};PAS.forEach(p=>PSI[p.id]=p);
 const PMAX=5,pslotsFor=lv=>lv>=90?5:lv>=60?4:lv>=30?3:2,pCost=r=>20*r*r;
 const pAvail=h=>PAS.filter(p=>p.c===h.job).map(p=>p.id);
@@ -858,12 +945,19 @@ function step(dir){if(!G||G.state!=='play'||G.paused||G.gcd>0)return;
  if(np===G.goal)finish()}
 function attack(f){G.gcd=.07;let tot=0,cr=false,any=false;
  for(const m of G.mem){if(m.ko||m.cd>0)continue;any=true;m.cd=CLS[m.job].cd*(G.buf.kiai>0?.6:1);m.lunge=.1;
-  let d=m.s.atk*(.9+Math.random()*.2);if(pr(m,'spellblade'))d+=m.s.mag*.25*pr(m,'spellblade');
+  let d=m.s.atk*(.9+Math.random()*.2);if(pr(m,'spellblade'))d+=m.s.mag*.25*pr(m,'spellblade');m.hitN=(m.hitN||0)+1;
+  if(pr(m,'p_atk')){d*=1+.006*pr(m,'p_atk')*stk(m,'p_atk');addStk(m,'p_atk',10)}if(pr(m,'p_sce')&&m.h.row==='front')d*=1+.04*pr(m,'p_sce');if(pr(m,'p_rts')&&m.h.row==='back')d*=1+.06*pr(m,'p_rts');
+  if(pr(m,'p_dsm')){d*=1+.08*pr(m,'p_dsm');m.hp=Math.max(Math.min(m.hp,m.s.hp*.2),m.hp-m.s.hp*.01)}if(m.chain){d*=1+.4*m.chain;m.chain=0}d*=pMul(m,f,false);
+  if(pr(m,'p_dse')){addStk(m,'p_dse',5);m.cd/=1+.015*pr(m,'p_dse')*stk(m,'p_dse')}
   if(G.buf.berserk>0&&MELEE.has(m.job))d*=1.5;if(m.h.row==='back'&&MELEE.has(m.job))d*=.5;if(wears(m,'glass'))d*=2;
-  if(m.job==='white'&&f.undead)d*=3;if(Math.random()<(m.job==='samurai'?.1:0)+.03*pr(m,'p_zan'))d*=2;if(Math.random()<(m.job==='monk'?.15:.07)+m.fx.crit+(G.buf.roll>0?.2:0)){d*=2;cr=true}
+  if(m.job==='white'&&f.undead)d*=3;if(Math.random()<(m.job==='samurai'?.1:0)+.03*pr(m,'p_zan'))d*=2;const fl=pr(m,'p_dcf')&&m.hitN%8===0;if(fl||Math.random()<(m.job==='monk'?.15:.07)+m.fx.crit+(G.buf.roll>0?.2:0)){d*=2*(fl?1+.2*pr(m,'p_dcf'):1)*(1+.1*pr(m,'p_tcr'));cr=true;
+   if(pr(m,'p_ma'))addStk(m,'p_ma',10);if(pr(m,'p_blm'))m.burst=pr(m,'p_blm')}if(pr(m,'p_ma'))d*=1+.008*pr(m,'p_ma')*stk(m,'p_ma');
+  if(pr(m,'p_dw')&&Math.random()<.08*pr(m,'p_dw'))d*=1.6;if(pr(m,'p_kick')&&Math.random()<.05*pr(m,'p_kick')){d*=1.6;stun(f,.5)}
+  if(pr(m,'p_rrs')&&m.hitN%5===0)d*=1+2*(.2+.1*pr(m,'p_rrs'));if(pr(m,'p_stp')&&m.hitN%10===0)for(const k in m.cds)m.cds[k]-=pr(m,'p_stp');
+  if(pr(m,'p_dls')&&pct(m)<.5)healOne(m,d*.04*pr(m,'p_dls'),true);
   if(m.fx.ls)healOne(m,d*m.fx.ls,true);m.dd=(m.dd||0)+d;tot+=d}
- if(!any)return;hurtFoe(f,Math.round(tot),cr);sfx(cr?'crit':'hit')}
-function hurtFoe(f,d,cr){if(!f||!f.alive)return;d*=(G.buf.minuet>0?1.3:1)*(hasJob('bard')?1.1:1)*(f.frail>0?1.3:1)*(1+.03*btier(f.base?f.base.k:f.k))*(G.mod==='glass'?1.5:1);const c=G.caster;if(c){d*=1+c.fx.abil;if(c.job==='sage')d*=1.2;if(wears(c,'glass'))d*=2}d=Math.max(1,Math.round(d));G.dmgTot=(G.dmgTot||0)+d;if(c)c.dd=(c.dd||0)+d;
+ if(!any)return;G.inAtk=1;hurtFoe(f,Math.round(tot*partyMul(f)),cr);G.inAtk=0;sfx(cr?'crit':'hit')}
+function hurtFoe(f,d,cr){if(!f||!f.alive)return;d*=(G.buf.minuet>0?1.3:1)*(hasJob('bard')?1.1:1)*(f.frail>0?1.3:1)*(1+.03*btier(f.base?f.base.k:f.k))*(G.mod==='glass'?1.5:1);const c=G.caster;if(c){d*=1+c.fx.abil;if(c.job==='sage')d*=1.2;if(wears(c,'glass'))d*=2;d*=pMul(c,f,true)*partyMul(f);if(pr(c,'p_shx')&&!G.helix)(G.later=G.later||[]).push({t:G.t+2,f,d:d*.1*pr(c,'p_shx')})}else if(!G.inAtk)d*=partyMul(f);d=Math.max(1,Math.round(d));G.dmgTot=(G.dmgTot||0)+d;if(c)c.dd=(c.dd||0)+d;
  f.hp-=d;f.flash=.1;f.kb=4*G.dir;
  pop(cr?nf(d)+'!':nf(d),px(f.pos)+12+(Math.random()*12-6),GY-12*f.sc-4,cr?'#ffcf3f':'#fff');if(cr)G.shake=Math.max(G.shake,2);
  if(ruleOn('vamp')){const a=alive();for(const m of a)m.hp=Math.min(m.s.hp,m.hp+d*.03/a.length)}
@@ -882,7 +976,13 @@ function gainXp(n){const share=n*6/nAct()*(ruleOn('scholar')?2:1)*(1+.02*mr('xp'
  if(mp)pop('+'+mp+' Merit',W/2,28,'#ff9af0');
  if(pp){for(const m of G.mem)if(m.pgUp){m.pgUp=0;refreshMem(m)}pop('PARAGON UP',W/2,40,'#ffe080');sfx('lvl')}
  if(lv){for(const m of G.mem)refreshMem(m,true);pop('LEVEL UP!',W/2,34,'#8fff8f');sfx('lvl');buildCards()}}
-function killFoe(f){f.alive=false;f.deadAt=G.t;bump('kill');if(f.kind)bump('elite');if(f.nm!=null)bump('nm');if(G.ev)evDrops(f);{const jp=(f.kind===2?20:f.kind||f.nm!=null?5:1)*(G.tower||G.dyn||G.ev?2:1);for(const m of G.mem){const h=m.h;h.jp=h.jp||{};h.jp[h.job]=(h.jp[h.job]||0)+jp}}if(G.dyn)dynDrops(f);{const bk=f.base?f.base.k:f.k,b0=btier(bk);S.kills[bk]=(S.kills[bk]||0)+1;if(btier(bk)>b0)pop('Bestiary: '+cap(bk)+' '+['','I','II','III'][btier(bk)],W/2,24,'#9fd0ff')}
+function killFoe(f){f.alive=false;f.deadAt=G.t;
+ {const c=G.caster;if(c&&pr(c,'p_sbh')&&c.cds[G.castId]!=null)c.cds[G.castId]-=pr(c,'p_sbh');
+  for(const m of alive()){const r=k=>pr(m,k);if(r('p_nutsu'))for(const k in m.cds)m.cds[k]-=.5*r('p_nutsu');if(r('p_bgo')&&Math.random()<.03*r('p_bgo')&&S.cons.potion<9){S.cons.potion++;pop('Potion',memX(m),GY-40,'#8fff8f')}
+   if(r('p_rsl')&&f.kind)S.shards+=2*r('p_rsl');if(r('p_dwb'))addStk(m,'p_dwb',5)}
+  const ph=pasMax('p_bhy');if(ph)for(const q of alive())healOne(q,q.s.hp*.01*ph,true);
+  const lk=pasMax('p_clk');if(lk&&Math.random()<.09){G.buf.lucky=6;G.luckyV=.1*lk;pop('Lucky Roll!',W/2,36,'#ffe080')}
+  const fo=pasMax('p_cse');if(fo){let b=null,bk2=null;for(const q of alive())for(const k in q.cds)if(!b||q.cds[k]>b.cds[bk2]){b=q;bk2=k}if(b)b.cds[bk2]-=fo}}bump('kill');if(f.kind)bump('elite');if(f.nm!=null)bump('nm');if(G.ev)evDrops(f);{const jp=(f.kind===2?20:f.kind||f.nm!=null?5:1)*(G.tower||G.dyn||G.ev?2:1);for(const m of G.mem){const h=m.h;h.jp=h.jp||{};h.jp[h.job]=(h.jp[h.job]||0)+jp}}if(G.dyn)dynDrops(f);{const bk=f.base?f.base.k:f.k,b0=btier(bk);S.kills[bk]=(S.kills[bk]||0)+1;if(btier(bk)>b0)pop('Bestiary: '+cap(bk)+' '+['','I','II','III'][btier(bk)],W/2,24,'#9fd0ff')}
  if(f.nm!=null){S.nmLog[f.nm]=(S.nmLog[f.nm]||0)+1;const q=1+(Math.random()<.5?1:0);S.mats[f.nm]+=q;pop(MATS[f.nm]+' x'+q,W/2,36,'#ff9af0');pop(f.name+' defeated!',W/2,46,'#ff9af0');dropAt(f,0,1);if(!S.skins.includes(100+f.nm)){S.skins.push(100+f.nm);pop('New skin: '+f.name,W/2,58,'#ff9af0')}}
  if(G.mod==='gems'&&(f.kind===1||Math.random()<.03))dropGem(f);const g=Math.round(f.gold*gm()),x=px(f.pos)+12;S.gold+=g;G.gold+=g;G.kills++;
  burst(x,GY-10,'#fff',f.kind?30:10);burst(x,GY-10,'#ffcf3f',6);if(g)pop('+'+nf(g)+'G',x,GY-30,'#ffcf3f');sfx('kill');
@@ -897,7 +997,8 @@ function collect(p){for(const e of G.ents){if(e.pos!==p||e.taken||e.type==='foe'
  else if(e.type==='chest'){e.taken=1;G.opened.add(p);burst(x,GY-8,'#ffcf3f',10);const r=Math.random();
   if(r<.1)dropGem(null);else if(r<.5)dropAt(null,.2);else if(r<.68){const k=Math.random()<.75?'potion':'feather';if(S.cons[k]<9){S.cons[k]++;pop(k==='potion'?'Potion':'Phoenix Feather',x,GY-38,'#8fff8f')}else{S.shards+=3;pop('+3 shards',x,GY-38,'#9fd0ff')}sfx('loot')}
   else{const g=Math.round(14*gs(G.d)*Math.max(gm(),.5));S.gold+=g;G.gold+=g;pop('+'+nf(g)+'G',x,GY-38,'#ffcf3f');sfx('coin')}saveRun()}}}
-function healOne(m,n,quiet){if(!m||m.ko)return;const c=G.caster;if(c){n*=1+c.fx.heal;if(c.job==='sage')n*=1.2}n=Math.round(n);if(c)c.hd=(c.hd||0)+Math.min(n,m.s.hp-m.hp);m.hp=Math.min(m.s.hp,m.hp+n);if(!quiet){pop('+'+nf(n),memX(m),GY-30,'#8fff8f');sfx('magic')}}
+function healOne(m,n,quiet){if(!m||m.ko)return;const c=G.caster;if(c){n*=1+c.fx.heal;if(c.job==='sage')n*=1.2;if(pr(c,'p_sgr')&&pct(m)<.5)n*=1+.1*pr(c,'p_sgr');if(pr(c,'p_sla')&&avgHp()<.5)n*=1+.05*pr(c,'p_sla');
+  if(pr(c,'p_pcur')&&!G.splash){G.splash=1;for(const q of alive())if(q!==m)healOne(q,n*.1*pr(c,'p_pcur'),true);G.splash=0}}n=Math.round(n);if(c)c.hd=(c.hd||0)+Math.min(n,m.s.hp-m.hp);m.hp=Math.min(m.s.hp,m.hp+n);if(!quiet){pop('+'+nf(n),memX(m),GY-30,'#8fff8f');sfx('magic')}}
 function healAll(n){for(const m of alive())healOne(m,n,true);pop('+'+nf(n)+' all',W/2,44,'#8fff8f');sfx('magic')}
 function revive(m,frac){if(!m)return;m.ko=false;m.hp=Math.max(1,Math.round(m.s.hp*frac));pop(m.h.name.slice(0,8)+' revived',W/2,40,'#8fff8f');sfx('magic')}
 function useItem(){if(!G||G.state!=='play'||G.paused)return;if(G.towns.includes(G.p))enterTown()}
@@ -913,12 +1014,26 @@ function enemyStrike(f){f.swing=.15;f.hits++;let a=f.atk*(ruleOn('greed')?1.25:1
  if(f.kind===2&&f.hits%3===0){for(const m of alive())dmgMember(m,a*.6);pop('QUAKE!',W/2,40,'#ff5a5a');G.shake=6;return}
  dmgMember(f.fly?pick(alive()):front(),a,f)}
 function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass')a*=1.5;
- const ev=m.fx.evade+(m.job==='ninja'?.15:0)+(G.buf.evade>0?.5:0);if(Math.random()<ev){pop('Miss',memX(m),GY-34,'#9fd0ff');return}
+ const ev=m.fx.evade+(m.job==='ninja'?.15:0)+(G.buf.evade>0?.5:0);if(Math.random()<ev){pop('Miss',memX(m),GY-34,'#9fd0ff');if(pr(m,'p_ncr'))addStk(m,'p_ncr',5);if(pr(m,'p_dfd'))for(const q of alive())healOne(q,q.s.hp*.01*pr(m,'p_dfd'),true);return}
+ if(m.shad){m.shad=0;m.shT=0;pop('Shadow',memX(m),GY-34,'#9fd0ff');return}
+ if(pr(m,'p_shld')&&m===front()&&Math.random()<.04*pr(m,'p_shld')){pop('Block',memX(m),GY-34,'#e0f0ff');return}
+ if(pr(m,'p_rin')&&Math.random()<.03*pr(m,'p_rin')){pop('Parry',memX(m),GY-34,'#e0f0ff');addStk(m,'rune',3);return}
+ if(pr(m,'p_ssg')&&Math.random()<.04*pr(m,'p_ssg')){pop('Seigan',memX(m),GY-34,'#ffcf3f');if(f)hurtFoe(f,Math.round(m.s.atk),false);return}
  let d=a*20/(20+m.s.def)*(.9+Math.random()*.2);
  if(hasJob('geo'))d*=.9;d*=1-.02*pasMax('p_glu');if(m===front()){if(m.job==='warrior')d*=.8;if(m.job==='paladin')d*=.7;if(m.job==='rune')d*=.75;if(m.job==='warrior'&&G.buf.wall>0)d*=.5}
  if(f&&!f.fly&&m.h.row==='back')d*=.5;
  if(G.buf.protect>0)d*=.7;if(G.buf.bulwark>0)d*=.57;d*=1-Math.min(.6,m.fx.dr);if(wears(m,'glass'))d*=2;
- d=Math.max(1,Math.round(d));m.hp-=d;m.hurt=.25;G.shake=Math.max(G.shake,3);pop('-'+nf(d),memX(m),GY-34,'#ff5a5a');sfx('hurt');
+ {const r=k=>pr(m,k);if(r('p_def')&&m.h.row==='front')d*=1-.03*r('p_def');if(r('p_rca')&&m.h.row==='back')d*=1-.04*r('p_rca');if(r('p_blr')&&pct(m)<.5)d*=1-.05*r('p_blr');
+  if(f&&r('p_bhp')&&f.kind)d*=1-.04*r('p_bhp');if(f&&r('p_dsc')&&isDrag(f))d*=1-.06*r('p_dsc');if(r('p_pdef')){d*=1-.02*r('p_pdef')*stk(m,'p_pdef');addStk(m,'p_pdef',5)}
+  if(G.buf.vall>0)d*=1-(G.vallV||0)}
+ d=Math.max(1,Math.round(d));
+ if(m.hp-d<=0&&pr(m,'p_php')&&Math.random()<.3+.14*pr(m,'p_php')&&once(m,'p_php')){d=Math.max(0,m.hp-1);pop('Fealty!',memX(m),GY-44,'#ffe080')}
+ m.hp-=d;if(m.st)delete m.st.p_atk;
+ if(f&&pr(m,'p_hp')&&Math.random()<.08+.04*pr(m,'p_hp'))hurtFoe(f,Math.round(m.s.atk*1.5),false);
+ if(f&&pr(m,'p_dab'))hurtFoe(f,Math.round(d*.15*pr(m,'p_dab')),false);
+ if(pr(m,'p_ppl')&&(m.heat=(m.heat||0)+1)>=10){m.heat=0;pop('Vent!',memX(m),GY-44,'#ff8a20');area(pw(m)*(3+pr(m,'p_ppl')))}
+ if(m.hp>0&&pct(m)<.4&&pr(m,'p_mhp')&&once(m,'p_mhp'))healOne(m,m.s.hp*(.1+.05*pr(m,'p_mhp')));
+ if(m.hp>0&&pct(m)<.25){const w=alive().find(q=>pr(q,'p_mdef'));if(w&&once(w,'p_mdef')){for(const q of alive())healOne(q,q.s.hp*(.2+.05*pr(w,'p_mdef')),true);pop('Benediction',W/2,44,'#fff8a0')}}m.hurt=.25;G.shake=Math.max(G.shake,3);pop('-'+nf(d),memX(m),GY-34,'#ff5a5a');sfx('hurt');
  if(f&&m===front()){const mk=alive().find(q=>pr(q,'counter'));if(mk&&Math.random()<.2+.05*pr(mk,'counter')){pop('Counter',memX(mk),GY-44,'#ffcf3f');hurtFoe(f,Math.round(mk.s.atk*2),false)}}
  if(m.hp<=0){m.hp=0;m.ko=true;pop(m.h.name.slice(0,8)+' down!',W/2,52,'#ff5a5a');if(!alive().length)wipe()}}
 function wipe(){if(G.ev){endEv(false,'PARTY WIPED');return}if(G.dyn){endDyn(false,'PARTY WIPED');return}G.state='wiped';G.auto=false;hold=0;const lost=Math.round(S.gold*.2);S.gold-=lost;sfx('lose');
@@ -933,12 +1048,28 @@ function finish(){if(G.ev){endEv(true);return}if(G.dyn){endDyn(true);return}G.st
 
 /* ---------- loop ---------- */
 let hold=0,holdT=0;
-function castAb(m,id){const a=ABI[id];m.cds[id]=a.cd;if(m.fx.free&&Math.random()<m.fx.free){m.cds[id]=a.cd*.1;pop('Free cast!',memX(m),GY-58,'#ff9af0')}m.cast=.4;m.agcd=.5;pop(a.n,memX(m),GY-44,'#9fd0ff');G.caster=m;a.go(m);
+function castPas(m,id){const r=k=>pr(m,k),c0=G.caster;G.caster=null;
+ if(r('p_hea'))for(const q of alive())healOne(q,q.s.hp*.01*r('p_hea'),true);
+ if(r('p_fc')&&Math.random()<.05*r('p_fc')){m.cds[id]=0;pop('Conserve!',memX(m),GY-52,'#9fd0ff')}
+ if(r('p_rfc'))for(const k in m.cds)if(k!==id)m.cds[k]-=.3*r('p_rfc');
+ if(r('p_rmab')){const f=FF();if(f){f.sabT=G.t+4;f.sabV=Math.max(f.sabT>G.t&&f.sabV||0,.04*r('p_rmab'))}}
+ if(r('p_wcr')){G.wcryV=Math.max(G.buf.wcry>0&&G.wcryV||0,.02*r('p_wcr'));G.buf.wcry=5}
+ if(r('p_dat')){const lo=alive().sort((a,b)=>pct(a)-pct(b))[0];healOne(lo,lo.s.hp*.03*r('p_dat'),true)}
+ if(r('p_sma'))addStk(m,'p_sma',4);if(r('p_blp'))m.chain=r('p_blp');
+ if(r('p_gew')){const q=pick(alive().filter(q=>q!==m).concat([m]));for(const k in q.cds)q.cds[k]-=.5*r('p_gew')}
+ if(r('p_rwd')){G.vallV=Math.max(G.buf.vall>0&&G.vallV||0,.02*r('p_rwd'));G.buf.vall=5}
+ if(r('p_rvi'))healOne(m,m.s.hp*.02*r('p_rvi'),true);G.caster=c0}
+function castAb(m,id){const a=ABI[id];m.cds[id]=a.cd;if(m.fx.free&&Math.random()<m.fx.free){m.cds[id]=a.cd*.1;pop('Free cast!',memX(m),GY-58,'#ff9af0')}m.cast=.4;m.agcd=.5;pop(a.n,memX(m),GY-44,'#9fd0ff');G.caster=m;G.castT=a.t;G.castId=id;m.castN=(m.castN||0)+1;m.astral=pr(m,'p_ssk')&&m.castN%4===0;a.go(m);m.burst=0;m.astral=false;castPas(m,id);
  if(wears(m,'echo')&&Math.random()<.3&&G.state==='play'){pop('Echo!',memX(m),GY-52,'#ff9af0');a.go(m)}G.caster=null;
  if(wears(m,'blood'))m.hp=Math.max(1,m.hp-m.s.hp*.05)}
-function tickAbilities(dt){const fight=!!FF();
+function tickAbilities(dt){const fight=!!FF();if(fight)G.fightT=(G.fightT||0)+dt;else{if(G.fightT)G.fightN=(G.fightN||0)+1;G.fightT=0}
+ if(G.later&&G.later.length){const due=G.later.filter(q=>q.t<=G.t);G.later=G.later.filter(q=>q.t>G.t);G.helix=1;for(const q of due)if(q.f.alive)hurtFoe(q.f,Math.round(q.d),false);G.helix=0;if(G.state!=='play')return}
+ const march=1+.02*pasMax('p_bte');
+ for(const m of G.mem){if(m.ko)continue;if(pr(m,'p_nev')&&!m.shad){m.shT=(m.shT||0)+dt;if(m.shT>=12-1.5*pr(m,'p_nev'))m.shad=1}
+  if(pr(m,'p_prk')){m.rkT=(m.rkT||0)+dt;if(m.rkT>=10){m.rkT=0;healOne(m,m.s.hp*.02*pr(m,'p_prk'),true)}}
+  if(fight&&pr(m,'p_bwa')&&Math.random()<dt*.03*pr(m,'p_bwa')){const f=FF();if(f&&!f.stun){stun(f,1);pop('Lullaby',px(f.pos)+12,GY-50,'#c8a0ff')}}}
  for(const m of G.mem){if(m.ko)continue;m.cast-=dt;m.agcd-=dt;
-  const rate=m.s.spd*(G.buf.haste>0?2:1)*(1+.06*pr(m,'focusmana'))*(1+m.fx.cdr)*(wears(m,'blood')?2:1);
+  const rate=m.s.spd*(G.buf.haste>0?2:1)*(1+.06*pr(m,'focusmana'))*march*(m.h.row==='back'?1+.04*pr(m,'p_sal'):1)*(1+m.fx.cdr)*(wears(m,'blood')?2:1);
   const list=eqAbs(m.h);for(const id of list){const a=ABI[id];if(!a||a.pas)continue;if(m.cds[id]==null)m.cds[id]=a.cd*.5;m.cds[id]-=dt*rate}
   if(!fight||m.agcd>0)continue;
   for(const id of list){const a=ABI[id];if(!a||a.pas||m.cds[id]>0)continue;if(wants(m.h.gam[id],a,m)){castAb(m,id);break}}
