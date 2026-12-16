@@ -1080,7 +1080,17 @@ const gm=()=>(1+.02*mr('gold'))*(G.mod==='gold'?2:1)*(hasJob('thief')?1.5:1)*(1+
 const foeAt=p=>G.ents.find(e=>e.type==='foe'&&e.alive&&e.pos===p);
 const px=p=>p*T-G.cam;
 const camT=()=>G.p*T-(G.dir>0?132:84);
-function pop(s,x,y,c){if(SIM)return;if(G.texts.length<40)G.texts.push({s,x,y,c,life:.9})}
+const TAGW=/^(Miss|Resist|Crit!?|Block|Parry|Counter!?|Immune|zz|Zzz|Absorb|Dodge|Evade|Null)$/i;
+const isNum=s=>/^[+\-x×]?[\d.,]+[KMBT]*G?!?( all)?$/.test(s)||/^\+[\d.,]+[KMBT]*\s*\S{0,8}$/.test(s)||TAGW.test(s);
+function pop(s,x,y,c){if(SIM||!G)return;s=String(s);
+ if(!isNum(s)){const F=G.feed=G.feed||[],l=F[F.length-1];if(l&&l.s===s&&G.t-l.t0<1.2){l.n++;l.life=2.2;return}
+  F.push({s,c,n:1,life:2.2,t0:G.t,y:null});if(F.length>8)F.shift();return}
+ let ny=y;for(let k=0;k<6;k++){const hit=G.texts.some(q=>Math.abs(q.x-x)<24&&Math.abs(q.y-ny)<8&&q.life>.12);if(!hit)break;ny-=8}
+ if(G.texts.length<40)G.texts.push({s,x,y:ny,c,life:.9})}
+function drawFeed(){const F=G.feed;if(!F||!F.length)return;const vis=F.slice(-4),base=50;X.textAlign='left';
+ vis.forEach((q,i)=>{const ty=base-(vis.length-1-i)*9;q.y=q.y==null?ty+6:q.y+(ty-q.y)*.25;const a=Math.min(1,q.life*1.5)*(i===vis.length-1?1:.55+.15*i);
+  const t=q.n>1?q.s+' ×'+q.n:q.s;X.globalAlpha=a*.55;X.font='6px "Press Start 2P",monospace';const w=X.measureText(t).width;X.fillStyle='#000';X.fillRect(4,Math.round(q.y)-6,w+6,8);
+  X.globalAlpha=a;X.lineWidth=2;X.lineJoin='round';X.strokeStyle='#000';X.strokeText(t,7,Math.round(q.y));X.fillStyle=q.c||'#fff';X.fillText(t,7,Math.round(q.y))});X.globalAlpha=1;X.textAlign='center'}
 function burst(x,y,c,n){if(SIM)return;for(let i=0;i<(n||8);i++)G.parts.push({x,y,vx:(Math.random()-.5)*80,vy:-Math.random()*70-10,life:.5+Math.random()*.3,c})}
 function slotX(k){return px(G.p)+2-k*19*G.dir}
 function memX(m){return slotX(G.mem.filter(q=>!q.ko).indexOf(m))+10}
@@ -1278,7 +1288,7 @@ function update(dt){
  if(!G){demoT+=dt;demoCam+=dt*30;return}
  G.t+=dt;G.cam+=(camT()-G.cam)*Math.min(1,dt*8);
  for(const q of G.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=200*dt;q.life-=dt}G.parts=G.parts.filter(q=>q.life>0);
- for(const q of G.texts){q.y-=16*dt;q.life-=dt}G.texts=G.texts.filter(q=>q.life>0);
+ for(const q of G.texts){q.y-=16*dt;q.life-=dt}G.texts=G.texts.filter(q=>q.life>0);if(G.feed){for(const q of G.feed)q.life-=dt;G.feed=G.feed.filter(q=>q.life>0)}
  G.shake=Math.max(0,G.shake-dt*20);G.flash-=dt;
  for(const f of G.ents)if(f.type==='foe'){f.flash-=dt;f.kb*=.8;f.swing=Math.max(0,f.swing-dt);if(f.frail>0)f.frail-=dt}
  if(G.state!=='play'||G.paused){hud();return}
@@ -1334,6 +1344,7 @@ function render(){if(SIM)return;X.setTransform(2,0,0,2,0,0);X.imageSmoothingEnab
  if(G.buf.evade>0){X.fillStyle='#c8c8d818';X.fillRect(0,GY-34,W,34)}
  for(const q of G.parts){X.fillStyle=q.c;X.fillRect(Math.round(q.x),Math.round(q.y),2,2)}
  for(const q of G.texts){X.globalAlpha=Math.min(1,q.life*2);txt(q.s,q.x,q.y,q.c,q.s.length>7?5:8);X.globalAlpha=1}
+ drawFeed();
  if(G.flash>0){X.fillStyle='#ffffffaa';X.fillRect(0,0,W,H)}
  X.fillStyle='#000a';X.fillRect(8,2,W-16,5);const mx=p=>8+(W-16)*p/G.goal;
  X.fillStyle='#ffffff40';X.fillRect(8,4,W-16,1);
@@ -2040,7 +2051,7 @@ let CUgen=0;function catchUp(secs){CUgen++;try{clearInterval(acT)}catch(e){}cons
   O.hidden=false;const pc=Math.min(100,Math.round(100*done/secs));const bb=$('cub');if(bb)bb.style.width=pc+'%';const tt=$('cut');if(tt)tt.textContent=pc+'% · '+fmtT(done*1000)+' of '+fmtT(secs*1000);
   if(done<secs&&!stop)setTimeout(chunk,0);else finishCatch(secs,done,b0,why)};
  setTimeout(chunk,30)}
-function finishCatch(secs,done,b0,why){SIM=false;const b1=snapAway(),O=$('ov');if(G){G.texts=[];G.parts=[];G.fx=[];G.auto=G.state==='play'&&G.auto;mode=G.state==='play'?'pause':mode;if(G.state==='play')G.paused=true}save();O.hidden=false;
+function finishCatch(secs,done,b0,why){SIM=false;const b1=snapAway(),O=$('ov');if(G){G.texts=[];G.parts=[];G.fx=[];G.feed=[];G.auto=G.state==='play'&&G.auto;mode=G.state==='play'?'pause':mode;if(G.state==='play')G.paused=true}save();O.hidden=false;
  const row=(l,v)=>v?`<div class="it"><div>${l}</div><b style="color:var(--acc);font-weight:400">${v}</b></div>`:'';
  O.innerHTML=`<div class="pn res"><h1>WHILE YOU WERE AWAY</h1><p>${fmtT(done*1000)} of play${why?' · '+why:''}.</p><div class="list">
   ${row('Gold earned',b1.gold-b0.gold>0?'+'+nf(b1.gold-b0.gold)+' G':'')}${row('Monsters defeated',b1.kills-b0.kills>0?nf(b1.kills-b0.kills):'')}${row('Stages cleared',b1.cleared-b0.cleared>0?'+'+(b1.cleared-b0.cleared):'')}
