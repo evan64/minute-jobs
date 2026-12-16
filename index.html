@@ -474,10 +474,12 @@ function calc(h){const j=h.job,s=base(j,jl(h)-1),fx=FX0();
  {const sc={};for(const x of activeHeroes())for(const k of SLOTS){const it=x.eq[k];if(it&&it.set!=null)sc[it.set]=(sc[it.set]||0)+1}for(const r in sc){const b=SETS[r].b;if(sc[r]>=2)fx[b[0][0]]+=b[0][1];if(sc[r]>=4)fx[b[1][0]]+=b[1][1]}}
  const tr=h.tal[j]||{};TAL[j].forEach((br,bi)=>br[1].forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[bi*3+ni]||0)}));MAST.forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[6+ni]||0)});
  s.hp*=1+fx.hpP;s.atk*=1+fx.atkP;s.def*=1+fx.defP;s.mag*=1+fx.magP;
- {const pg=1+.01*(tr[9]||0),as=Math.pow(1.06,mr('asc'));for(const k of ['hp','atk','def','mag'])s[k]*=pg*as}
+ {const pg=1+.01*paraTot(h),as=Math.pow(1.06,mr('asc'));for(const k of ['hp','atk','def','mag'])s[k]*=pg*as}
  for(const k of ['hp','atk','def','mag'])s[k]=Math.round(s[k]);s.spd=+s.spd.toFixed(2);s.fx=fx;return s}
 // talent board: nodes 0-5 are the job's two branches (5 ranks, 10 from Lv 50), 6-8 Mastery (Lv 60, 5 ranks), 9 Paragon (Lv 80, no cap)
 const MAST=[['Overflow','free',.01],['Fortitude','hpP',.03],['Devastation','abil',.04]];
+const paraTot=h=>(h.para||0)+Object.values(h.tal||{}).reduce((a,t)=>a+((t&&t[9])||0),0),paraJobs=h=>Object.values(h.tal||{}).reduce((a,t)=>a+((t&&t[9])||0),0);
+const PNEED=h=>Math.round(MXP()*(2+.05*(h.para||0)));
 const talMax=(i,lv)=>i<6?(lv>=50?10:5):i<9?(lv>=60?5:0):(lv>=80?1e9:0);
 const talSpent=h=>Object.values(h.tal[h.job]||{}).reduce((a,b)=>a+b,0);
 const talFree=h=>jl(h)-1-talSpent(h);
@@ -875,9 +877,10 @@ function dropAt(f,bonus,kind){const t=Math.max(1,Math.floor(G.d)+1+(kind===2?1:0
  addLoot(it);
  const x=f?px(f.pos)+12:W/2;pop(it.name,x,GY-50-Math.random()*10,RAR[it.rar].c);sfx('loot');return it}
 function dropGem(f){const g={id:S.nid++,gem:pick(Object.keys(GEM)),tier:Math.max(1,Math.floor(G.d)+1)};S.gems.push(g);pop(GEM[g.gem].n+'!',f?px(f.pos)+12:W/2,GY-62,GEM[g.gem].c);return g}
-function gainXp(n){const share=n*6/nAct()*(ruleOn('scholar')?2:1)*(1+.02*mr('xp'));let lv=false,mp=0;
- for(const m of G.mem){const h=m.h,j=h.jobs[h.job];if(j.lv>=CAP){S.merits.xp+=Math.round(share);while(S.merits.xp>=MXP()){S.merits.xp-=MXP();S.merits.pts++;mp++}continue}j.xp+=Math.round(share);while(j.lv<CAP&&j.xp>=need(j.lv)){j.xp-=need(j.lv);j.lv++;lv=true;fillAbilities(h)}if(j.lv>=CAP)j.xp=0}
+function gainXp(n){const share=n*6/nAct()*(ruleOn('scholar')?2:1)*(1+.02*mr('xp'));let lv=false,mp=0,pp=0;
+ for(const m of G.mem){const h=m.h,j=h.jobs[h.job];if(j.lv>=CAP){S.merits.xp+=Math.round(share);while(S.merits.xp>=MXP()){S.merits.xp-=MXP();S.merits.pts++;mp++}h.pxp=(h.pxp||0)+Math.round(share);while(h.pxp>=PNEED(h)){h.pxp-=PNEED(h);h.para=(h.para||0)+1;pp++;m.pgUp=1}continue}j.xp+=Math.round(share);while(j.lv<CAP&&j.xp>=need(j.lv)){j.xp-=need(j.lv);j.lv++;lv=true;fillAbilities(h)}if(j.lv>=CAP)j.xp=0}
  if(mp)pop('+'+mp+' Merit',W/2,28,'#ff9af0');
+ if(pp){for(const m of G.mem)if(m.pgUp){m.pgUp=0;refreshMem(m)}pop('PARAGON UP',W/2,40,'#ffe080');sfx('lvl')}
  if(lv){for(const m of G.mem)refreshMem(m,true);pop('LEVEL UP!',W/2,34,'#8fff8f');sfx('lvl');buildCards()}}
 function killFoe(f){f.alive=false;f.deadAt=G.t;bump('kill');if(f.kind)bump('elite');if(f.nm!=null)bump('nm');if(G.ev)evDrops(f);{const jp=(f.kind===2?20:f.kind||f.nm!=null?5:1)*(G.tower||G.dyn||G.ev?2:1);for(const m of G.mem){const h=m.h;h.jp=h.jp||{};h.jp[h.job]=(h.jp[h.job]||0)+jp}}if(G.dyn)dynDrops(f);{const bk=f.base?f.base.k:f.k,b0=btier(bk);S.kills[bk]=(S.kills[bk]||0)+1;if(btier(bk)>b0)pop('Bestiary: '+cap(bk)+' '+['','I','II','III'][btier(bk)],W/2,24,'#9fd0ff')}
  if(f.nm!=null){S.nmLog[f.nm]=(S.nmLog[f.nm]||0)+1;const q=1+(Math.random()<.5?1:0);S.mats[f.nm]+=q;pop(MATS[f.nm]+' x'+q,W/2,36,'#ff9af0');pop(f.name+' defeated!',W/2,46,'#ff9af0');dropAt(f,0,1);if(!S.skins.includes(100+f.nm)){S.skins.push(100+f.nm);pop('New skin: '+f.name,W/2,58,'#ff9af0')}}
@@ -1089,7 +1092,8 @@ function partyTab(){
   body=`<div class="row2 tight"><span class="hint"><b style="color:var(--acc)">${free}</b> point${free===1?'':'s'} to spend · 1 per level</span>${mode==='town'?`<button class="btn alt" id="treset">Reset ${nf(20*priceMul())} G</button>`:''}</div>
   <div class="tal">${TAL[h.job].map((br,bi)=>`<div class="br"><b>${br[0]}</b>${br[1].map((nd,ni)=>tnode(h,bi*3+ni,nd,ni?(tr[bi*3+ni-1]||0):2)).join('')}</div>`).join('')}</div>
   <div class="br mast"><b>Mastery ${lv<60?'· opens at Lv 60':''}</b><div class="tal3">${MAST.map((nd,ni)=>tnode(h,6+ni,nd,ni?(tr[5+ni]||0):2)).join('')}</div></div>
-  <div class="para ${lv<80?'lock':''}"><div><b>Paragon</b> <span class="pips">${tr[9]||0}</span><small>${lv<80?'Opens at Lv 80. ':''}Every point: +1% HP, attack, defense and magic. No cap, so spare points always count.</small></div><div class="ud"><button data-tn="9" ${lv>=80&&free>0?'':'disabled'}>+1</button><button data-tall="1" ${lv>=80&&free>0?'':'disabled'}>All ${free}</button></div></div>`}
+  <div class="para"><div><b>Paragon</b> <span class="pips">${nf(paraTot(h))}</span><small>Belongs to ${esc(h.name)}, so it counts on every job: +${nf(paraTot(h))}% HP, attack, defense and magic. ${nf(h.para||0)} from XP at Lv ${CAP}, ${nf(paraJobs(h))} from spare talent points.</small>
+   <small>${lv>=CAP?`Next Paragon: ${nf(h.pxp||0)} / ${nf(PNEED(h))} XP`:`Reach Lv ${CAP} on any job and its XP keeps filling Paragon with no cap.`}</small>${lv>=CAP?`<div class="bar"><i style="width:${Math.min(100,Math.round(100*(h.pxp||0)/PNEED(h)))}%;background:#ffe080"></i></div>`:''}<small>${lv<80?'Spare talent points can go here from Lv 80.':'Spare talent points on this job can go here too.'}</small></div><div class="ud"><button data-tn="9" ${lv>=80&&free>0?'':'disabled'}>+1</button><button data-tall="1" ${lv>=80&&free>0?'':'disabled'}>All ${free}</button></div></div>`}
  else if(ptab==='skills'&&skv==='pa'){
   fillPassives(h);const l=eqPas(h),np=pslotsFor(lv),jp=h.jp||{};
   const prow=(id,on)=>{const q=PSI[id],r=h.pr[id]||1,c=pCost(r),cross=q.c!==h.job;
