@@ -153,7 +153,7 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 .wb.empty{border-style:dashed;border-color:var(--case2);background:var(--case);color:var(--mut);font-size:9px;line-height:1.8}
 .wbh{display:flex;justify-content:space-between;gap:8px;font-size:10px;line-height:1.6}.wbh b{font-weight:400}.wbh small{display:block;color:var(--mut);font-size:8px}
 .x2{background:none;border:2px solid var(--mut);border-radius:8px;width:40px;height:40px;color:var(--mut);flex:none;align-self:flex-start}
-.wba{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.wba .btn{min-height:52px;font-size:8px;line-height:1.5}.wba small{font-size:8px;opacity:.8}
+.wba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}.wba .btn{min-height:52px;font-size:8px;line-height:1.5}.wba small{font-size:8px;opacity:.8}
 .socks{display:grid;gap:6px}.sock{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1b1530;border-radius:8px;padding:6px 8px;font-size:9px;flex-wrap:wrap}
 .sock select{margin:0;flex:1;min-width:150px}.sock button{background:var(--case2);border:0;border-radius:8px;padding:6px 10px;min-height:40px;font-size:8px}
 .pouch{background:var(--case);border-radius:12px;padding:10px;margin-top:10px;font-size:9px}.pouch summary{cursor:pointer;color:var(--mut);min-height:28px;line-height:1.8}.pouch .list{margin-top:8px}
@@ -441,6 +441,21 @@ function drawWorld(st,cam){
 
 /* ---------- stage generation (seeded, so progress can be saved) ---------- */
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* ---------- killer / resist affixes and fixed-stat set gear ---------- */
+const FAM={beast:{n:'Beasts',k:['wolf','lizard','behemoth','chimera']},wyrm:{n:'Dragons & flyers',k:['dragon','cockatrice','harpy','bat']},undead:{n:'Undead',k:['skeleton','ghoul']},
+ arcana:{n:'Arcana & amorphs',k:['slime','wisp','golem','ahriman']},demon:{n:'Demons & humanoids',k:['goblin','ogre','imp','gigas','sahagin']},vermin:{n:'Plants & vermin',k:['mandragora','treant','scorpion']}};
+const FAMOF={};for(const f in FAM)for(const k of FAM[f].k)FAMOF[k]=f;
+const famOf=f=>f.undead?'undead':FAMOF[f.base?f.base.k:f.k]||'demon';
+const KFV={kill:[0,0,.2,.3,.4],res:[0,0,.15,.2,.25]};
+function rollKf(it,fam,kind){it.kf={f:fam||pick(Object.keys(FAM)),k:kind||(Math.random()<.55?'kill':'res')}}
+const kfTxt=it=>it.kf&&FAM[it.kf.f]?(it.kf.k==='kill'?'⚔ +'+Math.round(100*KFV.kill[it.rar])+'% damage vs '+FAM[it.kf.f].n:'🛡 '+Math.round(100*KFV.res[it.rar])+'% less damage from '+FAM[it.kf.f].n):'';
+function kfMul(m,f,kind){if(!f||!m.h)return 0;const fm=famOf(f);let v=0;for(const s of SLOTS){const it=m.h.eq[s];if(it&&it.kf&&it.kf.k===kind&&it.kf.f===fm)v+=KFV[kind][it.rar]||0}return v}
+const hashS=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+function fixRoll(it,key){const d=IT[it.type],r=RAR[it.rar],R=rng(hashS(key+':'+it.type)),st={};
+ for(const k in d.st)st[k]=d.st[k]*(k==='spd'?it.tier:TM(it.tier))*r.m;
+ const ks=Object.keys(BON);for(let i=0;i<r.b;i++){const k=ks[Math.floor(R()*ks.length)];st[k]=(st[k]||0)+BON[k]*(k==='spd'?it.tier:TM(it.tier))*1.15}
+ for(const k in st)st[k]=k==='spd'?+st[k].toFixed(2):Math.max(1,Math.round(st[k]));it.st=st;it.fixed=key}
+const fixKey=it=>it.jset?'reg:'+it.jset+':'+it.slot:it.ev==='sea'?'aby:'+it.slot:it.ev==='sky'?'cel:'+it.name.split("'")[0]+':'+it.slot:null;
 function makeFoe(k,pos,d,kind,st){const f=FT[k],dps=expDps(d),hit=expHit(d);
  const rd=realDps(d),hp=Math.round(kind===2?rd*BOSS_SECS:kind===1?rd*ELITE_SECS:rd*FOE_SECS*f.h);
  return{type:'foe',k,pos,kind,d,name:kind===2?st.bossName:kind===1?'Elite '+cap(k):k,hp,max:hp,
@@ -471,7 +486,7 @@ function mkItem(type,tier,rar){const d=IT[type],r=RAR[rar],st={};
  let top=null;for(let i=0;i<r.b;i++){const k=pick(Object.keys(BON));st[k]=(st[k]||0)+BON[k]*(k==='spd'?tier:TM(tier))*(.6+Math.random()*.8);top=top||k}
  for(const k in st)st[k]=k==='spd'?+st[k].toFixed(2):Math.max(1,Math.round(st[k]));
  let name=tname(tier)+' '+d.n;if(top)name=PRE[top]+' '+name;if(rar===3)name+=' of Heroes';if(rar===4)name='Mythic '+name;
- const it={id:S?S.nid++:Math.floor(Math.random()*1e9),type,slot:d.slot,tier,rar,name,st,sock:Array([0,0,1,2,3][rar]).fill(null)};
+ const it={id:S?S.nid++:Math.floor(Math.random()*1e9),type,slot:d.slot,tier,rar,name,st,sock:Array([0,0,1,2,3][rar]).fill(null)};if(rar>=2&&Math.random()<.4)rollKf(it);
  if(rar>=2)it.ab=rollGab(rar);if(rar>=3&&d.slot==='acc'&&Math.random()<.5)it.rule=pick(Object.keys(RULES));return it}
 const hero=id=>S.roster.find(h=>h.id===id);
 const jl=h=>h.jobs[h.job].lv;
@@ -887,7 +902,7 @@ const addStk=(m,id,max)=>{m.st=m.st||{};const n=stk(m,id);m.st[id]={n:Math.min(m
 const once=(m,id)=>{m.once=m.once||{};const n=G.fightN||0;if(m.once[id]===n)return false;m.once[id]=n;return true};
 const DRAGONISH=new Set(['dragon','cockatrice','harpy','bat']),BEASTS=new Set(['wolf','lizard','behemoth','chimera']);
 const bk=f=>f.base?f.base.k:f.k,isFly=f=>!!(f.fly||(FT[bk(f)]&&FT[bk(f)].fly)),isDrag=f=>isFly(f)||DRAGONISH.has(bk(f));
-function pMul(m,f,abil){let x=1;const r=id=>pr(m,id);if(!f)return x;
+function pMul(m,f,abil){let x=1;const r=id=>pr(m,id);if(!f)return x;x*=1+kfMul(m,f,'kill');
  if(r('p_eva')&&f.hp>=f.max*.9)x*=1+.15*r('p_eva');if(r('p_clr')&&f.undead)x*=1+.12*r('p_clr');
  if(r('p_rres')&&pct(m)>=.75)x*=1+.05*r('p_rres');if(r('p_ncr'))x*=1+.02*r('p_ncr')*stk(m,'p_ncr');
  if(r('p_dhp'))x*=1+.05*r('p_dhp')*G.mem.filter(q=>q.ko).length;if(r('p_bki')&&BEASTS.has(bk(f)))x*=1+.1*r('p_bki');
@@ -1061,7 +1076,7 @@ function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass
  if(G.buf.protect>0)d*=.7;if(G.buf.bulwark>0)d*=.57;d*=1-Math.min(.6,m.fx.dr);if(wears(m,'glass'))d*=2;
  {const r=k=>pr(m,k);if(r('p_def')&&m.h.row==='front')d*=1-.03*r('p_def');if(r('p_rca')&&m.h.row==='back')d*=1-.04*r('p_rca');if(r('p_blr')&&pct(m)<.5)d*=1-.05*r('p_blr');
   if(f&&r('p_bhp')&&f.kind)d*=1-.04*r('p_bhp');if(f&&r('p_dsc')&&isDrag(f))d*=1-.06*r('p_dsc');if(r('p_pdef')){d*=1-.02*r('p_pdef')*stk(m,'p_pdef');addStk(m,'p_pdef',5)}
-  if(G.buf.vall>0)d*=1-(G.vallV||0)}
+  if(G.buf.vall>0)d*=1-(G.vallV||0);if(f)d*=1-Math.min(.6,kfMul(m,f,'res'))}
  d=Math.max(1,Math.round(d));
  if(m.hp-d<=0&&pr(m,'p_php')&&Math.random()<.3+.14*pr(m,'p_php')&&once(m,'p_php')){d=Math.max(0,m.hp-1);pop('Fealty!',memX(m),GY-44,'#ffe080')}
  m.hp-=d;m.tk=(m.tk||0)+d;if(m.st)delete m.st.p_atk;
@@ -1199,7 +1214,7 @@ let tab='world',selId=null,swapA=null,mode='world',fsel=null;
 function paint(root){for(const cv of root.querySelectorAll('canvas[data-s],canvas[data-h]')){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
  if(cv.dataset.h){const h=hero(cv.dataset.h);if(h)spr(c,h.job,0,0,1,skinPal(h))}else spr(c,cv.dataset.s,0,0,1,cv.dataset.p?JSON.parse(cv.dataset.p):null)}}
 const sockTxt=it=>(it.sock||[]).length?`<small>Sockets: ${it.sock.map(g=>g?`<span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span>`:'◇ empty').join(' · ')}</small>`:'';
-const itemRow=(it,btn,own)=>`<div class="it"><div><span style="color:${RAR[it.rar].c}">${iname(it)}</span>${own?` <span style="color:var(--mut)">· ${esc(own)}</span>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${setTxt(it.set)}</small>`:''}${it.relic?`<small style="color:#ff5a7a">Relic of the ${CLS[it.relic].name} · step ${S.relic[it.relic]||1}/3 · ${relicBonus(it.relic,S.relic[it.relic]||1)}</small>`:''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia · wear the armor and accessory: ${jsetTxt(it.jset)}</small>`:''}${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}: ${RULES[it.rule].d}</small>`:''}${sockTxt(it)}<small>${RAR[it.rar].n} ${it.slot} · T${it.tier} · ${fmt(it.st)} · ${it.slot==='acc'?'anyone':JOBS.filter(j=>canUse(j,it)).map(j=>CLS[j].sh).join('/')}</small></div>${btn}</div>`;
+const itemRow=(it,btn,own)=>`<div class="it"><div><span style="color:${RAR[it.rar].c}">${iname(it)}</span>${own?` <span style="color:var(--mut)">· ${esc(own)}</span>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${setTxt(it.set)}</small>`:''}${it.relic?`<small style="color:#ff5a7a">Relic of the ${CLS[it.relic].name} · step ${S.relic[it.relic]||1}/3 · ${relicBonus(it.relic,S.relic[it.relic]||1)}</small>`:''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia · wear the armor and accessory: ${jsetTxt(it.jset)}</small>`:''}${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}: ${RULES[it.rule].d}</small>`:''}${it.kf?`<small style="color:#ffb070">${kfTxt(it)}</small>`:''}${sockTxt(it)}<small>${it.fixed?'<span style="color:#7fe0c0">Fixed stats</span> · ':''}${RAR[it.rar].n} ${it.slot} · T${it.tier} · ${fmt(it.st)} · ${it.slot==='acc'?'anyone':JOBS.filter(j=>canUse(j,it)).map(j=>CLS[j].sh).join('/')}</small></div>${btn}</div>`;
 function score(j,it){if(!it)return 0;const s=it.st,mel=MELEE.has(j)||j==='ranger'||j==='corsair',cas=['white','black','sage','summoner','scholar','geo','bard'].includes(j);
  return (s.atk||0)*(mel?2:cas?.2:1.2)+(s.mag||0)*(cas?2:mel?.2:1.2)+(s.def||0)*1.2+(s.hp||0)*.3+(s.spd||0)*60+(it.ab?8*it.tier:0)}
 function equip(h,itemId){const i=S.bag.findIndex(x=>x.id===itemId);if(i<0)return;const it=S.bag[i];if(!canUse(h.job,it))return;
@@ -1210,7 +1225,7 @@ const priceMul=()=>gs(G?G.d:Math.min(S.cleared,NST-1)+S.cycle*NST);
 const salv=it=>Math.max(1,Math.round((it.tier+1)*[1,3,8,20,50][it.rar]/2));
 function salvage(it){S.shards+=salv(it);for(const g of it.sock||[])if(g)S.gems.push(g)}
 function findItem(id){for(const h of S.roster)for(const k of SLOTS)if(h.eq[k]&&h.eq[k].id===id)return{it:h.eq[k],h};const it=S.bag.find(x=>x.id===id);return it?{it,h:null}:null}
-const FC={rt:it=>Math.max(10,Math.min(60,relicT()-it.tier)*15),inf:(it,d)=>20+(d.tier-it.tier)*12,re:it=>it.tier*3+5,up:it=>(it.tier*8+10)*(it.rar+1),ab:it=>it.tier*5+8,un:it=>it.tier*2+3};
+const FC={kf:it=>it.tier*6+12,rt:it=>Math.max(10,Math.min(60,relicT()-it.tier)*15),inf:(it,d)=>20+(d.tier-it.tier)*12,re:it=>it.tier*3+5,up:it=>(it.tier*8+10)*(it.rar+1),ab:it=>it.tier*5+8,un:it=>it.tier*2+3};
 function townStock(){const k=G.towns.indexOf(G.p);if(!G.stocks[k]){const t=Math.floor(G.d)+1,ts=Object.keys(IT),a=[];
   for(let i=0;i<6;i++)a.push(mkItem(pick(ts),Math.max(1,t-(Math.random()<.5?1:0)),0));a.push(mkItem(pick(ts),t,1));if(Math.random()<.35)a.push(mkItem(pick(ts),t,2));G.stocks[k]=a}return G.stocks[k]}
 function enterTown(){G.paused=true;G.auto=false;G.resume=0;hold=0;mode='town';tab='town';openOv()}
@@ -1318,10 +1333,10 @@ function forgeTab(){
  if(sel){const it=sel.it,cost=k=>FC[k](it),b=(k,lab,ok=true)=>`<button class="btn" data-fx="${k}" ${ok&&S.shards>=cost(k)?'':'disabled'}>${lab}<br><small>${cost(k)}◈</small></button>`;
   const stacks=gemStacks();
   const socks=(it.sock||[]).map((g,i)=>g?`<div class="sock on"><span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span><button class="alt" data-un="${i}" ${S.shards>=FC.un(it)?'':'disabled'}>Remove ${FC.un(it)}◈</button></div>`
-   :`<div class="sock"><span>◇ Empty socket</span>${stacks.length?`<select data-ins="${i}" aria-label="Choose materia for socket ${i+1}"><option value="">Choose materia…</option>${stacks.map(st=>`<option value="${st.ids[0]}">${gemTxt(st)} ×${st.ids.length}</option>`).join('')}</select>`:'<span class="hint">No gems yet</span>'}</div>`).join('');
-  panel=`<div class="wb"><div class="wbh"><div><b style="color:${RAR[it.rar].c}">${iname(it)}</b><small>${RAR[it.rar].n} ${it.slot} · T${it.tier}${sel.h?' · on '+esc(sel.h.name):' · in bag'}</small><small>${fmt(it.st)}</small>${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}</small>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${SETS[it.set].n} set</small>`:''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia</small>`:''}</div><button class="alt x2" data-fs="0" aria-label="Close workbench">✕</button></div>
-   <div class="wba">${it.relic?b('rt','Retemper to T'+relicT(),it.tier<relicT()):b('re','Reroll stats'+(flock.size?' +'+nf(lockCost(it,flock.size))+'G':''),S.gold>=lockCost(it,flock.size))+b('up','Upgrade rarity',it.rar<3)+b('ab','Reroll ✦',it.rar>=2&&!(it.ev==='sky'||it.ab==='e_virtue'))}</div>
-   ${it.relic?'':`<div class="chips3"><span class="hint">Lock stats on reroll:</span>${Object.keys(it.st).map(k=>`<button data-lk="${k}" class="${flock.has(k)?'on':''}">${flock.has(k)?'🔒 ':''}${k.toUpperCase()}</button>`).join('')}</div>`}
+   :`<div class="sock"><span>◇ Empty socket</span>${stacks.length?`<select data-ins="${i}" aria-label="Choose materia for socket ${i+1}"><option value="">Choose materia…</option>${stacks.map(st=>`<option value="${st.ids[0]}">${gemTxt(st)} ×${st.ids.length}</option>`).join('')}</select>`:'<span class="hint">No materia yet</span>'}</div>`).join('');
+  panel=`<div class="wb"><div class="wbh"><div><b style="color:${RAR[it.rar].c}">${iname(it)}</b><small>${RAR[it.rar].n} ${it.slot} · T${it.tier}${sel.h?' · on '+esc(sel.h.name):' · in bag'}</small><small>${fmt(it.st)}</small>${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}</small>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${SETS[it.set].n} set</small>`:''}${it.kf?`<small style="color:#ffb070">${kfTxt(it)}</small>`:''}${it.fixed?'<small style="color:#7fe0c0">Fixed stats: every copy rolls the same</small>':''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia</small>`:''}</div><button class="alt x2" data-fs="0" aria-label="Close workbench">✕</button></div>
+   <div class="wba">${it.relic?b('rt','Retemper to T'+relicT(),it.tier<relicT()):(it.fixed?b('re','Fixed stats',false):b('re','Reroll stats'+(flock.size?' +'+nf(lockCost(it,flock.size))+'G':''),S.gold>=lockCost(it,flock.size)))+b('up','Upgrade rarity',it.rar<3)+b('ab','Reroll ✦',it.rar>=2&&!(it.ev==='sky'||it.ab==='e_virtue'))+b('kf',it.kf?'Reroll ⚔/🛡':'Add ⚔/🛡',it.rar>=2)}</div>
+   ${it.relic||it.fixed?'':`<div class="chips3"><span class="hint">Lock stats on reroll:</span>${Object.keys(it.st).map(k=>`<button data-lk="${k}" class="${flock.has(k)?'on':''}">${flock.has(k)?'🔒 ':''}${k.toUpperCase()}</button>`).join('')}</div>`}
    ${it.relic?'<p class="hint">Relics retemper to 2 tiers above the best gear you own, so they never fall behind.</p>':(()=>{const ds=S.bag.filter(x=>x.slot===it.slot&&x.tier>it.tier&&!x.relic&&x.id!==it.id).sort((a,b)=>b.tier-a.tier);
     return `<div class="enh"><div><b>Infuse</b><small>Feed in a higher-tier ${it.slot} from your bag to raise this item to that tier. Keeps its name, ✦ ability, set, sockets, materia and stars. The other item is used up.</small></div>${ds.length?`<select data-inf="1" aria-label="Choose an item to infuse"><option value="">Choose…</option>${ds.slice(0,30).map(x=>`<option value="${x.id}" ${S.shards>=FC.inf(it,x)?'':'disabled'}>T${x.tier} ${x.name.slice(0,22)} · ${FC.inf(it,x)}◈</option>`).join('')}</select>`:'<span class="hint">No higher-tier '+it.slot+' in bag</span>'}</div>`})()}
    <div class="enh"><div><b>Enhance ${it.plus?'★'+it.plus:''}</b><small>${(it.plus||0)>=10?'Fully enhanced: +40% stats.':`+4% stats per star, up to ★10. Next: ${Math.round(100*enhOk(it.plus||0))}% chance. A failure costs only the gil.`}</small>${lastEnh?`<small style="color:var(--acc)">${lastEnh}</small>`:''}</div>${(it.plus||0)>=10?'':`<button class="btn" data-en="1" ${S.gold>=enhCost(it)?'':'disabled'}>★${(it.plus||0)+1}<br><small>${nf(enhCost(it))} G</small></button>`}</div>
@@ -1329,7 +1344,7 @@ function forgeTab(){
  const gstk=gemStacks();
  const gemList=gstk.length?`<details class="pouch" data-k="gp"><summary>Materia · ${S.gems.length} in ${gstk.length} stacks · socketed materia earns AP from every kill and gains stars (★5 = double effect); a mastered ★5 materia gives birth to a new one · fuse 3 into one 3 tiers higher, or cut one up a tier for gil</summary><div class="list">${gstk.map(st=>`<div class="it"><div><span style="color:${GEM[st.gem].c}">◆ ${gemTxt(st)}</span> <b style="color:var(--acc)">×${st.ids.length}</b></div><div class="ud"><button data-fz="${st.gem}:${st.tier}:${st.lv}" ${st.ids.length>=3?'':'disabled'}>Fuse 3</button><button class="alt" data-fza="${st.gem}:${st.tier}:${st.lv}" ${st.ids.length>=3?'':'disabled'}>All</button><button class="alt" data-gc="${st.gem}:${st.tier}:${st.lv}" ${S.gold>=gemCut(st.tier)?'':'disabled'}>Cut +1 · ${nf(gemCut(st.tier))}G</button></div></div>`).join('')}</div></details>`:'';
  const seg=(v,cur,attr,lab)=>`<button data-${attr}="${v}" class="${cur===v?'on':''}">${lab}</button>`;
- const tile=([it,o])=>`<button class="ft ${fsel===it.id?'sel':''}" data-fs="${it.id}" style="--rc:${RAR[it.rar].c}"><b>${iname(it)}</b><small>T${it.tier} · ${it.slot==='acc'?'acc':it.slot}${sockN(it)?' · '+it.sock.map(g=>g?'◆':'◇').join(''):''}${it.ab?' · ✦':''}${it.rule?' ⚑':''}${it.relic?' · Relic':''}</small><small class="own">${o?esc(o):'Bag'}</small></button>`;
+ const tile=([it,o])=>`<button class="ft ${fsel===it.id?'sel':''}" data-fs="${it.id}" style="--rc:${RAR[it.rar].c}"><b>${iname(it)}</b><small>T${it.tier} · ${it.slot==='acc'?'acc':it.slot}${sockN(it)?' · '+it.sock.map(g=>g?'◆':'◇').join(''):''}${it.ab?' · ✦':''}${it.rule?' ⚑':''}${it.kf?(it.kf.k==='kill'?' ⚔':' 🛡'):''}${it.relic?' · Relic':''}</small><small class="own">${o?esc(o):'Bag'}</small></button>`;
  return `<div class="pow">Shards <b style="color:#9fd0ff">${nf(S.shards)} ◈</b> · salvage gear in the Town tab for more.</div>
  <h2>Workbench</h2>${panel}
  ${gemList}
@@ -1432,7 +1447,7 @@ function dynDrops(f){const add=(k,n)=>{if(!n)return;if(k==='b')bump('coin',n);S.
  if(f.tk){G.dtime=Math.min(1800,G.dtime+60);pop('+1:00',W/2,40,'#7fe0ff');sfx('lvl')}
  const pc=b?2:e?(Math.random()<.15?1:0):(Math.random()<.006?1:0);
  for(let i=0;i<pc;i++){const jobs=activeHeroes().map(h=>h.job),j=Math.random()<.7?pick(jobs):pick(JOBS),sl=Math.random()<.5?'armor':'acc',ty=sl==='armor'?CLS[j].ea:pick(['ring','amulet','bracer','charm','boots']);
-  const it=mkItem(ty,Math.floor(G.d)+2,3);delete it.rule;it.jset=j;it.name=CLS[j].name+' Regalia '+IT[ty].n;addLoot(it);G.dpieces.push(it);pop(it.name,x,GY-70,'#ff9af0');sfx('loot')}}
+  const it=mkItem(ty,Math.floor(G.d)+2,3);delete it.rule;it.jset=j;it.name=CLS[j].name+' Regalia '+IT[ty].n;fixRoll(it,fixKey(it));rollKf(it,['beast','wyrm','undead','arcana','demon','vermin'][JOBS.indexOf(j)%6],'kill');addLoot(it);G.dpieces.push(it);pop(it.name,x,GY-70,'#ff9af0');sfx('loot')}}
 /* ---------- endgame events: bounties, Sky (Tu'Lia), Sea (Al'Taieu) ---------- */
 const SEA_SET=SETS.push({n:'Abyssal',b:[['abil',.15],['dr',.12]]})-1;
 const skyOpen=()=>(S.dynClr||0)>=DYN.length-1||S.cycle>0&&dynOpen()&&(S.dynClr||0)>=DYN.length-1;
@@ -1449,7 +1464,7 @@ const EV_ST={znm:{name:'Aht Urhgan Arena',sky:['#e8a050','#fff0c0'],far:'#d89a60
  pw:{name:'Arrapago Remnants',sky:['#1a0a1a','#4a1a3a'],far:'#2a102a',near:'#3a1a3a',ground:'#4a2a3a',dirt:'#2a1020',deco:'crystal',foes:['wisp','imp'],boss:'ahriman',bossName:'Pandemonium Warden',bossPal:{},reg:9},
  sky:{name:"Tu'Lia, the Sky Isles",sky:['#5aa8f0','#fff0d0'],far:'#e8f0ff',near:'#c8dcf4',ground:'#e8e4d0',dirt:'#b8a888',deco:'pillar',foes:['harpy','cockatrice','bat','wisp','dragon','imp'],boss:'dragon',bossName:'Sky God',bossPal:{},reg:7},
  sea:{name:"Al'Taieu, the Sea of Shadows",sky:['#02101a','#0a4a5a'],far:'#06303a',near:'#0a3a48',ground:'#1a5a60',dirt:'#0a3038',deco:'crystal',foes:['ahriman','ghoul','gigas','golem','imp','wisp'],boss:'gigas',bossName:'Jailer',bossPal:{},reg:9}};
-function evItem(slot,tier,name,ab,ev){const ty=pick(Object.keys(IT).filter(k=>IT[k].slot===slot)),it=mkItem(ty,tier,4);delete it.rule;it.ev=ev;if(ab)it.ab=ab;it.name=name.replace('$',IT[ty].n);if(ev==='sea')it.set=SEA_SET;return it}
+function evItem(slot,tier,name,ab,ev){const ty=pick(Object.keys(IT).filter(k=>IT[k].slot===slot)),it=mkItem(ty,tier,4);delete it.rule;it.ev=ev;if(ab)it.ab=ab;it.name=name.replace('$',IT[ty].n);if(ev==='sea'){it.set=SEA_SET;rollKf(it,'undead','res')}if(ev==='sky'){rollKf(it,'wyrm','kill')}const fk=fixKey(it);if(fk)fixRoll(it,fk);return it}
 function genEv(ev){const R=Math.random,ents=[],towns=[2],st=EV_ST[ev],cy=S.cycle*NST,secs=[],spawn=[];let pos=8;
  const fill=(len,d,isle,elite)=>{secs.push({from:pos,d});const end=pos+len;let last=pos-2;
   for(let i=pos;i<end-5;i++){const r=R();if(r<.36&&i-last>=2){const f=Object.assign(makeFoe(pick(st.foes),i,d-1,0,st),{home:i,isle});ents.push(f);last=i}else if(r<.38)ents.push({type:'chest',pos:i})}
@@ -1616,7 +1631,7 @@ function placeHNM(gen,si){if(!dynOpen())return;hnmTick();const cy=S.cycle*NST;
   const b=makeFoe(h.sp,p,h.d+(s.hq?6:0)+cy,2,STAGES[si]);b.name=hnmName(h,s);b.pal=Object.assign({},FT[h.sp].pal,s.hq?h.hpal:h.pal);b.hnm=h.k;b.hq=s.hq;gen.ents.push(b)}}
 function hnmKill(f){const h=HNM.find(q=>q.k===f.hnm),s=S.hnm[h.k],t=Math.floor(G.d+(f.hq?6:0)),x=px(f.pos)+12;
  s.up=0;s.kills++;s.at=Date.now()+HNM_W+Math.random()*HNM_R;S.zeni=(S.zeni||0)+(f.hq?500:200);
- const it=mkItem(pick(Object.keys(IT)),Math.floor(f.d)+(f.hq?5:3),4);delete it.rule;it.ab=h.ab;it.ev='hnm';it.name=(f.hq?h.hq:h.n)+"'s "+IT[it.type].n;S.bag.push(it);pop(it.name,x,GY-70,RAR[4].c);
+ const it=mkItem(pick(Object.keys(IT)),Math.floor(f.d)+(f.hq?5:3),4);delete it.rule;it.ab=h.ab;it.ev='hnm';it.name=(f.hq?h.hq:h.n)+"'s "+IT[it.type].n;rollKf(it,{adam:'beast',beh:'beast',faf:'wyrm'}[h.k],'kill');S.bag.push(it);pop(it.name,x,GY-70,RAR[4].c);
  if(f.hq||Math.random()<.3){const g=jobMat(pick(JOBS));g.tier=Math.floor(f.d);S.gems.push(g);pop(GEM[g.gem].n+'!',W/2,40,'#ff9af0')}
  if(f.hq){const it2=mkItem(pick(Object.keys(IT)),Math.floor(f.d)+5,4);S.bag.push(it2)}
  pop((f.hq?h.hq:h.n)+' DEFEATED',W/2,28,'#ffe080');bump('elite',5);save()}
@@ -1728,7 +1743,8 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  O.querySelectorAll('[data-ins]').forEach(el=>el.onchange=()=>{const f=findItem(fsel),i=+el.dataset.ins,gid=+el.value,gi=S.gems.findIndex(g=>g.id===gid);if(!f||gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];save();sfx('loot');draw()});
  on('[data-fx]',b=>{const f=findItem(fsel);if(!f)return;const it=f.it,k=b.dataset.fx,c=FC[k](it);if(S.shards<c)return;S.shards-=c;
   if(k==='rt'&&it.relic)temper(it);
-  else if(k==='re'&&!it.relic){const lc=lockCost(it,flock.size);if(S.gold<lc){S.shards+=c;return}S.gold-=lc;const old=it.st,n=mkItem(it.type,it.tier,it.rar);it.st=n.st;for(const q of flock)if(old[q]!=null)it.st[q]=old[q];if(!it.ev)it.name=(it.set!=null?SETS[it.set].n+' ':'')+n.name}
+  else if(k==='kf'&&it.rar>=2){rollKf(it)}
+  else if(k==='re'&&!it.relic&&!it.fixed){const lc=lockCost(it,flock.size);if(S.gold<lc){S.shards+=c;return}S.gold-=lc;const old=it.st,n=mkItem(it.type,it.tier,it.rar);it.st=n.st;for(const q of flock)if(old[q]!=null)it.st[q]=old[q];if(!it.ev)it.name=(it.set!=null?SETS[it.set].n+' ':'')+n.name}
   else if(k==='up'&&it.rar<3){const n=mkItem(it.type,it.tier,it.rar+1);it.rar++;it.st=n.st;it.name=n.name;while(it.sock.length<[0,0,1,2,3][it.rar])it.sock.push(null);if(!it.ab&&n.ab)it.ab=n.ab;if(!it.rule&&n.rule)it.rule=n.rule}
   else if(k==='ab'&&it.rar>=2&&!(it.ev==='sky'||it.ab==='e_virtue')){let a;do a=rollGab(it.rar);while(a===it.ab&&GAB.length>1);it.ab=a}
   if(f.h)fillAbilities(f.h);save();sfx('magic');draw()});
@@ -1779,7 +1795,8 @@ if(S&&S.v===5){if(typeof S.stage!=='number')S.stage=0;S.dcoin=S.dcoin||{b:0,s:0,
  if(!S.relicV2){S.relicV2=1;S.relic={};S.bag=S.bag.filter(it=>!it.relic);for(const h of S.roster)for(const k of SLOTS)if(h.eq[k]&&h.eq[k].relic)h.eq[k]=null}
 S.mats=S.mats||Array(10).fill(0);S.merits=S.merits||{pts:0,xp:0,r:{}};S.exp=S.exp||{};S.tower=S.tower||{best:0,ckpt:0,at:0};S.kills=S.kills||{};S.nmLog=S.nmLog||{};S.relic=S.relic||{};for(const h of S.roster)for(const j in h.jobs)if(h.jobs[j].lv>CAP)h.jobs[j].lv=CAP}
 if(!S||S.v!==5)fresh();
-S.sky=S.sky||{pop:{genbu:0,seiryu:0,byakko:0,suzaku:0},orb:{genbu:0,seiryu:0,byakko:0,suzaku:0},kirin:0};S.sea=S.sea||{key:[0,0,0,0,0],at:0};S.mog=S.mog||{bag:0,vault:0,lo:1};S.hnm=S.hnm||{};S.zeni=S.zeni||0;S.vault=S.vault||[];S.caskets=S.caskets||[];S.titles=S.titles||[];
+S.sky=S.sky||{pop:{genbu:0,seiryu:0,byakko:0,suzaku:0},orb:{genbu:0,seiryu:0,byakko:0,suzaku:0},kirin:0};S.sea=S.sea||{key:[0,0,0,0,0],at:0};S.mog=S.mog||{bag:0,vault:0,lo:1};S.hnm=S.hnm||{};S.zeni=S.zeni||0;
+{const fx1=it=>{if(!it||it.fixed||it.relic)return;const k=fixKey(it);if(k)fixRoll(it,k)};S.bag.forEach(fx1);(S.vault||[]).forEach(fx1);for(const h of S.roster||[])for(const k of SLOTS)fx1(h.eq[k])}S.vault=S.vault||[];S.caskets=S.caskets||[];S.titles=S.titles||[];
 for(const h of S.roster)fillAbilities(h);
 save();
 window.__mj={G:()=>G,nf,CLS};toWorld();
