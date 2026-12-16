@@ -192,6 +192,9 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 <style>
 .tw.asl{background:linear-gradient(#3a3a1a,#14140a);border-color:#c8b060}
 </style>
+<style>
+.tw.ein{background:linear-gradient(#2a2a4a,#0a0a14);border-color:#e0e0ff}
+</style>
 <div id="ov"></div>
 
 <style>
@@ -729,6 +732,7 @@ GAB.push(
  {id:'e_beh',ev:1,n:'Meteor',cd:32,t:'seen',d:'15x power to every foe on screen.',go:m=>{area(pw(m)*15,10,'#ff8040');G.shake=10}},
  {id:'e_faf',ev:1,n:'Spike Flail',cd:14,t:'front',d:'14x power to the front foe.',go:m=>hitF(pw(m)*14)},
  {id:'e_pw',ev:1,n:'Pandemonium',cd:36,t:'seen',d:'20x power to every foe on screen and doubles party speed for 8s.',go:m=>{area(pw(m)*20,10,'#ff40ff');G.buf.haste=8;G.shake=12}},
+ {id:'e_odin',ev:1,n:'Zantetsuken',cd:30,t:'seen',d:'Instantly defeats every normal foe on screen and deals 20x power to elites and bosses.',go:m=>{for(const f of G.ents)if(f.type==='foe'&&f.alive&&Math.abs(f.pos-G.p)<10){hurtFoe(f,f.kind?Math.round(pw(m)*20):f.hp*3+1,false)}G.shake=12;pop('Zantetsuken!',W/2,40,'#ffe080')}},
  {id:'e_virtue',ev:1,n:'Absolute Mandate',cd:40,t:'buff',d:'Recharges every other ability in the party and heals everyone 40%.',go:()=>{for(const q of G.mem)for(const k in q.cds)if(k!=='e_virtue')q.cds[k]=0;for(const q of alive())healOne(q,q.s.hp*.4,true)}});
 GAB.forEach(a=>a.c='gear');
 for(let i=AB.length-1;i>=0;i--)if(AB[i].pas)AB.splice(i,1);
@@ -977,8 +981,8 @@ function genTower(c){const R=rng(c*31+7),ents=[],towns=[2],st=TOWER_ST;let pos=8
   const e=makeFoe(k===9?'ogre':st.foes[Math.floor(R()*6)],pos+FL-2,d+.25,k===9?2:1,st);e.name=k===9?'Warden of Floor '+fl:'Floor '+fl+' Guardian';e.floor=fl;ents.push(e);pos+=FL+2}
  return{ents,towns,goal:pos,len:pos+1}}
 const floorAt=p=>G.towerC+Math.min(10,Math.max(1,Math.floor((p-8)/(FL+2))+1));
-function startRun(si){const ev=['sky','sea','znm','pw','nyz','asl'].includes(si)?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):(()=>{const g0=genStage(si);placeHNM(g0,si);return g0})(),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
- G=Object.assign(gen,{st,si,ev,evGain:{},evLoot:[],dyn:dy,dz,dtime:DYN_TIME+(dy&&S.dynBuy?(S.dynBuy=0,120):0),dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,ntime:ev==='asl'?ASL_TIME:NYZ_TIME,se:ev?gen.secs[0].d:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:ev?[{sky:'Sky camp',sea:'Sea camp',znm:'Arena camp',pw:'Arena camp',nyz:'Runic portal',asl:'Staging point'}[ev]]:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
+function startRun(si){const ev=['sky','sea','znm','pw','nyz','asl','ein'].includes(si)?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):(()=>{const g0=genStage(si);placeHNM(g0,si);return g0})(),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
+ G=Object.assign(gen,{st,si,ev,evGain:{},evLoot:[],dyn:dy,dz,dtime:DYN_TIME+(dy&&S.dynBuy?(S.dynBuy=0,120):0),dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,ntime:ev==='ein'?EIN_TIME:ev==='asl'?ASL_TIME:NYZ_TIME,se:ev?gen.secs[0].d:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:ev?[{sky:'Sky camp',sea:'Sea camp',znm:'Arena camp',pw:'Arena camp',nyz:'Runic portal',asl:'Staging point',ein:'Hazhalm entrance'}[ev]]:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
   p:r.p!=null?r.p:2,dir:r.dir||1,ckpt:r.ckpt!=null?r.ckpt:2,opened:new Set(r.opened||[]),beaten:new Set(r.beaten||[]),
   mem:activeHeroes().map(h=>mkMem(h,r.hp&&r.hp[h.id]?r.hp[h.id][0]:null,r.hp&&r.hp[h.id]?r.hp[h.id][1]:0)),
   cam:0,gold:0,kills:0,state:'play',paused:false,gcd:0,hop:0,buf:{},shake:0,flash:0,parts:[],texts:[],t:0,saveT:0,regT:0,rotT:0,stocks:{},auto:false,resume:0,caster:null});
@@ -1123,7 +1127,7 @@ function castPas(m,id){const r=k=>pr(m,k),c0=G.caster;G.caster=null;G.healBy=m;
 function castAb(m,id){const a=ABI[id];m.cds[id]=a.cd;if(m.fx.free&&Math.random()<m.fx.free){m.cds[id]=a.cd*.1;pop('Free cast!',memX(m),GY-58,'#ff9af0')}m.cast=.4;m.agcd=.5;pop(a.n,memX(m),GY-44,'#9fd0ff');G.caster=m;G.castT=a.t;G.castId=id;m.castN=(m.castN||0)+1;m.astral=pr(m,'p_ssk')&&m.castN%4===0;a.go(m);m.burst=0;m.astral=false;castPas(m,id);
  if(wears(m,'echo')&&Math.random()<.3&&G.state==='play'){pop('Echo!',memX(m),GY-52,'#ff9af0');a.go(m)}G.caster=null;
  if(wears(m,'blood'))m.hp=Math.max(1,m.hp-m.s.hp*.05)}
-function tickAbilities(dt){if(G.ev==='asl'){aTick(dt);if(G.state!=='play')return}if(G.ev==='nyz'){nyTick(dt);if(G.state!=='play')return}const fight=!!FF();if(fight){G.fightT=(G.fightT||0)+dt;G.combatT=(G.combatT||0)+dt}else{if(G.fightT)G.fightN=(G.fightN||0)+1;G.fightT=0}
+function tickAbilities(dt){if(G.ev==='ein'){eTick(dt);if(G.state!=='play')return}if(G.ev==='asl'){aTick(dt);if(G.state!=='play')return}if(G.ev==='nyz'){nyTick(dt);if(G.state!=='play')return}const fight=!!FF();if(fight){G.fightT=(G.fightT||0)+dt;G.combatT=(G.combatT||0)+dt}else{if(G.fightT)G.fightN=(G.fightN||0)+1;G.fightT=0}
  if(G.later&&G.later.length){const due=G.later.filter(q=>q.t<=G.t);G.later=G.later.filter(q=>q.t>G.t);G.helix=1;for(const q of due)if(q.f.alive)hurtFoe(q.f,Math.round(q.d),false);G.helix=0;if(G.state!=='play')return}
  const march=1+.02*pasMax('p_bte');
  for(const m of G.mem){if(m.ko)continue;if(pr(m,'p_nev')&&!m.shad){m.shT=(m.shT||0)+dt;if(m.shT>=12-1.5*pr(m,'p_nev'))m.shad=1}
@@ -1212,7 +1216,7 @@ function buildCards(){if(!G)return;$('pty').innerHTML=G.mem.map(m=>`<div class="
  paint($('pty'));cards=[...$('pty').children].map(el=>({el,hb:el.querySelector('.bb i')}))}
 function hud(){if(!G)return;
  const sec=G.towns.filter(t=>G.p>=t).length;
- const sl=G.ev==='asl'?G.asl.M[0]+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='nyz'?'Nyzul · Floor '+((nyFloor()||G.secs[0]).fl)+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='znm'||G.ev==='pw'?G.st.name+' · '+(G.ev==='pw'?'Form '+Math.min(8,1+G.ents.filter(e=>e.pwF!=null&&!e.alive).length)+'/8':(G.ents.find(e=>e.znm)||{name:''}).name):G.ev?G.st.name.split(',')[0]+' · '+(G.ev==='sea'?JAIL[(G.ents.find(e=>e.jail!=null)||{jail:0}).jail].n:'Isle '+Math.min(SKYG.length,G.secs.filter(q=>G.p>=q.from).length)):G.dyn?'Dynamis · '+Math.floor(G.dtime/60)+':'+String(Math.floor(G.dtime%60)).padStart(2,'0'):G.tower?'Tower · Floor '+floorAt(G.p):(G.si+1)+'. '+G.st.name+(S.cycle?' ★'+(S.cycle+1):'')+' · '+sec+'/'+SECS;if($('hStage').textContent!==sl)$('hStage').textContent=sl;
+ const sl=G.ev==='ein'?G.st.name+' · '+(G.ents.find(e=>e.kind===2&&e.alive)?'Wave '+Math.min(4,G.secs.filter(q=>G.p>=q.from).length)+'/4':'')+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='asl'?G.asl.M[0]+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='nyz'?'Nyzul · Floor '+((nyFloor()||G.secs[0]).fl)+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='znm'||G.ev==='pw'?G.st.name+' · '+(G.ev==='pw'?'Form '+Math.min(8,1+G.ents.filter(e=>e.pwF!=null&&!e.alive).length)+'/8':(G.ents.find(e=>e.znm)||{name:''}).name):G.ev?G.st.name.split(',')[0]+' · '+(G.ev==='sea'?JAIL[(G.ents.find(e=>e.jail!=null)||{jail:0}).jail].n:'Isle '+Math.min(SKYG.length,G.secs.filter(q=>G.p>=q.from).length)):G.dyn?'Dynamis · '+Math.floor(G.dtime/60)+':'+String(Math.floor(G.dtime%60)).padStart(2,'0'):G.tower?'Tower · Floor '+floorAt(G.p):(G.si+1)+'. '+G.st.name+(S.cycle?' ★'+(S.cycle+1):'')+' · '+sec+'/'+SECS;if($('hStage').textContent!==sl)$('hStage').textContent=sl;
  $('hGold').textContent=nf(S.gold)+' G · P'+S.cons.potion+' F'+S.cons.feather+' E'+S.cons.elixir;
  G.mem.forEach((m,i)=>{const c=cards[i];if(!c)return;c.hb.style.width=(100*m.hp/m.s.hp)+'%';c.el.classList.toggle('cast',m.cast>0);c.el.classList.toggle('ko',m.ko)});
  const ib=$('itemBtn'),inT=G.towns.includes(G.p)&&!G.paused;if(ib.hidden===inT){ib.hidden=!inT;$('ctl').classList.toggle('town',inT)}
@@ -1470,14 +1474,15 @@ const KIRIN={n:'Kirin',sp:'chimera',pal:{g:'#f0d070',y:'#ffffff',b:'#c08a30',r:'
 const JAIL=[{n:'Jailer of Hope',sp:'ahriman',pal:{g:'#8ab0d0',w:'#ffffff',r:'#40a0ff',k:'#1a2a3a'},d:89},{n:'Jailer of Justice',sp:'gigas',pal:{s:'#a0a8c0',k:'#1a1a3a',b:'#3a3a6a',w:'#ffe040',g:'#2a2a4a'},d:93},
  {n:'Jailer of Prudence',sp:'imp',pal:{g:'#c0c0e8',k:'#2a1a4a',r:'#ff40ff',y:'#ffffff'},d:97},{n:'Jailer of Love',sp:'golem',pal:{g:'#e080b0',b:'#8a3060',r:'#ffffff'},d:102},
  {n:'Absolute Virtue',sp:'dragon',pal:{g:'#f0f0ff',b:'#a080ff',r:'#ff40a0',k:'#200040'},d:109}];
-const EV_ST={asl:{name:'Assault',sky:['#0a3a3a','#3a8a7a'],far:'#3a3a2a',near:'#4a4a3a',ground:'#8a7a5a',dirt:'#5a4a3a',deco:'pillar',foes:['golem'],boss:'golem',bossName:'Target',bossPal:{},reg:3},
+const EV_ST={ein:{name:'Hazhalm',sky:['#1a1a2a','#6a6a9a'],far:'#2a2a3a',near:'#3a3a4a',ground:'#7a7a8a',dirt:'#4a4a5a',deco:'pillar',foes:['gigas','golem','behemoth','dragon','ghoul','chimera'],boss:'gigas',bossName:'Einherjar',bossPal:{},reg:9},
+ asl:{name:'Assault',sky:['#0a3a3a','#3a8a7a'],far:'#3a3a2a',near:'#4a4a3a',ground:'#8a7a5a',dirt:'#5a4a3a',deco:'pillar',foes:['golem'],boss:'golem',bossName:'Target',bossPal:{},reg:3},
  nyz:{name:'Nyzul Isle',sky:['#0a2a3a','#3a8a9a'],far:'#1a4a5a',near:'#2a5a6a',ground:'#6a8a8a',dirt:'#3a5a5a',deco:'pillar',foes:['golem','imp','gigas','wisp','scorpion','lizard','ahriman','wolf'],boss:'golem',bossName:'Archaic',bossPal:{},reg:5},
  znm:{name:'Aht Urhgan Arena',sky:['#e8a050','#fff0c0'],far:'#d89a60',near:'#c08050',ground:'#e0c080',dirt:'#a07040',deco:'pillar',foes:['scorpion','lizard'],boss:'wolf',bossName:'ZNM',bossPal:{},reg:3},
  pw:{name:'Arrapago Remnants',sky:['#1a0a1a','#4a1a3a'],far:'#2a102a',near:'#3a1a3a',ground:'#4a2a3a',dirt:'#2a1020',deco:'crystal',foes:['wisp','imp'],boss:'ahriman',bossName:'Pandemonium Warden',bossPal:{},reg:9},
  sky:{name:"Tu'Lia, the Sky Isles",sky:['#5aa8f0','#fff0d0'],far:'#e8f0ff',near:'#c8dcf4',ground:'#e8e4d0',dirt:'#b8a888',deco:'pillar',foes:['harpy','cockatrice','bat','wisp','dragon','imp'],boss:'dragon',bossName:'Sky God',bossPal:{},reg:7},
  sea:{name:"Al'Taieu, the Sea of Shadows",sky:['#02101a','#0a4a5a'],far:'#06303a',near:'#0a3a48',ground:'#1a5a60',dirt:'#0a3038',deco:'crystal',foes:['ahriman','ghoul','gigas','golem','imp','wisp'],boss:'gigas',bossName:'Jailer',bossPal:{},reg:9}};
 function evItem(slot,tier,name,ab,ev){const ty=pick(Object.keys(IT).filter(k=>IT[k].slot===slot)),it=mkItem(ty,tier,4);delete it.rule;it.ev=ev;if(ab)it.ab=ab;it.name=name.replace('$',IT[ty].n);if(ev==='sea'){it.set=SEA_SET;rollKf(it,'undead','res')}if(ev==='sky'){rollKf(it,'wyrm','kill')}const fk=fixKey(it);if(fk)fixRoll(it,fk);return it}
-function genEv(ev){if(ev==='asl')return genAsl();if(ev==='nyz')return genNyz(EV_ST.nyz,S.cycle*NST);const R=Math.random,ents=[],towns=[2],st=EV_ST[ev],cy=S.cycle*NST,secs=[],spawn=[];let pos=8;
+function genEv(ev){if(ev==='ein')return genEin();if(ev==='asl')return genAsl();if(ev==='nyz')return genNyz(EV_ST.nyz,S.cycle*NST);const R=Math.random,ents=[],towns=[2],st=EV_ST[ev],cy=S.cycle*NST,secs=[],spawn=[];let pos=8;
  const fill=(len,d,isle,elite)=>{secs.push({from:pos,d});const end=pos+len;let last=pos-2;
   for(let i=pos;i<end-5;i++){const r=R();if(r<.36&&i-last>=2){const f=Object.assign(makeFoe(pick(st.foes),i,d-1,0,st),{home:i,isle});ents.push(f);last=i}else if(r<.38)ents.push({type:'chest',pos:i})}
   return end};
@@ -1494,7 +1499,7 @@ function genEv(ev){if(ev==='asl')return genAsl();if(ev==='nyz')return genNyz(EV_
    else{if(at>0)S.sea.key[at]--;const b=boss(J.sp,end-2,d,J.n,J.pal);b.jail=at;ents.push(b);if(at>0)spawn.push({f:b,back:()=>S.sea.key[at]++})}pos=end+2}}
  save();return{ents,towns,goal:pos,len:pos+1,secs,spawn}}
 function evRefund(){if(!G||!G.ev||G.refunded)return;G.refunded=1;for(const s of G.spawn||[])if(s.f.alive)s.back();save()}
-function evDrops(f){const g=G.evGain,x=px(f.pos)+12,loot=it=>{S.bag.push(it);G.evLoot.push(it);pop(it.name,x,GY-70,RAR[4].c);sfx('loot')},
+function evDrops(f){if(G.ev==='ein'){eDrops(f);return}const g=G.evGain,x=px(f.pos)+12,loot=it=>{S.bag.push(it);G.evLoot.push(it);pop(it.name,x,GY-70,RAR[4].c);sfx('loot')},
  add=(o,k,n=1)=>{o[k]=(o[k]||0)+n},t=Math.floor(G.d);
  if(G.ev==='sky'){
   if(f.god){S.sky.orb[f.god]++;add(g,'orb:'+f.god);pop(cap(f.god)+' Orb!',W/2,30,'#7fe0ff');bump('god');const G0=SKYG.find(q=>q.k===f.god);if(Math.random()<.5)loot(evItem(G0.slot,t+3,G0.n+"'s $",G0.ab,'sky'))}
@@ -1508,10 +1513,10 @@ function evDrops(f){const g=G.evGain,x=px(f.pos)+12,loot=it=>{S.bag.push(it);G.e
   if(Math.random()<[.4,.4,.45,.5,1][i])loot(evItem(i===4?'acc':pick(SLOTS),t+(i===4?5:4),'Abyssal $',i===4?'e_virtue':null,'sea'))}}
 function endEv(win,why){if(G.state==='done')return;G.state='done';G.auto=false;hold=0;sfx(win?'win':'lose');evRefund();save();
  const r={ev:G.ev,win,why,gain:G.evGain,loot:G.evLoot};setTimeout(()=>evResults(r),800)}
-const gainTxt=g=>Object.entries(g).map(([k,n])=>{const [a,b]=k.split(':');return a==='apt'?nf(n)+' Assault Points':a==='aarea'?'':a==='rank'?'Promoted to '+ARANK[n]:a==='tok'?nf(n)+' Nyzul tokens':a==='fl'?n+' floor'+(n>1?'s':'')+' cleared':a==='tro'?ZNM.find(z=>z.k===b).n+' Trophy':a==='jm'?GEM[b].n+' ×'+n:a==='pop'?cap(b)+' Seal ×'+n:a==='orb'?cap(b)+' Orb ×'+n:a==='key'?'Key to '+JAIL[+b].n+' ×'+n:a==='gold'?n+' Gold coin'+(n>1?'s':''):''}).filter(Boolean).join(' · ');
+const gainTxt=g=>Object.entries(g).map(([k,n])=>{const [a,b]=k.split(':');return a==='ich'?nf(n)+' Ichor':a==='apt'?nf(n)+' Assault Points':a==='aarea'?'':a==='rank'?'Promoted to '+ARANK[n]:a==='tok'?nf(n)+' Nyzul tokens':a==='fl'?n+' floor'+(n>1?'s':'')+' cleared':a==='tro'?ZNM.find(z=>z.k===b).n+' Trophy':a==='jm'?GEM[b].n+' ×'+n:a==='pop'?cap(b)+' Seal ×'+n:a==='orb'?cap(b)+' Orb ×'+n:a==='key'?'Key to '+JAIL[+b].n+' ×'+n:a==='gold'?n+' Gold coin'+(n>1?'s':''):''}).filter(Boolean).join(' · ');
 function evResults(r){const O=$('ov');O.hidden=false;
- O.innerHTML=`<div class="pn res"><h1>${r.win?{sky:'ISLES CLEARED!',sea:'JAILER DEFEATED!',znm:'ZNM DEFEATED!',pw:'WARDEN DEFEATED!',nyz:'INVESTIGATION COMPLETE!',asl:'MISSION COMPLETE!'}[r.ev]:r.why}</h1><p>${EV_ST[r.ev].name}</p><p>${gainTxt(r.gain)||(r.ev==='asl'?'Mission failed. The ID tag was used.':r.ev==='nyz'?'No floors cleared.':r.ev==='znm'||r.ev==='pw'?'Your pop item was returned.':'No seals, orbs or keys this run.')}</p>
- ${r.loot.length?`<h2>${{sky:'Celestial',sea:'Abyssal',znm:'ZNM',pw:'Pandemonium',nyz:'Nyzul',asl:'Imperial'}[r.ev]} gear</h2><div class="list">${r.loot.map(it=>itemRow(it,'')).join('')}</div>`:''}
+ O.innerHTML=`<div class="pn res"><h1>${r.win?{sky:'ISLES CLEARED!',sea:'JAILER DEFEATED!',znm:'ZNM DEFEATED!',pw:'WARDEN DEFEATED!',nyz:'INVESTIGATION COMPLETE!',asl:'MISSION COMPLETE!',ein:'CHAMBER CLEARED!'}[r.ev]:r.why}</h1><p>${EV_ST[r.ev].name}</p><p>${gainTxt(r.gain)||(r.ev==='ein'?'The lamp was used up.':r.ev==='asl'?'Mission failed. The ID tag was used.':r.ev==='nyz'?'No floors cleared.':r.ev==='znm'||r.ev==='pw'?'Your pop item was returned.':'No seals, orbs or keys this run.')}</p>
+ ${r.loot.length?`<h2>${{sky:'Celestial',sea:'Abyssal',znm:'ZNM',pw:'Pandemonium',nyz:'Nyzul',asl:'Imperial',ein:'Valhalla'}[r.ev]} gear</h2><div class="list">${r.loot.map(it=>itemRow(it,'')).join('')}</div>`:''}
  <div class="row"><button id="rm">WORLD MAP</button><button class="go" id="rn2">RUN AGAIN ▶</button></div></div>`;
  $('rm').onclick=()=>{toWorld();tab='events';draw()};$('rn2').onclick=()=>startRun(r.ev);$('rn2').focus()}
 /* bounties */
@@ -1548,7 +1553,7 @@ function seaCard(){if(!seaOpen())return `<div class="pow" style="opacity:.6">Al'
  <div class="row2 tight">${JAIL.map((J,i)=>`<button class="btn ${i===at?'':'alt'}" data-sj="${i}" ${i>0&&!(S.sea.key[i]>0)?'disabled':''}>${J.n.replace('Jailer of ','')}${i?' · '+(S.sea.key[i]||0)+' key':''}</button>`).join('')}</div>
  <div class="row2 tight">${[1,2,3].map(i=>`<button class="btn alt" data-kb="${i}" ${S.gold>=keyCost(i)?'':'disabled'}>Forge key: ${JAIL[i].n.replace('Jailer of ','')}<br><small>${nf(keyCost(i))} G</small></button>`).join('')}</div>
  <button class="btn wide" id="sea">FACE ${JAIL[at].n.toUpperCase()} ▶</button></div>`}
-function eventsTab(){return `${hnmCard()}<h2>Assault</h2>${aslCard()}<h2>Nyzul Isle</h2>${nyzCard()}<h2>ZNM line</h2>${znmCard()}${dynOpen()?`<div class="it"><div>Dynamis hourglass <small>${S.dynBuy?'Bought: your next Dynamis run starts with +2 min.':'Start your next Dynamis run with +2 min.'}</small></div><button id="hbuy" ${S.dynBuy||S.gold<hourCost()?'disabled':''}>${S.dynBuy?'Ready':nf(hourCost())+' G'}</button></div>`:''}<p class="tiny">Endgame events. Their gear is Mythic and sits above anything the road drops.</p>${bountyCard()}<h2>Sky</h2>${skyCard()}<h2>Sea</h2>${seaCard()}<h2>Dynamis</h2>${dynCard()}`}
+function eventsTab(){return `${hnmCard()}<h2>Einherjar</h2>${einCard()}<h2>Assault</h2>${aslCard()}<h2>Nyzul Isle</h2>${nyzCard()}<h2>ZNM line</h2>${znmCard()}${dynOpen()?`<div class="it"><div>Dynamis hourglass <small>${S.dynBuy?'Bought: your next Dynamis run starts with +2 min.':'Start your next Dynamis run with +2 min.'}</small></div><button id="hbuy" ${S.dynBuy||S.gold<hourCost()?'disabled':''}>${S.dynBuy?'Ready':nf(hourCost())+' G'}</button></div>`:''}<p class="tiny">Endgame events. Their gear is Mythic and sits above anything the road drops.</p>${bountyCard()}<h2>Sky</h2>${skyCard()}<h2>Sea</h2>${seaCard()}<h2>Dynamis</h2>${dynCard()}`}
 /* ---------- gil sinks ---------- */
 const bagMax=()=>99+20*(S.mog.bag||0),vaultMax=()=>30*(S.mog.vault||0);
 const gp=x=>Math.round(x*gs(Math.min(S.cleared,NST-1)+S.cycle*NST));
@@ -1769,6 +1774,44 @@ function aslCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Ass
  <details class="pouch" data-k="ashop"><summary>${a.n.split(' ')[0]} exchange · Imperial weapons (${nf(ASL_WPN)}) and an accessory that kills ${FAM[a.fam].n} (${nf(ASL_RING)})</summary><div class="list">
  <div class="it"><div>${a.n.split(' ')[0]} accessory <small>Mythic, fixed stats, ⚔ +40% vs ${FAM[a.fam].n}</small></div><button data-ar="1" ${(A.pt[a.k]||0)>=ASL_RING?'':'disabled'}>${nf(ASL_RING)}</button></div>
  ${Object.keys(AWS).map(t=>`<div class="it"><div>Imperial ${IT[t].n} <small>${AWS[t][0]}: ${AWS[t][1]}</small></div><button data-aw="${t}" ${(A.pt[a.k]||0)>=ASL_WPN?'':'disabled'}>${nf(ASL_WPN)}</button></div>`).join('')}</div></details></div>`}
+/* ---------- Einherjar ---------- */
+const EIN_TIME=900,EIN_SET=SETS.push({n:'Einherjar',b:[['crit',.08],['hpP',.15]]})-1;
+const ESRC=[['dyn','Dynamis Regalia or a relic',it=>it.jset||it.relic],['sky','Sky Celestial gear',it=>it.ev==='sky'],['sea','Sea Abyssal gear',it=>it.ev==='sea'],['hnm','Land HNM gear',it=>it.ev==='hnm'],
+ ['znm','ZNM or Pandemonium gear',it=>it.ev==='znm'||it.ev==='pw'],['nyz','Nyzul weapon',it=>it.ev==='nyz'],['asl','Assault gear',it=>it.ev==='asl']];
+const ECH=[{k:'ross',n:'Rossweisse',t:1,b:'Andhrimnir',sp:'behemoth',pal:{g:'#8a5a3a',b:'#4a2a1a',y:'#ffe040'}},{k:'grim',n:'Grimgerde',t:1,b:'Hildesvini',sp:'behemoth',pal:{g:'#6a6a4a',b:'#3a3a2a',y:'#ff8040'}},{k:'sieg',n:'Siegrune',t:1,b:'Himinrjot',sp:'behemoth',pal:{g:'#3a5a8a',b:'#1a2a4a',y:'#e0e0ff'}},
+ {k:'helm',n:'Helmwige',t:2,b:'Hraesvelg',sp:'harpy',pal:{g:'#e0e0f0',b:'#6a6a8a'}},{k:'schw',n:'Schwertleite',t:2,b:'Morbol Emperor',sp:'treant',pal:{g:'#4a7a2a',b:'#2a3a1a'}},{k:'walt',n:'Waltraute',t:2,b:'Dendainsonne',sp:'lizard',pal:{g:'#8a2a8a',b:'#3a0a3a',r:'#ffe040'}},
+ {k:'ortl',n:'Ortlinde',t:3,b:'Ariri Samariri',sp:'imp',pal:{g:'#c0a040',k:'#2a1a0a',r:'#ff40ff'}},{k:'gerh',n:'Gerhilde',t:3,b:'Gogmagog',sp:'gigas',pal:{s:'#6a6a7a',b:'#2a2a3a',w:'#ff4040'}},{k:'brun',n:'Brunhilde',t:3,b:'Sjokrakjen',sp:'slime',pal:{g:'#2a4a8a',w:'#a0e0ff'}}];
+const ET={1:{d:100,src:3,ich:300},2:{d:108,src:5,ich:600},3:{d:116,src:7,ich:1000}},ODIN_D=126,EIN_SHOP=4000;
+const eS=()=>S.ein=S.ein||{lamp:0,ich:0,clr:{},sel:'ross',odin:0};
+const eSrcHave=()=>{const have=new Set();for(const h of activeHeroes())for(const k of SLOTS){const it=h.eq[k];if(!it)continue;for(const [id,,f] of ESRC)if(f(it))have.add(id)}return have};
+const eLvOk=()=>activeHeroes().length>=6&&activeHeroes().every(h=>jl(h)>=CAP);
+const eOdinOk=()=>ECH.every(c=>eS().clr[c.k]);
+const eCan=t=>eLvOk()&&eSrcHave().size>=(t===4?7:ET[t].src)&&(t<4||eOdinOk());
+const lampCost=()=>({z:1500,tok:300,apt:600});
+function canLamp(){const c=lampCost(),A=S.asl||{pt:{}},best=Math.max(0,...Object.values(A.pt||{}));return (S.zeni||0)>=c.z&&(S.nyz&&S.nyz.tok||0)>=c.tok&&best>=c.apt}
+function buyLamp(){if(!canLamp())return;const c=lampCost(),A=S.asl,k=Object.keys(A.pt).sort((a,b)=>A.pt[b]-A.pt[a])[0];S.zeni-=c.z;S.nyz.tok-=c.tok;A.pt[k]-=c.apt;eS().lamp++;save()}
+function einItem(slot,tier,name,ab){const ty=pick(Object.keys(IT).filter(k=>IT[k].slot===slot)),it=mkItem(ty,tier,4);delete it.rule;it.ev='ein';it.set=EIN_SET;if(ab)it.ab=ab;it.name=name.replace('$',IT[ty].n);fixRoll(it,'ein:'+slot+':'+ty+(ab||''));return it}
+function genEin(){const E=eS(),odin=E.sel==='odin',c=odin?null:ECH.find(x=>x.k===E.sel),d=(odin?ODIN_D:ET[c.t].d)+S.cycle*NST,st=EV_ST.ein,ents=[],secs=[];let pos=8;
+ st.name=odin?"Odin's Chamber":c.n+"'s Chamber";
+ for(let w=0;w<3;w++){secs.push({from:pos,d:d-1+w*.3});for(let k=0;k<4;k++){const e=makeFoe(pick(st.foes),pos+3+k*3,d-1.2+w*.3,1,st);e.name='Einherjar '+cap(e.k);ents.push(e)}pos+=16}
+ secs.push({from:pos,d});const b=odin?makeFoe('gigas',pos+6,d+1,2,st):makeFoe(c.sp,pos+6,d+.5,2,st);
+ if(odin){b.name='Odin';b.pal=Object.assign({},FT.gigas.pal,{s:'#2a2a3a',b:'#0a0a1a',w:'#ffe040',g:'#4a3a6a'});b.odin=1}else{b.name=c.b;b.pal=Object.assign({},FT[c.sp].pal,c.pal);b.ech=c.k}
+ ents.push(b);pos+=12;return{ents,towns:[2],goal:pos,len:pos+1,secs,spawn:[]}}
+function eTick(dt){if(G.ev!=='ein'||G.state!=='play')return;G.ntime-=dt;if(G.ntime<=0){G.ntime=0;endEv(false,"TIME'S UP")}}
+function eDrops(f){const E=eS(),g=G.evGain,t=Math.floor(G.d),loot=it=>{S.bag.push(it);G.evLoot.push(it);pop(it.name,W/2,60,RAR[4].c);sfx('loot')};
+ if(f.ech){const c=ECH.find(x=>x.k===f.ech);E.clr[c.k]=(E.clr[c.k]||0)+1;const ich=ET[c.t].ich;E.ich+=ich;g.ich=(g.ich||0)+ich;bump('elite',3);
+  if(Math.random()<[0,.35,.5,.7][c.t])loot(einItem(pick(SLOTS),t+5,'Valhalla $'));if(Math.random()<.25){const m=jobMat(pick(JOBS));m.tier=t;S.gems.push(m);g['jm:'+m.gem]=(g['jm:'+m.gem]||0)+1}}
+ else if(f.odin){E.odin++;E.ich+=3000;g.ich=(g.ich||0)+3000;pop('ODIN FALLS',W/2,28,'#ffe080');loot(einItem('weapon',t+8,"Odin's $",'e_odin'));loot(einItem(pick(['armor','acc']),t+8,'Valhalla $'));for(let i=0;i<2;i++){const m=jobMat(pick(JOBS));m.tier=t;m.lv=3;S.gems.push(m);g['jm:'+m.gem]=(g['jm:'+m.gem]||0)+1}}
+ else if(f.kind===1){E.ich+=10;g.ich=(g.ich||0)+10}save()}
+function einCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Einherjar opens after you defeat all ${NST} bosses.</div>`;const E=eS(),have=eSrcHave(),lvok=eLvOk();
+ const req=`<div class="list"><div class="it"><div>${lvok?'✓':'✗'} All 6 active heroes at Lv ${CAP}</div></div>${ESRC.map(([id,n])=>`<div class="it"><div>${have.has(id)?'✓':'✗'} ${n} <small>worn by anyone in the active party</small></div></div>`).join('')}</div>`;
+ const row=c=>{const ok=eCan(c.t);return `<div class="it ${ok?'':'lk'}"><div>${c.n}'s Chamber <small>Tier ${['','I','II','III'][c.t]} · boss ${c.b} · needs gear from ${ET[c.t].src} event${ET[c.t].src>1?'s':''}${E.clr[c.k]?' · cleared ×'+E.clr[c.k]:''}</small></div><button data-ech="${c.k}" ${ok&&E.lamp>0?'':'disabled'}>ENTER</button></div>`};
+ return `<div class="tw ein"><div><b>EINHERJAR · HAZHALM TESTING GROUNDS</b><small>The hardest event in the game. Each chamber is 3 waves of Einherjar elites, then a boss, in 15 minutes. You need a Glowing Lamp to enter, and your active party must wear gear from the other endgame events: 3 for Tier I, 5 for Tier II, all 7 for Tier III and Odin. Clear all 9 chambers to open Odin's Chamber. Drops: Ichor, Valhalla set gear (2 in party: +8% crit; 4 in party: +15% HP) and job materia.<br>Glowing Lamps <b style="color:var(--acc)">${E.lamp}</b> · Ichor <b style="color:var(--acc)">${nf(E.ich)}</b> · gear from ${have.size}/7 events</small></div>
+ <button class="btn alt wide" id="elamp" ${canLamp()?'':'disabled'}>Buy a Glowing Lamp · ${nf(lampCost().z)} Zeni + ${lampCost().tok} Nyzul tokens + ${lampCost().apt} Assault Points</button>
+ <details class="pouch" data-k="ereq"><summary>Requirements ${lvok&&have.size>=7?'✓ all met':'· '+have.size+'/7 events, levels '+(lvok?'✓':'✗')}</summary>${req}</details>
+ ${[1,2,3].map(t=>`<h2>Tier ${['','I','II','III'][t]}</h2><div class="list">${ECH.filter(c=>c.t===t).map(row).join('')}</div>`).join('')}
+ <h2>Odin's Chamber</h2><div class="list"><div class="it ${eCan(4)?'':'lk'}"><div>Odin <small>${eOdinOk()?'All 9 chambers cleared.':'Clear all 9 chambers first.'} Needs gear from all 7 events. Drops Odin's weapon with Zantetsuken, Valhalla gear, ${nf(3000)} Ichor and two ★3 job materia.${E.odin?' Defeated ×'+E.odin:''}</small></div><button data-ech="odin" ${eCan(4)&&E.lamp>0?'':'disabled'}>ENTER</button></div></div>
+ <details class="pouch" data-k="eshop"><summary>Ichor exchange · Valhalla gear for ${nf(EIN_SHOP)} Ichor</summary><div class="list">${SLOTS.map(sl=>`<div class="it"><div>Valhalla ${sl} <small>Mythic, 5 tiers up, fixed stats, Einherjar set</small></div><button data-esh="${sl}" ${E.ich>=EIN_SHOP?'':'disabled'}>${nf(EIN_SHOP)}</button></div>`).join('')}</div></details></div>`}
 function worldTab(){const pw=power();
  const btn=STAGES.map((s,i)=>{const se=i+S.cycle*NST,rq=expDps(se+1),cls=pw>=rq?'ok':pw>=rq*.8?'meh':'bad',r=S.runs[i];
   const prog=r?Math.round(100*r.p/(genLen(i)))+'% explored':i<S.cleared?'Cleared · farm it any time':'Not started';
@@ -1786,7 +1829,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  if(mode==='world'){tabs=T2('world','WORLD')+T2('events','EVENTS')+T2('party','PARTY')+T2('mog','MOG')+T2('camp','CAMP')+T2('log','LOG');body=tab==='world'?worldTab():tab==='events'?eventsTab():tab==='mog'?mogTab():tab==='camp'?campTab():tab==='log'?logTab():partyTab()}
  else if(mode==='town'){tabs=T2('town','TOWN')+T2('forge','FORGE')+T2('relics','RELICS')+T2('mog','MOG')+T2('party','PARTY')+`<button class="x" id="leave">LEAVE ▶</button>`;body=tab==='town'?townTab():tab==='mog'?mogTab():tab==='forge'?forgeTab():tab==='relics'?relicsTab():partyTab()}
  else{tabs=T2('party','PARTY')+`<button id="wmap">WORLD MAP</button><button class="x" id="leave">RESUME ▶</button>`;body=partyTab()}
- const title=mode==='town'?(G.ev?{sky:'SKY CAMP',sea:'SEA CAMP',znm:'ARENA CAMP',pw:'ARENA CAMP',nyz:'RUNIC PORTAL',asl:'STAGING POINT'}[G.ev]:G.dyn?'DYNAMIS CAMP':G.tower?'TOWER CAMP':G.tnames[G.towns.indexOf(G.p)]):mode==='pause'?'PAUSED':'MINUTE JOBS';
+ const title=mode==='town'?(G.ev?{sky:'SKY CAMP',sea:'SEA CAMP',znm:'ARENA CAMP',pw:'ARENA CAMP',nyz:'RUNIC PORTAL',asl:'STAGING POINT',ein:'HAZHALM'}[G.ev]:G.dyn?'DYNAMIS CAMP':G.tower?'TOWER CAMP':G.tnames[G.towns.indexOf(G.p)]):mode==='pause'?'PAUSED':'MINUTE JOBS';
  O.innerHTML=`<div class="pn"><div class="top"><div><h1>${title}</h1><p class="sub">${mode==='world'?'A party of heroes. One long road. One button.':G?G.st.name+' · power '+nf(power()):''}</p></div><div class="gold">${nf(S.gold)} G · ${nf(S.shards)}◈<br><button class="mute" id="mute">${S.mute?'Sound off':'Sound on'}</button></div></div>
  <div class="tabs">${tabs}</div>${body}</div>`;
  paint(O);O.scrollTop=y;{const st=O.querySelector('.strip');if(st)st.scrollLeft=sx}
@@ -1868,6 +1911,9 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-fz]',b=>fuse(b.dataset.fz,false));on('[data-fza]',b=>fuse(b.dataset.fza,true));
  on('[data-in]',b=>{const f=findItem(fsel);if(!f)return;const [i,gid]=b.dataset.in.split(':').map(Number),gi=S.gems.findIndex(g=>g.id===gid);if(gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];save();sfx('loot');draw()});
  mogHandlers(O,on);
+ if($('elamp'))$('elamp').onclick=()=>{buyLamp();sfx('coin');draw()};
+ on('[data-ech]',b=>{const E=eS(),k=b.dataset.ech,t=k==='odin'?4:ECH.find(c=>c.k===k).t;if(E.lamp<1||!eCan(t))return;E.lamp--;E.sel=k;save();lastClaim=null;startRun('ein')});
+ on('[data-esh]',b=>{const E=eS();if(E.ich<EIN_SHOP)return;E.ich-=EIN_SHOP;S.bag.push(einItem(b.dataset.esh,progTier()+5,'Valhalla $'));save();sfx('loot');draw()});
  on('[data-aa]',b=>{aS().area=b.dataset.aa;save();draw()});
  on('[data-am]',b=>{const A=aS(),a=AAREA.find(x=>x.k===A.area),i=+b.dataset.am;if(A.tag<1||aRank()+1<a.m[i][2])return;A.tag--;A.mi=i;save();lastClaim=null;startRun('asl')});
  if($('atag'))$('atag').onclick=()=>{const A=aS(),c=aTagCost();if(A.tag>=3||S.gold<c)return;S.gold-=c;A.tag++;dailyN(S,'tbuy').n++;save();draw()};
