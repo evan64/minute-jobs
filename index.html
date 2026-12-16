@@ -674,7 +674,7 @@ const hurtBelow=x=>{const m=mostHurt();return m&&pct(m)<x};
 const avgHp=()=>{const a=alive();return a.reduce((s,m)=>s+pct(m),0)/a.length};
 function hitF(d,cr){const f=FF();if(f)hurtFoe(f,Math.round(d),cr);return f}
 function area(d,r,col){const fs=seen(r);G.inArea=1;for(const f of fs.slice(0,4))fxFoe('nova',f,1);for(const f of fs){hurtFoe(f,Math.round(d),false);burst(px(f.pos)+12,GY-12,col||'#ff8a20',10)}G.inArea=0;G.shake=Math.max(G.shake,3);return fs.length}
-function stun(f,s){if(f){f.stun=Math.max(f.stun,f.kind?s*.5:s);f.t=0}}
+function stun(f,s){if(!f||!G)return;if(f.sImm>G.t){if(!f.immShown||G.t-f.immShown>3){f.immShown=G.t;pop('Resist',px(f.pos)+12,GY-60,'#a0a0c0')}return}const d=f.kind?s*.5:s;f.stun=Math.max(f.stun,d);f.sImm=G.t+d+(f.kind===2?5:f.kind?4:2.5)}
 function stealGold(m,mult){const g=Math.round(6*gs(G.d)*gm()*mult);S.gold+=g;G.gold+=g;const f=FF();if(f)pop('+'+nf(g)+'G',px(f.pos)+12,GY-44,'#ffcf3f')}
 const raiseOne=fr=>revive(G.mem.find(q=>q.ko),fr);
 // t = what the ability needs to be castable at all; ok = its smart default condition
