@@ -169,6 +169,11 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 .bn button{flex:none;min-height:40px;padding:0 10px;font-size:8px}.bar{height:6px;background:#0a0712;border-radius:3px;margin:4px 0 2px;overflow:hidden}.bar i{display:block;height:100%;background:#7fe0c0}
 .tw.sky{background:linear-gradient(#2a5a8a,#1a2a4a);border-color:#9fd0ff}.tw.sea{background:linear-gradient(#06303a,#0a1418);border-color:#40c0c0}.tw .wide{width:100%;margin-top:8px}
 </style>
+<style>
+.enh{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1b1530;border-radius:8px;padding:8px;margin-bottom:8px;font-size:9px;line-height:1.6}.enh b{font-weight:400;color:var(--acc)}.enh small{display:block;color:var(--mut);font-size:7px}.enh .btn{min-height:48px;min-width:90px;font-size:9px;flex:none}
+.sw2{display:inline-block;width:22px;height:22px;border-radius:6px;border:2px solid #0a0712}.ttl{display:block;color:var(--acc);font-size:8px;margin-top:2px}
+.chips3 .hint{align-self:center;margin:0}
+</style>
 <div id="ov"></div>
 
 <style>
@@ -464,7 +469,7 @@ const gs=d=>Math.pow(1+d,1.5);
 function base(j,L){const c=CLS[j],m=LM(L);return{hp:(c.hp+c.g.hp*L)*m,atk:(c.atk+c.g.atk*L)*m,def:(c.def+c.g.def*L)*m,mag:(c.mag+c.g.mag*L)*m,spd:c.spd}}
 const FX0=()=>({free:0,atkP:0,hpP:0,defP:0,magP:0,crit:0,cdr:0,ls:0,gold:0,heal:0,dr:0,evade:0,abil:0});
 function calc(h){const j=h.job,s=base(j,jl(h)-1),fx=FX0();
- for(const k of SLOTS){const it=h.eq[k];if(!it)continue;for(const st in it.st)s[st]+=it.st[st];
+ for(const k of SLOTS){const it=h.eq[k];if(!it)continue;const pm=plusMul(it);for(const st in it.st)s[st]+=st==='spd'?it.st[st]:it.st[st]*pm;
   for(const g of it.sock||[])if(g){const d=GEM[g.gem];if(d.st)s[d.st]+=Math.round(d.v*TM(g.tier));else fx[d.fx]+=d.v}}
  const cf=CLS[j].fx;if(cf)for(const k in cf)fx[k]+=cf[k];
  for(const id of eqPas(h)){const q=PSI[id];if(q&&q.k!=='S'&&q.k!=='A')fx[q.k]+=q.v*((h.pr&&h.pr[id])||1)}
@@ -910,7 +915,7 @@ function burst(x,y,c,n){for(let i=0;i<(n||8);i++)G.parts.push({x,y,vx:(Math.rand
 function slotX(k){return px(G.p)+2-k*16*G.dir}
 function memX(m){return slotX(G.mem.filter(q=>!q.ko).indexOf(m))+10}
 function curD(){if(G.dyn)return G.se;if(G.ev){let d=G.secs[0].d;for(const q of G.secs)if(G.p>=q.from)d=q.d;return d}if(G.tower)return fD(floorAt(G.p));let k=0;for(let i=1;i<G.towns.length;i++)if(G.p>=G.towns[i])k=i;return G.se+k/SECS}
-const skinInfo=k=>k>=100?(NMS[k-100]?{n:NMS[k-100][0],v:Object.values(NMS[k-100][2])}:null):STAGES[k]?{n:STAGES[k].bossName,v:Object.values(STAGES[k].bossPal)}:null;
+const skinInfo=k=>k>=200?(DYES[k-200]?{n:DYES[k-200][0],v:DYES[k-200][1]}:null):k>=100?(NMS[k-100]?{n:NMS[k-100][0],v:Object.values(NMS[k-100][2])}:null):STAGES[k]?{n:STAGES[k].bossName,v:Object.values(STAGES[k].bossPal)}:null;
 function skinPal(h){const si=h.skin<0?null:skinInfo(h.skin);if(!si)return null;const v=si.v,m=CLS[h.job].main,p={};p[m[0]]=v[0];p[m[1]]=v[1]||v[0];return p}
 function mkMem(h,hp,ko){const s=calc(h),cds={};for(const a of eqAbs(h))if(ABI[a]&&!ABI[a].pas)cds[a]=ABI[a].cd*.5;
  return{id:h.id,h,job:h.job,s,fx:s.fx,pal:skinPal(h),hp:hp==null?s.hp:Math.min(hp,s.hp),ko:!!ko,cd:0,lunge:0,hurt:0,cast:0,agcd:0,cds}}
@@ -921,7 +926,7 @@ function genTower(c){const R=rng(c*31+7),ents=[],towns=[2],st=TOWER_ST;let pos=8
  return{ents,towns,goal:pos,len:pos+1}}
 const floorAt=p=>G.towerC+Math.min(10,Math.max(1,Math.floor((p-8)/(FL+2))+1));
 function startRun(si){const ev=si==='sky'||si==='sea'?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):genStage(si),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
- G=Object.assign(gen,{st,si,ev,evGain:{},evLoot:[],dyn:dy,dz,dtime:DYN_TIME,dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,se:ev?gen.secs[0].d:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:ev?[ev==='sky'?'Sky camp':'Sea camp']:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
+ G=Object.assign(gen,{st,si,ev,evGain:{},evLoot:[],dyn:dy,dz,dtime:DYN_TIME+(dy&&S.dynBuy?(S.dynBuy=0,120):0),dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,se:ev?gen.secs[0].d:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:ev?[ev==='sky'?'Sky camp':'Sea camp']:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
   p:r.p!=null?r.p:2,dir:r.dir||1,ckpt:r.ckpt!=null?r.ckpt:2,opened:new Set(r.opened||[]),beaten:new Set(r.beaten||[]),
   mem:activeHeroes().map(h=>mkMem(h,r.hp&&r.hp[h.id]?r.hp[h.id][0]:null,r.hp&&r.hp[h.id]?r.hp[h.id][1]:0)),
   cam:0,gold:0,kills:0,state:'play',paused:false,gcd:0,hop:0,buf:{},shake:0,flash:0,parts:[],texts:[],t:0,saveT:0,regT:0,rotT:0,stocks:{},auto:false,resume:0,caster:null});
@@ -962,7 +967,7 @@ function hurtFoe(f,d,cr){if(!f||!f.alive)return;d*=(G.buf.minuet>0?1.3:1)*(hasJo
  pop(cr?nf(d)+'!':nf(d),px(f.pos)+12+(Math.random()*12-6),GY-12*f.sc-4,cr?'#ffcf3f':'#fff');if(cr)G.shake=Math.max(G.shake,2);
  if(ruleOn('vamp')){const a=alive();for(const m of a)m.hp=Math.min(m.s.hp,m.hp+d*.03/a.length)}
  if(f.hp<=0)killFoe(f)}
-function addLoot(it){if(S.bag.length<99)S.bag.push(it);else S.gold+=val(it)}
+function addLoot(it){if(S.bag.length<bagMax())S.bag.push(it);else S.gold+=val(it)}
 function dropAt(f,bonus,kind){const t=Math.max(1,Math.floor(G.d)+1+(kind===2?1:0)+(G.tower&&kind?2:0)+(Math.random()<.3?-1:0));const r=Math.random();
  let rar=kind===2?(r<.4?1:r<.85?2:3):kind===1?(r<.6?1:r<.95?2:3):(r<(.7-(bonus||0))?0:r<.92?1:r<.99?2:3);
  const nm=f&&f.nm!=null;if(rar>=2&&(nm?Math.random()<.05:(S.cycle>0||(G.tower&&floorAt(G.p)>=50))&&Math.random()<.04))rar=4;
@@ -976,7 +981,7 @@ function gainXp(n){const share=n*6/nAct()*(ruleOn('scholar')?2:1)*(1+.02*mr('xp'
  if(mp)pop('+'+mp+' Merit',W/2,28,'#ff9af0');
  if(pp){for(const m of G.mem)if(m.pgUp){m.pgUp=0;refreshMem(m)}pop('PARAGON UP',W/2,40,'#ffe080');sfx('lvl')}
  if(lv){for(const m of G.mem)refreshMem(m,true);pop('LEVEL UP!',W/2,34,'#8fff8f');sfx('lvl');buildCards()}}
-function killFoe(f){f.alive=false;f.deadAt=G.t;
+function killFoe(f){f.alive=false;f.deadAt=G.t;if(f.kind&&Math.random()<.1&&S.caskets.length<30){S.caskets.push({t:Math.floor(G.d)+1});pop('Locked Casket!',px(f.pos)+12,GY-74,'#ffcf3f')}
  {const c=G.caster;if(c&&pr(c,'p_sbh')&&c.cds[G.castId]!=null)c.cds[G.castId]-=pr(c,'p_sbh');
   for(const m of alive()){const r=k=>pr(m,k);if(r('p_nutsu'))for(const k in m.cds)m.cds[k]-=.5*r('p_nutsu');if(r('p_bgo')&&Math.random()<.03*r('p_bgo')&&S.cons.potion<9){S.cons.potion++;pop('Potion',memX(m),GY-40,'#8fff8f')}
    if(r('p_rsl')&&f.kind)S.shards+=2*r('p_rsl');if(r('p_dwb'))addStk(m,'p_dwb',5)}
@@ -994,7 +999,7 @@ function killFoe(f){f.alive=false;f.deadAt=G.t;
  gainXp(f.xp);saveRun()}
 function collect(p){for(const e of G.ents){if(e.pos!==p||e.taken||e.type==='foe')continue;const x=px(p)+12;
  if(e.type==='coin'){e.taken=1;const g=Math.round(gs(e.d)*gm());if(g){S.gold+=g;G.gold+=g;pop('+'+nf(g),x,GY-26,'#ffcf3f');sfx('coin')}}
- else if(e.type==='chest'){e.taken=1;G.opened.add(p);burst(x,GY-8,'#ffcf3f',10);const r=Math.random();
+ else if(e.type==='chest'){e.taken=1;G.opened.add(p);burst(x,GY-8,'#ffcf3f',10);const r=Math.random();if(Math.random()<.06&&S.caskets.length<30){S.caskets.push({t:Math.floor(G.d)+1});pop('Locked Casket!',x,GY-50,'#ffcf3f')}
   if(r<.1)dropGem(null);else if(r<.5)dropAt(null,.2);else if(r<.68){const k=Math.random()<.75?'potion':'feather';if(S.cons[k]<9){S.cons[k]++;pop(k==='potion'?'Potion':'Phoenix Feather',x,GY-38,'#8fff8f')}else{S.shards+=3;pop('+3 shards',x,GY-38,'#9fd0ff')}sfx('loot')}
   else{const g=Math.round(14*gs(G.d)*Math.max(gm(),.5));S.gold+=g;G.gold+=g;pop('+'+nf(g)+'G',x,GY-38,'#ffcf3f');sfx('coin')}saveRun()}}}
 function healOne(m,n,quiet){if(!m||m.ko)return;const c=G.caster;if(c){n*=1+c.fx.heal;if(c.job==='sage')n*=1.2;if(pr(c,'p_sgr')&&pct(m)<.5)n*=1+.1*pr(c,'p_sgr');if(pr(c,'p_sla')&&avgHp()<.5)n*=1+.05*pr(c,'p_sla');
@@ -1163,7 +1168,7 @@ let tab='world',selId=null,swapA=null,mode='world',fsel=null;
 function paint(root){for(const cv of root.querySelectorAll('canvas[data-s],canvas[data-h]')){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
  if(cv.dataset.h){const h=hero(cv.dataset.h);if(h)spr(c,h.job,0,0,1,skinPal(h))}else spr(c,cv.dataset.s,0,0,1,cv.dataset.p?JSON.parse(cv.dataset.p):null)}}
 const sockTxt=it=>(it.sock||[]).length?`<small>Sockets: ${it.sock.map(g=>g?`<span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span>`:'◇ empty').join(' · ')}</small>`:'';
-const itemRow=(it,btn,own)=>`<div class="it"><div><span style="color:${RAR[it.rar].c}">${it.name}</span>${own?` <span style="color:var(--mut)">· ${esc(own)}</span>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${setTxt(it.set)}</small>`:''}${it.relic?`<small style="color:#ff5a7a">Relic of the ${CLS[it.relic].name} · step ${S.relic[it.relic]||1}/3 · ${relicBonus(it.relic,S.relic[it.relic]||1)}</small>`:''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia · wear the armor and accessory: ${jsetTxt(it.jset)}</small>`:''}${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}: ${RULES[it.rule].d}</small>`:''}${sockTxt(it)}<small>${RAR[it.rar].n} ${it.slot} · T${it.tier} · ${fmt(it.st)} · ${it.slot==='acc'?'anyone':JOBS.filter(j=>canUse(j,it)).map(j=>CLS[j].sh).join('/')}</small></div>${btn}</div>`;
+const itemRow=(it,btn,own)=>`<div class="it"><div><span style="color:${RAR[it.rar].c}">${iname(it)}</span>${own?` <span style="color:var(--mut)">· ${esc(own)}</span>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${setTxt(it.set)}</small>`:''}${it.relic?`<small style="color:#ff5a7a">Relic of the ${CLS[it.relic].name} · step ${S.relic[it.relic]||1}/3 · ${relicBonus(it.relic,S.relic[it.relic]||1)}</small>`:''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia · wear the armor and accessory: ${jsetTxt(it.jset)}</small>`:''}${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}: ${RULES[it.rule].d}</small>`:''}${sockTxt(it)}<small>${RAR[it.rar].n} ${it.slot} · T${it.tier} · ${fmt(it.st)} · ${it.slot==='acc'?'anyone':JOBS.filter(j=>canUse(j,it)).map(j=>CLS[j].sh).join('/')}</small></div>${btn}</div>`;
 function score(j,it){if(!it)return 0;const s=it.st,mel=MELEE.has(j)||j==='ranger'||j==='corsair',cas=['white','black','sage','summoner','scholar','geo','bard'].includes(j);
  return (s.atk||0)*(mel?2:cas?.2:1.2)+(s.mag||0)*(cas?2:mel?.2:1.2)+(s.def||0)*1.2+(s.hp||0)*.3+(s.spd||0)*60+(it.ab?8*it.tier:0)}
 function equip(h,itemId){const i=S.bag.findIndex(x=>x.id===itemId);if(i<0)return;const it=S.bag[i];if(!canUse(h.job,it))return;
@@ -1201,7 +1206,7 @@ function partyTab(){
   <div class="row2 tight"><button class="btn alt ${reorder?'on':''}" id="reo">${reorder?'✓ Done reordering':'⇄ Reorder party'}</button><span class="hint">${reorder?'Tap two party heroes to swap places. Front of the line takes the hits.':act.length+'/6 in party'+(bench.length?' · '+bench.length+' on bench':'')}</span></div>`;
  const head=`<div class="sheet" style="--fr:${frameC(lv)}">
   <div class="hd"><canvas data-h="${h.id}" width="10" height="12" class="big"></canvas><div style="flex:1;min-width:0">
-   ${editName?`<div class="row2 tight"><input id="nm" maxlength="12" value="${esc(h.name)}" aria-label="Hero name"><button class="btn" id="rn">Save</button></div>`:`<button class="nameb" id="ed">${esc(h.name)} <span>✎</span></button>`}
+   ${editName?`<div class="row2 tight"><input id="nm" maxlength="12" value="${esc(h.name)}" aria-label="Hero name"><button class="btn" id="rn">Save</button></div>`:`<button class="nameb" id="ed">${esc(h.name)} <span>✎</span></button>`}${h.title?`<small class="ttl">${TITLES[h.title-1]}</small>`:''}
    <div class="jl">${c.name} · Lv ${lv}${lv>=CAP?' MAX':lv>=MASTER?' ★':''}</div>
    <div class="xpb" title="XP"><i style="width:${Math.min(100,100*xp/nx)}%"></i></div><div class="hint">${nf(xp)} / ${nf(nx)} XP</div></div></div>
   <div class="tiles"><span><b>${nf(s.hp)}</b>HP</span><span><b>${nf(s.atk)}</b>ATK</span><span><b>${nf(s.def)}</b>DEF</span><span><b>${nf(s.mag)}</b>MAG</span><span><b>${Math.round(s.spd*100)}%</b>SPD</span><span><b>${nf(dpsOf(h.job,s))}</b>DPS</span></div></div>
@@ -1250,11 +1255,11 @@ function partyTab(){
   <div class="lab">Available</div><div class="picks">${pool||'<p class="hint">Everything is equipped.</p>'}</div>${cross}`}
  else{
   const cur=h.eq[gslot],bag=S.bag.filter(it=>it.slot===gslot&&canUse(h.job,it)).sort((a,b)=>score(h.job,b)-score(h.job,a));
-  const slotBtn=k=>{const it=h.eq[k];return `<button class="gs ${gslot===k?'on':''}" data-gs="${k}"><small>${k.toUpperCase()}</small>${it?`<b style="color:${RAR[it.rar].c}">${it.name}</b><small>${fmt(it.st)}${(it.sock||[]).map(g=>g?' <span style="color:'+GEM[g.gem].c+'">◆</span>':' ◇').join('')}</small>`:'<b style="color:var(--mut)">Empty</b>'}</button>`};
+  const slotBtn=k=>{const it=h.eq[k];return `<button class="gs ${gslot===k?'on':''}" data-gs="${k}"><small>${k.toUpperCase()}</small>${it?`<b style="color:${RAR[it.rar].c}">${iname(it)}</b><small>${fmt(it.st)}${(it.sock||[]).map(g=>g?' <span style="color:'+GEM[g.gem].c+'">◆</span>':' ◇').join('')}</small>`:'<b style="color:var(--mut)">Empty</b>'}</button>`};
   body=`<div class="gslots">${SLOTS.map(slotBtn).join('')}</div>
   ${cur&&(cur.ab||cur.rule)?`<div class="card">${cur.ab?`<p class="txt" style="color:${RAR[cur.rar].c}">✦ ${ABI[cur.ab].n}: ${ABI[cur.ab].d}</p>`:''}${cur.rule?`<p class="txt" style="color:#ff9af0">⚑ ${RULES[cur.rule].n}: ${RULES[cur.rule].d}</p>`:''}</div>`:''}
   <div class="row2 tight"><span class="lab" style="margin:0">${bag.length} ${gslot} option${bag.length===1?'':'s'} for a ${c.name}</span><button class="btn alt" id="auto">Auto-equip party</button></div>
-  <div class="list">${bag.map(it=>`<div class="it"><div><span style="color:${RAR[it.rar].c}">${it.name}</span> <span class="hint">T${it.tier}</span><small>${diffTxt(it,cur)}</small>${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}: ${RULES[it.rule].d}</small>`:''}</div><button data-eq="${it.id}">Equip</button></div>`).join('')||'<p class="hint">Nothing in your bag fits this slot. Fight, open chests or visit a town.</p>'}</div>`}
+  <div class="list">${bag.map(it=>`<div class="it"><div><span style="color:${RAR[it.rar].c}">${iname(it)}</span> <span class="hint">T${it.tier}</span><small>${diffTxt(it,cur)}</small>${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}: ${RULES[it.rule].d}</small>`:''}</div><button data-eq="${it.id}">Equip</button></div>`).join('')||'<p class="hint">Nothing in your bag fits this slot. Fight, open chests or visit a town.</p>'}</div>`}
  return strip+head+`<div class="pbody">${body}</div>`}
 function townTab(){const k=G.towns.indexOf(G.p),tn=G.tnames[k],inn=Math.round(10*priceMul());
  const cons=[['potion','Potion','Heals one hero 50%',30],['feather','Phoenix Feather','Revives a fallen hero at 50%',90],['elixir','Elixir','Fully heals the party',240]].map(([k2,nm,d,pr])=>{const price=Math.round(pr*priceMul());
@@ -1267,7 +1272,8 @@ function townTab(){const k=G.towns.indexOf(G.p),tn=G.tnames[k],inn=Math.round(10
  <h2>Supplies</h2><div class="list">${cons}</div>
  <h2>Tavern · hire more heroes (${S.roster.length}/12) · a smaller party earns more XP and gold each</h2><div class="list">${tav}</div>
  <h2>${tn} armory · up to tier ${Math.floor(G.d)+1}</h2><div class="list">${stock}</div>
- <h2>Sell or salvage gear (${S.bag.length}/99) · salvage gives forge shards ◈</h2><div class="row2"><button class="btn alt" id="sellc">Sell all Common non-upgrades</button><button class="btn alt" id="salvc">Salvage all Common non-upgrades</button></div><div class="list">${sell||'<p class="tiny">Your bag is empty.</p>'}</div>`}
+ ${auctionHtml()}
+ <h2>Sell or salvage gear (${S.bag.length}/${bagMax()}) · salvage gives forge shards ◈</h2><div class="row2"><button class="btn alt" id="sellc">Sell all Common non-upgrades</button><button class="btn alt" id="salvc">Salvage all Common non-upgrades</button></div><div class="list">${sell||'<p class="tiny">Your bag is empty.</p>'}</div>`}
 
 let fscope='party',fslot='all',fsort='rar',fpage=1;
 function forgeTab(){
@@ -1282,13 +1288,15 @@ function forgeTab(){
   const stacks=gemStacks();
   const socks=(it.sock||[]).map((g,i)=>g?`<div class="sock on"><span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span><button class="alt" data-un="${i}" ${S.shards>=FC.un(it)?'':'disabled'}>Remove ${FC.un(it)}◈</button></div>`
    :`<div class="sock"><span>◇ Empty socket</span>${stacks.length?`<select data-ins="${i}" aria-label="Choose a gem for socket ${i+1}"><option value="">Choose a gem…</option>${stacks.map(st=>`<option value="${st.ids[0]}">${gemTxt(st)} ×${st.ids.length}</option>`).join('')}</select>`:'<span class="hint">No gems yet</span>'}</div>`).join('');
-  panel=`<div class="wb"><div class="wbh"><div><b style="color:${RAR[it.rar].c}">${it.name}</b><small>${RAR[it.rar].n} ${it.slot} · T${it.tier}${sel.h?' · on '+esc(sel.h.name):' · in bag'}</small><small>${fmt(it.st)}</small>${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}</small>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${SETS[it.set].n} set</small>`:''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia</small>`:''}</div><button class="alt x2" data-fs="0" aria-label="Close workbench">✕</button></div>
-   <div class="wba">${it.relic?b('rt','Retemper to T'+(progTier()+2),it.tier<progTier()+2):b('re','Reroll stats')+b('up','Upgrade rarity',it.rar<3)+b('ab','Reroll ✦',it.rar>=2&&!(it.ev==='sky'||it.ab==='e_virtue'))}</div>
+  panel=`<div class="wb"><div class="wbh"><div><b style="color:${RAR[it.rar].c}">${iname(it)}</b><small>${RAR[it.rar].n} ${it.slot} · T${it.tier}${sel.h?' · on '+esc(sel.h.name):' · in bag'}</small><small>${fmt(it.st)}</small>${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}</small>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${SETS[it.set].n} set</small>`:''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia</small>`:''}</div><button class="alt x2" data-fs="0" aria-label="Close workbench">✕</button></div>
+   <div class="wba">${it.relic?b('rt','Retemper to T'+(progTier()+2),it.tier<progTier()+2):b('re','Reroll stats'+(flock.size?' +'+nf(lockCost(it,flock.size))+'G':''),S.gold>=lockCost(it,flock.size))+b('up','Upgrade rarity',it.rar<3)+b('ab','Reroll ✦',it.rar>=2&&!(it.ev==='sky'||it.ab==='e_virtue'))}</div>
+   ${it.relic?'':`<div class="chips3"><span class="hint">Lock stats on reroll:</span>${Object.keys(it.st).map(k=>`<button data-lk="${k}" class="${flock.has(k)?'on':''}">${flock.has(k)?'🔒 ':''}${k.toUpperCase()}</button>`).join('')}</div>`}
+   <div class="enh"><div><b>Enhance ${it.plus?'★'+it.plus:''}</b><small>${(it.plus||0)>=10?'Fully enhanced: +40% stats.':`+4% stats per star, up to ★10. Next: ${Math.round(100*enhOk(it.plus||0))}% chance. A failure costs only the gil.`}</small>${lastEnh?`<small style="color:var(--acc)">${lastEnh}</small>`:''}</div>${(it.plus||0)>=10?'':`<button class="btn" data-en="1" ${S.gold>=enhCost(it)?'':'disabled'}>★${(it.plus||0)+1}<br><small>${nf(enhCost(it))} G</small></button>`}</div>
    ${socks?`<div class="socks">${socks}</div>`:'<p class="hint">No sockets. Rare gear has 1, Legendary 2, Mythic 3: upgrade rarity to add them.</p>'}</div>`}
  const gstk=gemStacks();
- const gemList=gstk.length?`<details class="pouch"><summary>Gem pouch · ${S.gems.length} gems in ${gstk.length} stacks · fuse 3 into one 3 tiers higher</summary><div class="list">${gstk.map(st=>`<div class="it"><div><span style="color:${GEM[st.gem].c}">◆ ${gemTxt(st)}</span> <b style="color:var(--acc)">×${st.ids.length}</b></div><div class="ud"><button data-fz="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>Fuse 3</button><button class="alt" data-fza="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>All</button></div></div>`).join('')}</div></details>`:'';
+ const gemList=gstk.length?`<details class="pouch" data-k="gp"><summary>Gem pouch · ${S.gems.length} gems in ${gstk.length} stacks · fuse 3 into one 3 tiers higher, or cut one gem up a tier for gil</summary><div class="list">${gstk.map(st=>`<div class="it"><div><span style="color:${GEM[st.gem].c}">◆ ${gemTxt(st)}</span> <b style="color:var(--acc)">×${st.ids.length}</b></div><div class="ud"><button data-fz="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>Fuse 3</button><button class="alt" data-fza="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>All</button><button class="alt" data-gc="${st.gem}:${st.tier}" ${S.gold>=gemCut(st.tier)?'':'disabled'}>Cut +1 · ${nf(gemCut(st.tier))}G</button></div></div>`).join('')}</div></details>`:'';
  const seg=(v,cur,attr,lab)=>`<button data-${attr}="${v}" class="${cur===v?'on':''}">${lab}</button>`;
- const tile=([it,o])=>`<button class="ft ${fsel===it.id?'sel':''}" data-fs="${it.id}" style="--rc:${RAR[it.rar].c}"><b>${it.name}</b><small>T${it.tier} · ${it.slot==='acc'?'acc':it.slot}${sockN(it)?' · '+it.sock.map(g=>g?'◆':'◇').join(''):''}${it.ab?' · ✦':''}${it.rule?' ⚑':''}${it.relic?' · Relic':''}</small><small class="own">${o?esc(o):'Bag'}</small></button>`;
+ const tile=([it,o])=>`<button class="ft ${fsel===it.id?'sel':''}" data-fs="${it.id}" style="--rc:${RAR[it.rar].c}"><b>${iname(it)}</b><small>T${it.tier} · ${it.slot==='acc'?'acc':it.slot}${sockN(it)?' · '+it.sock.map(g=>g?'◆':'◇').join(''):''}${it.ab?' · ✦':''}${it.rule?' ⚑':''}${it.relic?' · Relic':''}</small><small class="own">${o?esc(o):'Bag'}</small></button>`;
  return `<div class="pow">Shards <b style="color:#9fd0ff">${nf(S.shards)} ◈</b> · salvage gear in the Town tab for more.</div>
  <h2>Workbench</h2>${panel}
  ${gemList}
@@ -1451,24 +1459,107 @@ function claimB(b){if(b.claimed||b.p<b.n)return;b.claimed=1;const w=b.w,it=mkIte
  if(w){S.dcoin.g++;ex.push('1 Gold coin')}lastClaim={it,ex,full};save();sfx('lvl')}
 const untilT=ms=>{const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);return h>=24?Math.floor(h/24)+'d '+(h%24)+'h':h+'h '+m+'m'};
 function bountyCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Bounties open after you defeat all ${NST} bosses.</div>`;ensureBnt();
- const b=S.bnt,now=new Date(),mid=new Date(now);mid.setHours(24,0,0,0);const mon=new Date(weekKey());mon.setDate(mon.getDate()+7);
+ const b=S.bnt;if(S.bnt4&&b.d.length<4){const x=genB(1,false,b.d.map(q=>q.t))[0];if(x)b.d.push(x)}const now=new Date(),mid=new Date(now);mid.setHours(24,0,0,0);const mon=new Date(weekKey());mon.setDate(mon.getDate()+7);
  const row=(x,i)=>`<div class="bn ${x.claimed?'dn':''}"><div class="bt"><b>${BT[x.t].n.replace('{n}',nf(x.n))}</b><small>${x.w?'Weekly: Mythic cache, tier '+(progTier()+2):'Daily: Legendary cache, tier '+(progTier()+1)+', 35% Mythic'}${skyOpen()?' + '+(x.w?'3 Sky seals':'1 Sky seal'):' + '+(x.w?'1000':'150')+' Bronze'}${x.w?' + 1 Gold coin':''}</small>
   <div class="bar"><i style="width:${Math.round(100*x.p/x.n)}%"></i></div><small>${nf(x.p)} / ${nf(x.n)}</small></div>
-  ${x.claimed?'<span class="hint">Claimed</span>':x.p>=x.n?`<button class="btn" data-bc="${x.w?'w':'d'}${i}">CLAIM</button>`:!x.w&&b.rr!==dayKey()?`<button class="alt" data-br="${i}">Reroll</button>`:''}</div>`;
+  ${x.claimed?'<span class="hint">Claimed</span>':x.p>=x.n?`<button class="btn" data-bc="${x.w?'w':'d'}${i}">CLAIM</button>`:!x.w&&b.rr!==dayKey()?`<button class="alt" data-br="${i}">Reroll</button>`:!x.w?`<button class="alt" data-brp="${i}" ${S.gold>=rrCost()?'':'disabled'}>Reroll<br><small>${nf(rrCost())}G</small></button>`:''}</div>`;
  const lc=lastClaim?`<div class="wb"><b style="color:var(--acc)">Cache opened</b>${itemRow(lastClaim.it,'')}<small class="hint">${lastClaim.full?'Bag full: sold for gold. ':''}Also: ${lastClaim.ex.join(', ')}</small></div>`:'';
  return `${lc}<h2>Daily bounties · new in ${untilT(mid-now)}${b.rr===dayKey()?'':' · 1 free reroll'}</h2><div class="list">${b.d.map(row).join('')}</div>
+ ${S.bnt4?'':`<button class="btn alt wide" id="slot4" ${S.gold>=slot4Cost()?'':'disabled'}>Unlock a 4th daily bounty, forever · ${nf(slot4Cost())} G</button>`}
  <h2>Weekly bounties · new in ${untilT(mon-now)}</h2><div class="list">${b.w.map(row).join('')}</div>`}
 function skyCard(){if(!skyOpen())return `<div class="pow" style="opacity:.6">Tu'Lia, the Sky Isles, opens once you reach Dynamis - The Void.</div>`;
  const ready=SKYG.every(g=>S.sky.orb[g.k]>0);
  return `<div class="tw sky"><div><b>TU'LIA · SKY ISLES</b><small>Four islands, each with a god's altar. Monsters drop that island's Seal, and Sentinels drop them often. Carry a Seal into the run to summon its god. Gods drop their Orb and, half the time, Celestial gear (Mythic, 3 tiers up) with a unique ✦ ability. All four Orbs summon Kirin at the end. A failed run returns unused Seals and Orbs.</small></div>
  <div class="chips2">${SKYG.map(g=>`<span class="chip ${S.sky.pop[g.k]?'on':''}">${g.n}: ${S.sky.pop[g.k]} Seal · ${S.sky.orb[g.k]} Orb</span>`).join('')}<span class="chip ${ready?'on':''}">Kirin: ${ready?'ready':'needs 4 Orbs'}</span></div>
+ <div class="row2 tight">${SKYG.map(g=>`<button class="btn alt" data-sb="${g.k}" ${S.gold>=sealCost()?'':'disabled'}>Buy ${g.n} Seal<br><small>${nf(sealCost())} G</small></button>`).join('')}</div><p class="hint">Seal prices go up with each one bought today.</p>
  <button class="btn wide" id="sky">ENTER TU'LIA ▶</button></div>`}
 function seaCard(){if(!seaOpen())return `<div class="pow" style="opacity:.6">Al'Taieu, the Sea of Shadows, opens after you defeat Kirin.</div>`;
  const at=S.sea.at||0;
  return `<div class="tw sea"><div><b>AL'TAIEU · SEA OF SHADOWS</b><small>Pick a Jailer. Each one drops the key to the next, Gold coins for Mythic relics, and sometimes Abyssal gear (Mythic, 4 tiers up). Abyssal set: 2 in party +15% ability damage, 4 in party 12% less damage taken. Jailer of Love sometimes drops the key to Absolute Virtue.</small></div>
  <div class="row2 tight">${JAIL.map((J,i)=>`<button class="btn ${i===at?'':'alt'}" data-sj="${i}" ${i>0&&!(S.sea.key[i]>0)?'disabled':''}>${J.n.replace('Jailer of ','')}${i?' · '+(S.sea.key[i]||0)+' key':''}</button>`).join('')}</div>
+ <div class="row2 tight">${[1,2,3].map(i=>`<button class="btn alt" data-kb="${i}" ${S.gold>=keyCost(i)?'':'disabled'}>Forge key: ${JAIL[i].n.replace('Jailer of ','')}<br><small>${nf(keyCost(i))} G</small></button>`).join('')}</div>
  <button class="btn wide" id="sea">FACE ${JAIL[at].n.toUpperCase()} ▶</button></div>`}
-function eventsTab(){return `<p class="tiny">Endgame events. Their gear is Mythic and sits above anything the road drops.</p>${bountyCard()}<h2>Sky</h2>${skyCard()}<h2>Sea</h2>${seaCard()}<h2>Dynamis</h2>${dynCard()}`}
+function eventsTab(){return `${dynOpen()?`<div class="it"><div>Dynamis hourglass <small>${S.dynBuy?'Bought: your next Dynamis run starts with +2 min.':'Start your next Dynamis run with +2 min.'}</small></div><button id="hbuy" ${S.dynBuy||S.gold<hourCost()?'disabled':''}>${S.dynBuy?'Ready':nf(hourCost())+' G'}</button></div>`:''}<p class="tiny">Endgame events. Their gear is Mythic and sits above anything the road drops.</p>${bountyCard()}<h2>Sky</h2>${skyCard()}<h2>Sea</h2>${seaCard()}<h2>Dynamis</h2>${dynCard()}`}
+/* ---------- gil sinks ---------- */
+const bagMax=()=>99+20*(S.mog.bag||0),vaultMax=()=>30*(S.mog.vault||0);
+const gp=x=>Math.round(x*gs(Math.min(S.cleared,NST-1)+S.cycle*NST));
+const plusMul=it=>1+.04*(it.plus||0),iname=it=>it.name+(it.plus?' ★'+it.plus:'');
+const enhOk=p=>p<4?1:Math.max(.25,1-.12*(p-3)),enhCost=it=>Math.round(val(it)*2*Math.pow(1.6,it.plus||0));
+const lockCost=(it,n)=>n?Math.round(val(it)*.6*Math.pow(2,n-1)):0;
+const gemCut=t=>gp(25*Math.pow(1.35,t));
+const dailyN=(o,k)=>{const d=dayKey();o[k]=o[k]&&o[k].day===d?o[k]:{day:d,n:0};return o[k]};
+const sealCost=()=>gp(250)*(1+dailyN(S,'gbuy').n),keyCost=i=>gp(800*i)*(1+dailyN(S,'kbuy').n),hourCost=()=>gp(120);
+const rrCost=()=>gp(60)*Math.pow(2,dailyN(S,'rbuy').n),slot4Cost=()=>gp(3000);
+const trainCost=lv=>Math.round(80*Math.pow(1+lv,1.9)),jpCost=()=>gp(100);
+const DYES=[['Crimson Lord',['#c81e2a','#ffd060']],['Abyssal Teal',['#0a6a70','#40ffe0']],['Royal Violet',['#5a2a9a','#e0c0ff']],['Ash & Ember',['#3a3a40','#ff7a20']],
+ ['Sunlit Gold',['#d8a020','#fff4c0']],['Frostbite',['#a8e0ff','#ffffff']],['Verdant',['#2a8a3a','#c8ff80']],['Midnight',['#141428','#6a7aff']],
+ ['Rosewood',['#a03060','#ffb0d0']],['Desert Sand',['#c8a070','#6a4020']],['Storm Grey',['#6a7080','#e0e8ff']],['Prismatic',['#ff40a0','#40d0ff']]];
+const dyeCost=i=>gp(500)*(1+Math.floor(i/4));
+const TITLES=['the Brave','the Gilded','Dragonslayer','the Unbroken','Sky-Touched','Abyss Walker',"Fortune's Fool",'Star-Sworn','the Lucky','Kingbreaker','the Patient','Legend'];
+const titleCost=i=>gp(300)*(1+Math.floor(i/3));
+function ahList(){const d=dayKey();if(!S.ah||S.ah.day!==d)S.ah={day:d,rl:0,items:ahRoll()};return S.ah}
+function ahRoll(){const t=progTier(),ty=()=>pick(Object.keys(IT)),out=[mkItem(ty(),t+1,3),mkItem(ty(),t+1,3),mkItem(ty(),t+2,3),mkItem(ty(),t+2,Math.random()<.2?4:3)];
+ for(const it of out){it.ahp=val(it)*10}return out}
+const relistCost=()=>gp(200)*Math.pow(2,(S.ah&&S.ah.rl)||0);
+function casketCost(c){return Math.round(40*gs(c.t-1))}
+let lastCasket=null,mogSel=null;
+function openCasket(i){const c=S.caskets[i],cost=casketCost(c);if(!c||S.gold<cost)return;S.gold-=cost;S.caskets.splice(i,1);const r=Math.random();let txt;
+ if(r<.1)txt='Empty! Better luck next time.';
+ else if(r<.45){const it=mkItem(pick(Object.keys(IT)),c.t+1,Math.random()<.12?4:3);S.bag.push(it);txt='Found '+it.name+' (T'+it.tier+', '+RAR[it.rar].n+')'}
+ else if(r<.7){const n=15*c.t;S.shards+=n;txt='Found '+nf(n)+' shards'}
+ else if(r<.88){const g={id:S.nid++,gem:pick(Object.keys(GEM)),tier:c.t+2};S.gems.push(g);txt='Found a '+gemTxt(g)}
+ else{for(const k of ['potion','feather','elixir'])S.cons[k]=Math.min(9,S.cons[k]+2);txt='Found 2 Potions, 2 Phoenix Feathers and 2 Elixirs'}
+ lastCasket=txt;save();sfx('loot')}
+function auctionHtml(){const a=ahList();
+ return `<h2>Auction house · new listings every day · relist ${nf(relistCost())} G</h2><div class="list">${a.items.map((it,i)=>itemRow(it,it.sold?'<span class="hint">Sold</span>':`<button data-ah="${i}" ${S.gold<it.ahp?'disabled':''}>${nf(it.ahp)} G</button>`)).join('')}</div>
+ <button class="btn alt wide" id="relist" ${S.gold<relistCost()?'disabled':''}>Relist now · ${nf(relistCost())} G</button>`}
+function mogTab(){const act=activeHeroes(),bench=S.roster.filter(x=>!S.active.includes(x.id)),M=S.mog;
+ const up=(id,lab,cost,ok=true,note='')=>`<div class="it"><div>${lab}<small>${note}</small></div><button data-mu="${id}" ${ok&&S.gold>=cost?'':'disabled'}>${ok?nf(cost)+' G':'Maxed'}</button></div>`;
+ const bagC=gp(400)*Math.pow(1.8,M.bag||0),vC=gp(300)*Math.pow(1.8,M.vault||0),loC=gp(500)*Math.pow(2,(M.lo||1)-1);
+ const lc=lastCasket?`<div class="wb"><b style="color:var(--acc)">Casket opened</b><small class="hint">${lastCasket}</small></div>`:'';
+ const casks=S.caskets.length?S.caskets.map((c,i)=>`<div class="it"><div>Locked Casket <small>Tier ${c.t} · gear, shards, a gem, supplies… or nothing</small></div><button data-ck="${i}" ${S.gold<casketCost(c)?'disabled':''}>Open ${nf(casketCost(c))} G</button></div>`).join(''):'<p class="tiny">No caskets. Road chests, elites and bosses sometimes drop Locked Caskets.</p>';
+ const vault=vaultMax()?`<h2>Storage vault · ${S.vault.length}/${vaultMax()} · safe from Sell all and Salvage all</h2>
+  <details class="pouch" data-k="vs"><summary>Store gear from your bag (${S.bag.length})</summary><div class="list">${S.bag.map(it=>itemRow(it,`<button class="alt" data-vs="${it.id}" ${S.vault.length>=vaultMax()?'disabled':''}>Store</button>`)).join('')||'<p class="tiny">Bag is empty.</p>'}</div></details>
+  <div class="list">${S.vault.map(it=>itemRow(it,`<button class="alt" data-vt="${it.id}" ${S.bag.length>=bagMax()?'disabled':''}>Take</button>`)).join('')||'<p class="tiny">The vault is empty.</p>'}</div>`:'';
+ const los=act.map(h=>{h.lo=h.lo||[];return `<div class="it"><div>${esc(h.name)} <small>${CLS[h.job].name}</small></div><div class="ud">${Array.from({length:M.lo||1},(_,k)=>`<button class="alt" data-los="${h.id}:${k}">Save ${k+1}</button><button data-low="${h.id}:${k}" ${h.lo[k]?'':'disabled'}>Wear ${k+1}</button>`).join('')}</div></div>`}).join('');
+ const train=bench.length?bench.map(h=>{const lv=jl(h),cap=Math.max(...act.map(jl)),c=trainCost(lv);return `<div class="it"><div>${esc(h.name)} <small>${CLS[h.job].name} Lv ${lv}${lv>=cap?' · can only train up to your party\'s highest level':''}</small></div><div class="ud"><button data-tr="${h.id}" ${lv<cap&&lv<CAP&&S.gold>=c?'':'disabled'}>+1 Lv ${nf(c)} G</button><button class="alt" data-tj="${h.id}" ${S.gold>=jpCost()?'':'disabled'}>+200 JP ${nf(jpCost())} G</button></div></div>`}).join(''):'<p class="tiny">Benched heroes train here. Hire more at a Tavern.</p>';
+ const dyes=DYES.map(([n,v],i)=>{const own=S.skins.includes(200+i);return `<div class="it"><div style="display:flex;gap:8px;align-items:center"><span class="sw2" style="background:linear-gradient(90deg,${v[0]} 50%,${v[1]} 50%)"></span>${n}</div><button data-dy="${i}" ${own||S.gold<dyeCost(i)?'disabled':''}>${own?'Owned':nf(dyeCost(i))+' G'}</button></div>`}).join('');
+ const tsel=mogSel&&hero(mogSel)||act[0];
+ const titles=`<div class="row2 tight">${act.map(h=>`<button class="btn ${h===tsel?'':'alt'}" data-mh="${h.id}">${esc(h.name)}</button>`).join('')}</div><div class="list">${TITLES.map((t,i)=>{const own=S.titles.includes(i);return `<div class="it"><div>${t}${tsel.title===i+1?' <small style="color:var(--acc)">worn by '+esc(tsel.name)+'</small>':''}</div>${own?`<button class="alt" data-tw="${i}">${tsel.title===i+1?'Remove':'Give to '+esc(tsel.name)}</button>`:`<button data-tb="${i}" ${S.gold<titleCost(i)?'disabled':''}>${nf(titleCost(i))} G</button>`}</div>`}).join('')}</div>`;
+ return `<div class="pow">Gil <b style="color:var(--acc)">${nf(S.gold)} G</b> · the Mog House turns spare gil into space, power and style.</div>${lc}
+ <h2>Upgrades</h2><div class="list">${up('bag','Bigger bag · '+bagMax()+' slots',bagC,(M.bag||0)<5,'+20 slots each, up to 199')}${up('vault','Storage vault · '+vaultMax()+' slots',vC,(M.vault||0)<5,'+30 slots each, up to 150')}${up('lo','Gear sets · '+(M.lo||1)+' per hero',loC,(M.lo||1)<4,'Save and swap whole loadouts, up to 4')}</div>
+ <h2>Locked caskets · ${S.caskets.length}</h2><div class="list">${casks}</div>
+ <h2>Gear sets</h2><p class="hint">Save stores what a hero wears now. Wear puts those pieces back on if they're in your bag.</p><div class="list">${los}</div>
+ ${vault}
+ <h2>Training hall · benched heroes</h2><div class="list">${train}</div>
+ <h2>Dye shop · new hero colors (pick them in Party)</h2><div class="list">${dyes}</div>
+ <details class="pouch" data-k="tt"><summary>Title shop · titles show under a hero's name</summary>${titles}</details>`}
+function mogHandlers(O,on){
+ on('[data-mu]',b=>{const k=b.dataset.mu,M=S.mog,c=k==='bag'?gp(400)*Math.pow(1.8,M.bag||0):k==='vault'?gp(300)*Math.pow(1.8,M.vault||0):gp(500)*Math.pow(2,(M.lo||1)-1);if(S.gold<c)return;S.gold-=c;M[k]=(M[k]||(k==='lo'?1:0))+1;save();sfx('lvl');draw()});
+ on('[data-ck]',b=>{openCasket(+b.dataset.ck);draw();O.scrollTop=0});
+ on('[data-vs]',b=>{const i=S.bag.findIndex(x=>x.id===+b.dataset.vs);if(i<0||S.vault.length>=vaultMax())return;S.vault.push(S.bag.splice(i,1)[0]);save();draw()});
+ on('[data-vt]',b=>{const i=S.vault.findIndex(x=>x.id===+b.dataset.vt);if(i<0||S.bag.length>=bagMax())return;S.bag.push(S.vault.splice(i,1)[0]);save();draw()});
+ on('[data-los]',b=>{const [id,k0]=b.dataset.los.split(':'),k=+k0,h=hero(id);h.lo=h.lo||[];h.lo[k]={};for(const s of SLOTS)h.lo[k][s]=h.eq[s]?h.eq[s].id:null;save();sfx('loot');draw()});
+ on('[data-low]',b=>{const [id,k0]=b.dataset.low.split(':'),k=+k0,h=hero(id),L=h.lo&&h.lo[k];if(!L)return;for(const s of SLOTS)if(L[s]&&!(h.eq[s]&&h.eq[s].id===L[s]))equip(h,L[s]);fillAbilities(h);save();sfx('loot');draw()});
+ on('[data-tr]',b=>{const h=hero(b.dataset.tr),lv=jl(h),c=trainCost(lv),cap=Math.max(...activeHeroes().map(jl));if(S.gold<c||lv>=cap||lv>=CAP)return;S.gold-=c;h.jobs[h.job].lv++;h.jobs[h.job].xp=0;fillAbilities(h);save();sfx('lvl');draw()});
+ on('[data-tj]',b=>{const h=hero(b.dataset.tj),c=jpCost();if(S.gold<c)return;S.gold-=c;h.jp=h.jp||{};h.jp[h.job]=(h.jp[h.job]||0)+200;save();sfx('lvl');draw()});
+ on('[data-dy]',b=>{const i=+b.dataset.dy,c=dyeCost(i);if(S.gold<c||S.skins.includes(200+i))return;S.gold-=c;S.skins.push(200+i);save();sfx('lvl');draw()});
+ on('[data-mh]',b=>{mogSel=b.dataset.mh;draw()});
+ on('[data-tb]',b=>{const i=+b.dataset.tb,c=titleCost(i);if(S.gold<c||S.titles.includes(i))return;S.gold-=c;S.titles.push(i);save();sfx('lvl');draw()});
+ on('[data-tw]',b=>{const i=+b.dataset.tw,h=mogSel&&hero(mogSel)||activeHeroes()[0];h.title=h.title===i+1?0:i+1;save();draw()});
+ on('[data-ah]',b=>{const it=S.ah.items[+b.dataset.ah];if(!it||it.sold||S.gold<it.ahp||S.bag.length>=bagMax())return;S.gold-=it.ahp;it.sold=1;const c=Object.assign({},it,{id:S.nid++});delete c.ahp;delete c.sold;S.bag.push(c);save();sfx('coin');draw()});
+ if($('relist'))$('relist').onclick=()=>{const c=relistCost();if(S.gold<c)return;S.gold-=c;S.ah.rl++;S.ah.items=ahRoll();save();draw()};
+ on('[data-en]',b=>{const f=findItem(fsel);if(!f)return;const it=f.it,c=enhCost(it);if(S.gold<c||(it.plus||0)>=10)return;S.gold-=c;
+  if(Math.random()<enhOk(it.plus||0)){it.plus=(it.plus||0)+1;sfx('lvl');lastEnh='Success! '+iname(it)}else{sfx('lose');lastEnh='The enhancement failed. The item is unharmed.'}if(f.h)fillAbilities(f.h);save();draw()});
+ on('[data-lk]',b=>{const k=b.dataset.lk;flock.has(k)?flock.delete(k):flock.add(k);draw()});
+ on('[data-gc]',b=>{const [g,t]=b.dataset.gc.split(':'),c=gemCut(+t),x=S.gems.find(q=>q.gem===g&&q.tier===+t);if(!x||S.gold<c)return;S.gold-=c;x.tier++;save();sfx('magic');draw()});
+ if($('hbuy'))$('hbuy').onclick=()=>{const c=hourCost();if(S.gold<c||S.dynBuy)return;S.gold-=c;S.dynBuy=1;save();draw()};
+ on('[data-sb]',b=>{const c=sealCost();if(S.gold<c)return;S.gold-=c;S.sky.pop[b.dataset.sb]++;dailyN(S,'gbuy').n++;save();sfx('coin');draw()});
+ on('[data-kb]',b=>{const i=+b.dataset.kb,c=keyCost(i);if(S.gold<c)return;S.gold-=c;S.sea.key[i]++;dailyN(S,'kbuy').n++;save();sfx('coin');draw()});
+ on('[data-brp]',b=>{const i=+b.dataset.brp,d=S.bnt.d,c=rrCost();if(S.gold<c||d[i].claimed)return;S.gold-=c;dailyN(S,'rbuy').n++;d[i]=genB(1,false,d.map(x=>x.t))[0]||d[i];save();draw()});
+ if($('slot4'))$('slot4').onclick=()=>{const c=slot4Cost();if(S.gold<c||S.bnt4)return;S.gold-=c;S.bnt4=1;const x=genB(1,false,S.bnt.d.map(q=>q.t))[0];if(x)S.bnt.d.push(x);save();draw()};
+}
+let lastEnh=null,flock=new Set(),dOpen=new Set();
 function worldTab(){const pw=power();
  const btn=STAGES.map((s,i)=>{const se=i+S.cycle*NST,rq=expDps(se+1),cls=pw>=rq?'ok':pw>=rq*.8?'meh':'bad',r=S.runs[i];
   const prog=r?Math.round(100*r.p/(genLen(i)))+'% explored':i<S.cleared?'Cleared · farm it any time':'Not started';
@@ -1483,8 +1574,8 @@ function worldTab(){const pw=power();
  <p class="tiny">Each stage is a long road in ${SECS} sections, each guarded by an elite, with towns between them and the boss at the end. Walk both ways; monsters return after about 30 seconds so you can grind. Elites and bosses enrage if a fight drags on and heal if you retreat. If the party falls you wake at the last town, minus 20% of your gold.</p>`}
 
 function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.querySelector('.strip').scrollLeft:0;let body='',tabs='';const T2=(k,l)=>`<button data-t="${k}" class="${tab===k?'on':''}">${l}</button>`;
- if(mode==='world'){tabs=T2('world','WORLD')+T2('events','EVENTS')+T2('party','PARTY')+T2('camp','CAMP')+T2('log','LOG');body=tab==='world'?worldTab():tab==='events'?eventsTab():tab==='camp'?campTab():tab==='log'?logTab():partyTab()}
- else if(mode==='town'){tabs=T2('town','TOWN')+T2('forge','FORGE')+T2('relics','RELICS')+T2('party','PARTY')+`<button class="x" id="leave">LEAVE ▶</button>`;body=tab==='town'?townTab():tab==='forge'?forgeTab():tab==='relics'?relicsTab():partyTab()}
+ if(mode==='world'){tabs=T2('world','WORLD')+T2('events','EVENTS')+T2('party','PARTY')+T2('mog','MOG')+T2('camp','CAMP')+T2('log','LOG');body=tab==='world'?worldTab():tab==='events'?eventsTab():tab==='mog'?mogTab():tab==='camp'?campTab():tab==='log'?logTab():partyTab()}
+ else if(mode==='town'){tabs=T2('town','TOWN')+T2('forge','FORGE')+T2('relics','RELICS')+T2('mog','MOG')+T2('party','PARTY')+`<button class="x" id="leave">LEAVE ▶</button>`;body=tab==='town'?townTab():tab==='mog'?mogTab():tab==='forge'?forgeTab():tab==='relics'?relicsTab():partyTab()}
  else{tabs=T2('party','PARTY')+`<button id="wmap">WORLD MAP</button><button class="x" id="leave">RESUME ▶</button>`;body=partyTab()}
  const title=mode==='town'?(G.ev?(G.ev==='sky'?'SKY CAMP':'SEA CAMP'):G.dyn?'DYNAMIS CAMP':G.tower?'TOWER CAMP':G.tnames[G.towns.indexOf(G.p)]):mode==='pause'?'PAUSED':'MINUTE JOBS';
  O.innerHTML=`<div class="pn"><div class="top"><div><h1>${title}</h1><p class="sub">${mode==='world'?'A party of heroes. One long road. One button.':G?G.st.name+' · power '+nf(power()):''}</p></div><div class="gold">${nf(S.gold)} G · ${nf(S.shards)}◈<br><button class="mute" id="mute">${S.mute?'Sound off':'Sound on'}</button></div></div>
@@ -1507,7 +1598,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-mer]',b=>{const k=b.dataset.mer,c=merCost(k),mx=k==='asc'?1e9:merMax(MER.find(m=>m[0]===k));if(S.merits.pts>=c&&mr(k)<mx){S.merits.pts-=c;S.merits.r[k]=mr(k)+1;save();sfx('lvl');draw()}});
  on('[data-exp]',b=>{const [id,hr]=b.dataset.exp.split(':');if(S.active.includes(id))return;S.exp[id]={start:Date.now(),end:Date.now()+(+hr)*3600e3,hours:+hr};save();sfx('go');draw()});
  on('[data-rec]',b=>{delete S.exp[b.dataset.rec];save();draw()});
- on('[data-col]',b=>{const id=b.dataset.col,e=S.exp[id],h=hero(id);if(!e||Date.now()<e.end||!h)return;const r=expReward(h,e.hours);delete S.exp[id];S.gold+=r.gold;S.shards+=r.shards;for(const k in r.mats)S.mats[k]+=r.mats[k];S.gems.push(...r.gems);r.items.forEach(it=>{if(S.bag.length<99)S.bag.push(it)});save();sfx('loot');
+ on('[data-col]',b=>{const id=b.dataset.col,e=S.exp[id],h=hero(id);if(!e||Date.now()<e.end||!h)return;const r=expReward(h,e.hours);delete S.exp[id];S.gold+=r.gold;S.shards+=r.shards;for(const k in r.mats)S.mats[k]+=r.mats[k];S.gems.push(...r.gems);r.items.forEach(it=>{if(S.bag.length<bagMax())S.bag.push(it)});save();sfx('loot');
   showMsg(esc(h.name)+' IS BACK',`+${nf(r.gold)} G · +${r.shards}◈<br>${Object.entries(r.mats).map(([k,v])=>MATS[k]+' ×'+v).join(' · ')}${r.gems.length?'<br>'+r.gems.map(gemTxt).join(' · '):''}${r.items.length?'<br>'+r.items.map(it=>it.name).join(' · '):''}`,'NICE',()=>{openOv()})});
  on('[data-rc]',b=>{forgeRelic(b.dataset.rc);sfx('lvl');draw()});
  on('[data-rf]',b=>{rfilter=b.dataset.rf;draw()});
@@ -1547,25 +1638,26 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-c]',b=>{const p=+b.dataset.p,k=b.dataset.c;if(S.gold>=p&&S.cons[k]<9){S.gold-=p;S.cons[k]++;save();sfx('coin');draw()}});
  on('[data-hire]',b=>{const act=activeHeroes(),hc=Math.round(60*priceMul()*Math.pow(1.4,Math.max(0,S.roster.length-6))),hl=Math.max(1,Math.round(act.reduce((a,x)=>a+jl(x),0)/act.length*.7));
   if(S.gold<hc||S.roster.length>=12)return;S.gold-=hc;const h=newHero(b.dataset.hire,hl);S.roster.push(h);if(S.active.length<6)S.active.push(h.id);selId=h.id;save();sfx('lvl');draw()});
- on('[data-b]',b=>{const st=townStock(),i=+b.dataset.b,it=st[i],p=val(it)*4;if(S.gold>=p&&S.bag.length<99){S.gold-=p;st.splice(i,1);S.bag.push(it);save();sfx('coin');draw()}});
+ on('[data-b]',b=>{const st=townStock(),i=+b.dataset.b,it=st[i],p=val(it)*4;if(S.gold>=p&&S.bag.length<bagMax()){S.gold-=p;st.splice(i,1);S.bag.push(it);save();sfx('coin');draw()}});
  on('[data-sl]',b=>{const i=S.bag.findIndex(x=>x.id===+b.dataset.sl);if(i>=0){const it=S.bag[i];S.gold+=val(it);for(const g of it.sock||[])if(g)S.gems.push(g);S.bag.splice(i,1);save();sfx('coin');draw()}});
  on('[data-sv]',b=>{const i=S.bag.findIndex(x=>x.id===+b.dataset.sv);if(i>=0){salvage(S.bag[i]);S.bag.splice(i,1);save();sfx('coin');draw()}});
  const junk=it=>it.rar===0&&!JOBS.some(j=>canUse(j,it)&&activeHeroes().some(h=>h.job===j&&score(j,it)>score(j,h.eq[it.slot])));
  if($('sellc'))$('sellc').onclick=()=>{S.bag=S.bag.filter(it=>{if(!junk(it))return true;S.gold+=val(it);return false});save();sfx('coin');draw()};
  if($('salvc'))$('salvc').onclick=()=>{S.bag=S.bag.filter(it=>{if(!junk(it))return true;salvage(it);return false});save();sfx('coin');draw()};
- on('[data-fs]',b=>{fsel=+b.dataset.fs||null;draw();const w=O.querySelector('.wb');if(w&&fsel)w.scrollIntoView({block:'start'})});
+ on('[data-fs]',b=>{if((+b.dataset.fs||null)!==fsel){flock=new Set();lastEnh=null}fsel=+b.dataset.fs||null;draw();const w=O.querySelector('.wb');if(w&&fsel)w.scrollIntoView({block:'start'})});
  on('[data-fsc]',b=>{fscope=b.dataset.fsc;fpage=1;draw()});on('[data-fsl]',b=>{fslot=b.dataset.fsl;fpage=1;draw()});on('[data-fso]',b=>{fsort=b.dataset.fso;draw()});
  on('[data-fmore]',()=>{fpage++;draw()});
  O.querySelectorAll('[data-ins]').forEach(el=>el.onchange=()=>{const f=findItem(fsel),i=+el.dataset.ins,gid=+el.value,gi=S.gems.findIndex(g=>g.id===gid);if(!f||gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];save();sfx('loot');draw()});
  on('[data-fx]',b=>{const f=findItem(fsel);if(!f)return;const it=f.it,k=b.dataset.fx,c=FC[k](it);if(S.shards<c)return;S.shards-=c;
   if(k==='rt'&&it.relic)temper(it);
-  else if(k==='re'&&!it.relic){const n=mkItem(it.type,it.tier,it.rar);it.st=n.st;if(!it.ev)it.name=(it.set!=null?SETS[it.set].n+' ':'')+n.name}
+  else if(k==='re'&&!it.relic){const lc=lockCost(it,flock.size);if(S.gold<lc){S.shards+=c;return}S.gold-=lc;const old=it.st,n=mkItem(it.type,it.tier,it.rar);it.st=n.st;for(const q of flock)if(old[q]!=null)it.st[q]=old[q];if(!it.ev)it.name=(it.set!=null?SETS[it.set].n+' ':'')+n.name}
   else if(k==='up'&&it.rar<3){const n=mkItem(it.type,it.tier,it.rar+1);it.rar++;it.st=n.st;it.name=n.name;while(it.sock.length<[0,0,1,2,3][it.rar])it.sock.push(null);if(!it.ab&&n.ab)it.ab=n.ab;if(!it.rule&&n.rule)it.rule=n.rule}
   else if(k==='ab'&&it.rar>=2&&!(it.ev==='sky'||it.ab==='e_virtue')){let a;do a=rollGab(it.rar);while(a===it.ab&&GAB.length>1);it.ab=a}
   if(f.h)fillAbilities(f.h);save();sfx('magic');draw()});
  const fuse=(key,all)=>{const [g,t]=key.split(':');let n=0;for(;;){const ids=S.gems.filter(x=>x.gem===g&&x.tier===+t).slice(0,3).map(x=>x.id);if(ids.length<3)break;S.gems=S.gems.filter(x=>!ids.includes(x.id));S.gems.push({id:S.nid++,gem:g,tier:+t+3});n++;if(!all)break}if(n){save();sfx('magic');draw()}};
  on('[data-fz]',b=>fuse(b.dataset.fz,false));on('[data-fza]',b=>fuse(b.dataset.fza,true));
  on('[data-in]',b=>{const f=findItem(fsel);if(!f)return;const [i,gid]=b.dataset.in.split(':').map(Number),gi=S.gems.findIndex(g=>g.id===gid);if(gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];save();sfx('loot');draw()});
+ mogHandlers(O,on);O.querySelectorAll('details[data-k]').forEach(d=>{const k=d.dataset.k;if(dOpen.has(k))d.open=true;d.ontoggle=()=>d.open?dOpen.add(k):dOpen.delete(k)});
  on('[data-un]',b=>{const f=findItem(fsel);if(!f)return;const i=+b.dataset.un,c=FC.un(f.it);if(S.shards<c||!f.it.sock[i])return;S.shards-=c;S.gems.push(f.it.sock[i]);f.it.sock[i]=null;save();draw()});
  $('hGold').textContent=nf(S.gold)+' G · P'+S.cons.potion+' F'+S.cons.feather+' E'+S.cons.elixir}
 function results(r){const nxt=r.si+1<NST,O=$('ov');O.hidden=false;
@@ -1602,7 +1694,7 @@ if(S&&S.v===5){if(typeof S.stage!=='number')S.stage=0;S.dcoin=S.dcoin||{b:0,s:0,
  if(!S.relicV2){S.relicV2=1;S.relic={};S.bag=S.bag.filter(it=>!it.relic);for(const h of S.roster)for(const k of SLOTS)if(h.eq[k]&&h.eq[k].relic)h.eq[k]=null}
 S.mats=S.mats||Array(10).fill(0);S.merits=S.merits||{pts:0,xp:0,r:{}};S.exp=S.exp||{};S.tower=S.tower||{best:0,ckpt:0,at:0};S.kills=S.kills||{};S.nmLog=S.nmLog||{};S.relic=S.relic||{};for(const h of S.roster)for(const j in h.jobs)if(h.jobs[j].lv>CAP)h.jobs[j].lv=CAP}
 if(!S||S.v!==5)fresh();
-S.sky=S.sky||{pop:{genbu:0,seiryu:0,byakko:0,suzaku:0},orb:{genbu:0,seiryu:0,byakko:0,suzaku:0},kirin:0};S.sea=S.sea||{key:[0,0,0,0,0],at:0};
+S.sky=S.sky||{pop:{genbu:0,seiryu:0,byakko:0,suzaku:0},orb:{genbu:0,seiryu:0,byakko:0,suzaku:0},kirin:0};S.sea=S.sea||{key:[0,0,0,0,0],at:0};S.mog=S.mog||{bag:0,vault:0,lo:1};S.vault=S.vault||[];S.caskets=S.caskets||[];S.titles=S.titles||[];
 for(const h of S.roster)fillAbilities(h);
 save();
 toWorld();
