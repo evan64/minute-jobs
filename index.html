@@ -143,6 +143,10 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 .para small{display:block;color:var(--mut);font-size:7px;line-height:1.7}.para.lock{opacity:.5}
 @media(max-width:480px){.tal3{grid-template-columns:1fr}}
 </style>
+<style>
+.tw.dyn{background:linear-gradient(135deg,#4a0a2a,#14000c);border-color:#ff40a0}.tw.dyn b{color:#ff8ad0}
+.sk.off{border-color:var(--case2)}
+</style>
 <div id="ov"></div>
 
 <style>
@@ -296,7 +300,7 @@ const IT={sword:{n:'Sword',slot:'weapon',st:{atk:4}},scythe:{n:'Scythe',slot:'we
 const RAR=[{n:'Common',c:'#e8e0d0',m:1,b:0},{n:'Magic',c:'#6fe08a',m:1.2,b:1},{n:'Rare',c:'#6fb8ff',m:1.45,b:2},{n:'Legendary',c:'#ffa53f',m:1.8,b:3}];
 const BON={atk:1.5,def:1.5,mag:1.5,hp:5,spd:.02};
 const PRE={atk:'Fierce',def:'Sturdy',mag:'Arcane',hp:'Hale',spd:'Swift'};
-const canUse=(id,it)=>it.relic?it.relic===id:(it.slot==='acc'||CLS[id].wt.includes(it.type));
+const canUse=(id,it)=>it.relic?it.relic===id:it.jset?it.jset===id:(it.slot==='acc'||CLS[id].wt.includes(it.type));
 const nf=n=>{n=Math.round(n);const a=Math.abs(n),u=[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];if(a<1e4)return String(n);for(const [v,l] of u)if(a>=v){const x=n/v;return (Math.abs(x)<100?x.toFixed(1).replace(/\.0$/,''):Math.round(x))+l}return String(n)};
 const fmt=st=>Object.entries(st).map(([k,v])=>k.toUpperCase()+'+'+(k==='spd'?Math.round(v*100)+'%':nf(v))).join(' ');
 const val=it=>Math.round(6*Math.pow(it.tier,1.6)*[1,2,4,9,20][it.rar]);
@@ -324,6 +328,9 @@ const REG=[
  {sky:['#000000','#1a0a2a'],far:'#140820',near:'#1c0c2c',ground:'#2a1a3a',dirt:'#1a0e28',deco:'crystal',foes:['bat','skeleton','wisp','ogre'],names:['Void Gate','Starless Sea','Broken Sky','Edge of Time','Void Heart'],
   bosses:[['Void Slime','slime',{g:'#3a1a5a',w:'#ff40ff'}],['Null Bat','bat',{v:'#1a1a2a',r:'#ffffff'}],['Abyss Ogre','ogre',{c:'#2a1a4a',b:'#000000',w:'#ff40ff'}],['Dread Lich','skeleton',{w:'#6a3a9a',k:'#ffffff'}],['Eclipse King','wisp',{o:'#8030ff',y:'#e0a0ff',w:'#ffffff',k:'#000000'}]]}
 ];
+[['slime','wolf','bat','mandragora','goblin'],['goblin','treant','slime','wolf','mandragora','bat'],['bat','ahriman','goblin','scorpion','skeleton','golem'],
+ ['skeleton','ghoul','bat','lizard','scorpion','wisp'],['imp','wisp','cockatrice','skeleton','ogre','dragon'],['goblin','gigas','cockatrice','wisp','ogre','behemoth'],
+ ['imp','ghoul','goblin','skeleton','chimera','ogre'],['wolf','harpy','bat','skeleton','golem','wisp'],['golem','ahriman','imp','goblin','skeleton','ogre'],['ahriman','chimera','dragon','behemoth','wisp','bat']].forEach((f,i)=>REG[i].foes=f);
 const STAGES=REG.flatMap((g,r)=>g.names.map((n,k)=>Object.assign({},g,{name:n,reg:r,region:g.names[0],boss:g.bosses[k][1],bossName:g.bosses[k][0],bossPal:g.bosses[k][2]})));
 const NST=STAGES.length;
 
@@ -334,7 +341,7 @@ const TOWNS=['Hearthvale','Mossbridge','Lanternrest','Duskford','Cinderhold','Sa
 const RTAB=[[0,1],[2,1.05],[3,1.2],[5,1.2],[7,1.6],[12,1.75],[15,1.95],[19,2.1],[24,2.2],[37,2.2],[44,2.3],[60,2.3]];
 const ratio=d=>{for(let i=1;i<RTAB.length;i++)if(d<=RTAB[i][0]){const [a,x]=RTAB[i-1],[b,y]=RTAB[i];return x+(y-x)*(d-a)/(b-a)}return RTAB[RTAB.length-1][1]};
 const realDps=d=>expDps(d)*ratio(d);
-const BOSS_SECS=52,ELITE_SECS=20,FOE_SECS=2.5,ENRAGE=[0,45,60];
+const BOSS_SECS=57,ELITE_SECS=21.5,FOE_SECS=2.7,ENRAGE=[0,45,60];
 
 /* ---------- sound ---------- */
 let AC=null;
@@ -418,7 +425,7 @@ const activeHeroes=()=>S.active.map(hero).filter(Boolean);
 function newHero(job,lv,id){const c=CLS[job],t=Math.max(1,Math.min(50,Math.floor((lv-1)/2)+1));
  const h={id:id||'h'+(S.hid++),name:c.name,job,jobs:{[job]:{lv,xp:0}},eq:{weapon:mkItem(c.ew,t,0),armor:mkItem(c.ea,t,0),acc:null},jab:{},cross:null,gam:{},tal:{},row:MELEE.has(job)&&job!=='red'?'front':'back',skin:-1};
  fillAbilities(h);return h}
-function fresh(){S={v:5,mats:Array(10).fill(0),merits:{pts:0,xp:0,r:{}},exp:{},tower:{best:0,ckpt:0,at:0},kills:{},nmLog:{},relic:{},gold:0,shards:0,stage:0,cleared:0,cycle:0,mute:false,nid:1,hid:1,roster:[],active:[],bag:[],gems:[],cons:{potion:3,feather:1,elixir:0},runs:{},skins:[]};
+function fresh(){S={v:5,relicV2:1,dcoin:{b:0,s:0,g:0},dynClr:0,dynAt:0,mats:Array(10).fill(0),merits:{pts:0,xp:0,r:{}},exp:{},tower:{best:0,ckpt:0,at:0},kills:{},nmLog:{},relic:{},gold:0,shards:0,stage:0,cleared:0,cycle:0,mute:false,nid:1,hid:1,roster:[],active:[],bag:[],gems:[],cons:{potion:3,feather:1,elixir:0},runs:{},skins:[]};
  for(const j of ['warrior','monk','thief','red','white','black']){S.roster.push(newHero(j,1,'h_'+j));S.active.push('h_'+j)}}
 function migrate(o){// from the previous version, where each job was one fixed hero
  fresh();S.gold=o.gold||0;S.stage=o.stage||0;S.cleared=o.cleared||0;S.cycle=o.cycle||0;S.mute=!!o.mute;S.nid=o.nid||1;S.bag=o.bag||[];S.cons=Object.assign(S.cons,o.cons);
@@ -438,6 +445,9 @@ function calc(h){const j=h.job,s=base(j,jl(h)-1),fx=FX0();
  for(const k of SLOTS){const it=h.eq[k];if(!it)continue;for(const st in it.st)s[st]+=it.st[st];
   for(const g of it.sock||[])if(g){const d=GEM[g.gem];if(d.st)s[d.st]+=Math.round(d.v*TM(g.tier));else fx[d.fx]+=d.v}}
  const cf=CLS[j].fx;if(cf)for(const k in cf)fx[k]+=cf[k];
+ for(const id of eqPas(h)){const q=PSI[id];if(q&&q.k!=='S')fx[q.k]+=q.v*((h.pr&&h.pr[id])||1)}
+ {const w=h.eq.weapon;if(w&&w.relic===j){const st=S.relic[j]||1,mg=['black','white','sage','summoner','scholar','geo','bard'].includes(j);fx[mg?'magP':'atkP']+=[0,.15,.25,.4][st];fx.abil+=[0,.1,.15,.25][st]}
+  if(h.eq.armor&&h.eq.acc&&h.eq.armor.jset===j&&h.eq.acc.jset===j)for(const k in JSET[j])fx[k]+=JSET[j][k]}
  if(S.merits)for(const m of MER)if(m[4])fx[m[4]]+=m[5]*mr(m[0]);
  {const sc={};for(const x of activeHeroes())for(const k of SLOTS){const it=x.eq[k];if(it&&it.set!=null)sc[it.set]=(sc[it.set]||0)+1}for(const r in sc){const b=SETS[r].b;if(sc[r]>=2)fx[b[0][0]]+=b[0][1];if(sc[r]>=4)fx[b[1][0]]+=b[1][1]}}
  const tr=h.tal[j]||{};TAL[j].forEach((br,bi)=>br[1].forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[bi*3+ni]||0)}));MAST.forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[6+ni]||0)});
@@ -632,6 +642,7 @@ const GAB=[
  {id:'g_bulwark',n:'Bulwark',cd:25,leg:1,t:'buff',d:'Party takes 60% less damage for 6s.',go:()=>{G.buf.protect=6;G.buf.bulwark=6}}
 ];
 GAB.forEach(a=>a.c='gear');
+for(let i=AB.length-1;i>=0;i--)if(AB[i].pas)AB.splice(i,1);
 const ABI={};[...AB,...GAB].forEach(a=>ABI[a.id]=a);
 const rollGab=rar=>{const pool=GAB.filter(a=>rar>=3?(Math.random()<.6?a.leg:!a.leg):!a.leg);return pick(pool).id};
 const HARD={front:()=>FF(),buff:()=>FF(),seen:()=>seen().length,seen3:()=>seen(3).length,heal:()=>hurtBelow(1),party:()=>avgHp()<1,self:m=>pct(m)<1,ko:()=>anyKO()};
@@ -656,11 +667,12 @@ const RELIC_N={warrior:'Worldsplitter',thief:'Silent Fang',monk:'Iron Lotus',whi
  puppet:'Clockheart',dancer:'Twin Flourish',scholar:'Grimoire',geo:'Earthbell',rune:'Runebreaker'};
 const SIGAOE=['black','summoner','scholar','sage'],SIGSUP=['white','bard','geo'];
 for(const j of Object.keys(RELIC_N)){const n=RELIC_N[j];let a;
- if(SIGSUP.includes(j))a={id:'sig_'+j,c:'gear',n:n+': Benediction',cd:40,t:'party',d:'Relic art: fully heals and revives the party, then shields it for 8s.',ok:()=>avgHp()<.6||anyKO(),go:()=>{for(const q of G.mem){if(q.ko)revive(q,1);else q.hp=q.s.hp}G.buf.protect=8;pop('Benediction!',W/2,40,'#ffffff');sfx('lvl')}};
- else if(SIGAOE.includes(j))a={id:'sig_'+j,c:'gear',n:n+': Cataclysm',cd:28,t:'seen',d:'Relic art: 12x power to every foe on screen.',go:m=>{area(pw(m)*12,8,'#ff5a7a');G.flash=.1;G.shake=10}};
- else a={id:'sig_'+j,c:'gear',n:n+': Finale',cd:25,t:'front',d:'Relic art: 15x power to the front foe.',go:m=>{hitF(pw(m)*15,true);G.shake=8}};
+ if(SIGSUP.includes(j))a={id:'sig_'+j,c:'gear',n:n+': Benediction',cd:40,t:'party',d:'Relic art: fully heals and revives the party, shields it for 8s, then Aftermath: party +30% damage for 10s.',ok:()=>avgHp()<.6||anyKO(),go:()=>{for(const q of G.mem){if(q.ko)revive(q,1);else q.hp=q.s.hp}G.buf.protect=8;G.buf.minuet=10;pop('Benediction!',W/2,40,'#ffffff');sfx('lvl')}};
+ else if(SIGAOE.includes(j))a={id:'sig_'+j,c:'gear',n:n+': Cataclysm',cd:28,t:'seen',d:'Relic art: 14x / 19x / 26x power (by step) to every foe on screen, then Aftermath: party +30% damage for 10s.',go:m=>{area(pw(m)*SIGM(j,S.relic[j]),8,'#ff5a7a');G.flash=.1;G.shake=10;G.buf.minuet=10;pop('Aftermath',W/2,52,'#ff5a7a')}};
+ else a={id:'sig_'+j,c:'gear',n:n+': Finale',cd:25,t:'front',d:'Relic art: 18x / 24x / 32x power (by step) to the front foe, then Aftermath: party +30% damage for 10s.',go:m=>{hitF(pw(m)*SIGM(j,S.relic[j]),true);G.shake=8;G.buf.minuet=10;pop('Aftermath',W/2,52,'#ff5a7a')}};
  ABI[a.id]=a}
-const RELIC_STEP=[null,{nm:'',mul:1,mats:8,sh:60},{nm:'Awakened ',mul:1.15,mats:12,sh:240},{nm:'Mythic ',mul:1.35,mats:16,sh:700}];
+const RELIC_STEP=[null,{nm:'',mul:1.4,mats:6,sh:60,cur:{b:150}},{nm:'Awakened ',mul:1.8,mats:10,sh:240,cur:{s:25}},{nm:'Mythic ',mul:2.3,mats:14,sh:700,cur:{g:4}}];
+const SIGM=(j,st)=>(SIGAOE.includes(j)?[0,14,19,26]:SIGSUP.includes(j)?[0,1,1,1]:[0,18,24,32])[st||1];
 const relicReg=(j,s)=>{const i=JOBS.indexOf(j);return s===1?i%3:s===2?3+i%3:6+i%4};
 const MER=[['hp','Vitality','+1% HP',30,'hpP',.01],['atk','Strength','+1% attack',30,'atkP',.01],['mag','Intellect','+1% magic',30,'magP',.01],['def','Guard','+1% defense',30,'defP',.01],
  ['cdr','Alacrity','+1% ability recharge',20,'cdr',.01],['gold','Fortune','+2% gold',25],['drop','Treasure Hunter','+2% gear drop rate',25],['xp','Insight','+2% XP',25]];
@@ -678,11 +690,84 @@ const TOWER_ST={name:'Endless Tower',sky:['#150c28','#3a2a5a'],far:'#2a1c44',nea
 const FL=16,fD=f=>f*.5;
 const maxReg=()=>Math.min(9,Math.floor(Math.min(S.cleared,NST-1)/5));
 const progTier=()=>Math.max(1,Math.min(S.cleared,NST-1)+1+S.cycle*NST,Math.floor(fD(S.tower.best))+1);
+/* ---------- more monsters (original pixel art) ---------- */
+Object.assign(SPR,{
+wolf:["..........","g......g.g",".g....gggg","..gggggrgk","..gggggggg","..gggggg..","..g.g.g.g.","..k.k.k.k."],
+cockatrice:["......yy..",".....gggr.",".....ggyy.","b...gggg..",".bbggggg..","..bggggg..","....y..y..","...yy.yy.."],
+lizard:["..........","..........",".......gg.","......grgw","bbbggggggg","..gggggg..","..g.g.g.g.",".........."],
+mandragora:["..b.bb.b..","...bbbb...","....bb....","...gggg...","..gkggkg..","..gggggg..","..gg..gg..","...g..g...","..g....g.."],
+treant:["..bbbbbb..",".bbbbbbbb.","bbbbbbbbbb",".bbbgbbbb.","...gggg...","..gkggkg..","..gggggg..","..gggggg..",".gg.gg.gg.","gg..gg..gg"],
+harpy:["g........g","gg..ss..gg","ggg.ss.ggg","gggskssggg",".ggssssgg.","...gggg...","...gggg...","...y..y...","..yy..yy.."],
+imp:["..k....k..","..kk..kk..","...gggg...","..grggrg..","..gggggg..","...gyyg...","..gggggg..",".g.gggg.gk","...g..g..k","..gg..gg.."],
+golem:["...gggg...","..grggrg..","..gggggg..",".gggggggg.","gbbggggbbg","gbbggggbbg","g.gggggg.g","..gg..gg..","..gg..gg..",".ggg..ggg."],
+ghoul:["...gggg...","..gkgkgg..","..gggggg..","...gkkg...","..bbbbbb..","gbbbbbbbbg","g.bbbbbb.g","...bbbb...","...g..g...","..gg..gg.."],
+ahriman:["g........g","gg.gggg.gg",".gggwwggg.","..gwrrwg..","..gwrrwg..","..ggwwgg..","...gggg...","....gg....","....k....."],
+behemoth:["y......y..",".y....y...","..gggggg..",".grggggggg","gggggggggg","gbbbbbbbgg","gggggggggg","gg.gg.gg.g","gg.gg.gg.g","kk.kk.kk.k"],
+chimera:["..y....b..",".yyy..bbb.",".yryg.bbrb",".yyyggggbg","..gggggggg","g.gggggggg","gg.ggggg..","...g.g.g..","...g.g.g..","...k.k.k.."],
+dragon:["b.......b.","bb.....bb.","bbb...bbb.",".bbgggbb..","...ggggggr","..gggggggg","gggggggg..","g.gggggg..","..g..g....","..k..k...."],
+sahagin:["...b..b...","...bggb...","..gggggg..","..gwrggg..","..gggggg..","...gwwg..y","..gggggg.y",".g.gggg.gy","...g..g..y","..bb..bb.."],
+scorpion:["........y.","......yy..","......g...",".....gg...","..gggggg..","gggrgggggg",".gggggggg.","g.g.g.g.g."],
+gigas:["...ssss...","..skssks..","..ssssss..","...swws...",".bbbbbbbb.","sbbbbbbbbs","s.bbbbbb.s","..gggggg..","..gg..gg..","..gg..gg..",".kkk..kkk."]});
+Object.assign(FT,{
+wolf:{h:.8,a:1,int:800,pal:{g:'#8a8aa0',k:'#3a3a4a',r:'#ffd040'}},cockatrice:{h:.9,a:1.05,int:950,pal:{g:'#e8d070',b:'#6a8a3a',y:'#ff8a20',r:'#c02020'}},
+lizard:{h:1,a:.95,int:1000,pal:{g:'#6a9a4a',b:'#4a6a3a',r:'#ff4040',w:'#e8e8a0'}},mandragora:{h:.6,a:.8,int:900,pal:{g:'#d8a070',b:'#40a040',k:'#3a2010'}},
+treant:{h:2,a:1.4,int:1500,pal:{g:'#7a5030',b:'#3f8a3a',k:'#1a1008'}},harpy:{h:.8,a:1,int:850,fly:1,pal:{g:'#a06ab0',s:'#f2c79b',y:'#f4c542'}},
+imp:{h:.7,a:1.1,int:850,pal:{g:'#6a8adf',k:'#2a2a5a',r:'#ffe040',y:'#ffffff'}},golem:{h:2.4,a:1.6,int:1600,pal:{g:'#9a8a7a',b:'#6a5a4a',r:'#40e0ff'}},
+ghoul:{h:1.1,a:1.05,int:1000,undead:1,pal:{g:'#8aa07a',k:'#2a3020',b:'#5a4a5a'}},ahriman:{h:1,a:1.15,int:950,fly:1,pal:{g:'#4a6a3a',w:'#f0f0e0',r:'#c02020',k:'#2a2a2a'}},
+behemoth:{h:2.6,a:1.9,int:1500,pal:{g:'#7a5aa0',b:'#4a3a6a',y:'#e8e0c0',r:'#ff4040',k:'#2a1a3a'}},chimera:{h:2,a:1.5,int:1200,pal:{g:'#c8a050',y:'#f0c040',b:'#6a9a4a',r:'#c02020',k:'#3a2a10'}},
+dragon:{h:2.5,a:1.8,int:1400,pal:{g:'#c04040',b:'#802020',r:'#ffe040',k:'#300808'}},sahagin:{h:1,a:1.05,int:950,pal:{g:'#4a8a9a',b:'#2a5a6a',w:'#e0f0f0',r:'#ff3030',y:'#c8c8d8'}},
+scorpion:{h:1.2,a:1.15,int:1000,pal:{g:'#c07a30',y:'#ffd040',r:'#ff2020'}},gigas:{h:2.3,a:1.7,int:1500,pal:{s:'#d8a07a',k:'#3a2010',b:'#6a4a2a',w:'#ffffff',g:'#4a3a2a'}}});
+TOWER_ST.foes=Object.keys(FT);
+
+/* ---------- passive skills: own slots, ranks bought with Job Points ---------- */
+const PDEF=[['p_atk','warrior','Attack Bonus','atkP',.04],['p_def','warrior','Defense Bonus','defP',.05],['p_hp','warrior','HP Boost','hpP',.04],['p_wcr','warrior','Double Attack','crit',.02],
+ ['sense','thief','Treasure Hunter','S',0,'Gear drops 25% more often per rank, for the whole party.'],['p_eva','thief','Evasion Bonus','evade',.02],['p_tcr','thief','Critical Attack','crit',.02],['p_gil','thief','Gilfinder','gold',.06],
+ ['counter','monk','Counter','S',0,'When the front hero is hit: 20% + 5% per rank chance this hero strikes back for 2x.'],['p_mhp','monk','Max HP Boost','hpP',.05],['p_ma','monk','Martial Arts','atkP',.05],['p_kick','monk','Kick Attacks','crit',.02],
+ ['regen','white','Auto Regen','S',0,'The whole party regenerates HP every second; stronger per rank.'],['p_hea','white','Cure Potency','heal',.06],['p_mdef','white','Magic Defense','dr',.02],['p_clr','white','Clear Mind','cdr',.03],
+ ['focusmana','black','Mana Focus','S',0,"This hero's abilities recharge 6% faster per rank."],['p_mab','black','Magic Attack Bonus','magP',.05],['p_fc','black','Fast Cast','cdr',.03],['p_mb','black','Magic Burst','abil',.05],
+ ['spellblade','red','Spellblade','S',0,"This hero's basic hits add 25% of magic per rank."],['p_rfc','red','Fast Cast','cdr',.03],['p_rmab','red','Magic Attack','magP',.03],['p_rres','red','Resist','dr',.02],
+ ['p_shld','paladin','Shield Mastery','dr',.03],['p_pdef','paladin','Defense Bonus','defP',.05],['p_pcur','paladin','Cure Potency','heal',.05],['p_php','paladin','HP Boost','hpP',.05],
+ ['p_dw','ninja','Dual Wield','atkP',.05],['p_nev','ninja','Evasion','evade',.03],['p_ncr','ninja','Subtle Blow','crit',.02],['p_nutsu','ninja','Shadow Mastery','dr',.03],
+ ['p_sma','sage','Elemental Mastery','magP',.05],['p_sgr','sage','Grace','heal',.06],['p_scl','sage','Celerity','cdr',.03],['p_smb','sage','Magic Burst','abil',.05],
+ ['p_dsm','dark','Smite','atkP',.05],['p_dls','dark','Drain Potency','ls',.01],['p_dab','dark','Dread Arts','abil',.05],['p_dhp','dark','Endure','hpP',.04],
+ ['p_pet','beast','Beast Affinity','S',0,'Pet damage +20% per rank.'],['p_bki','beast','Killer Instinct','crit',.02],['p_bhp','beast','Thick Hide','hpP',.05],['p_bgo','beast','Forager','gold',.05],
+ ['p_bvi','bard','Virtuoso','abil',.05],['p_bhy','bard','Healing Hymn','heal',.05],['p_bte','bard','Tempo','cdr',.04],['p_bwa','bard','Ballad Ward','dr',.02],
+ ['p_rts','ranger','True Shot','crit',.03],['p_rrs','ranger','Rapid Shot','atkP',.05],['p_rca','ranger','Camouflage','evade',.02],['p_rsl','ranger','Scavenger','gold',.05],
+ ['p_zan','samurai','Zanshin Mastery','S',0,'Double-strike chance on basic hits +3% per rank.'],['p_stp','samurai','Store TP','cdr',.04],['p_sce','samurai','Critical Edge','crit',.02],['p_ssg','samurai','Seigan','dr',.02],
+ ['p_djm','dragoon','Jump Mastery','abil',.06],['p_dat','dragoon','Attack Bonus','atkP',.04],['p_dwb','dragoon','Wyvern Bond','heal',.05],['p_dsc','dragoon','Dragon Scales','defP',.05],
+ ['p_avt','summoner','Avatar Potency','S',0,'Avatar damage +20% per rank.'],['p_ssk','summoner','Summoning Skill','magP',.05],['p_sbh','summoner','Pact Haste','cdr',.04],['p_saw','summoner','Astral Ward','hpP',.04],
+ ['p_bla','blue','Learned Arts','abil',.05],['p_blp','blue','Physical Lore','atkP',.03],['p_blm','blue','Magical Lore','magP',.03],['p_blr','blue','Monster Regen','heal',.05],
+ ['p_clk','corsair','Lucky Roll','gold',.07],['p_cqd','corsair','Quick Draw Mastery','abil',.05],['p_cse','corsair','Snake Eye','crit',.02],['p_cpr','corsair','Phantom Roll','cdr',.03],
+ ['p_aut','puppet','Automaton Tuning','S',0,'Automaton damage +20% per rank.'],['p_pma','puppet','Martial Arts','atkP',.04],['p_prk','puppet','Repair Kit','heal',.05],['p_ppl','puppet','Plating','defP',.05],
+ ['p_dfd','dancer','Fan Dance','evade',.03],['p_dcf','dancer','Climactic Flourish','crit',.03],['p_dwp','dancer','Waltz Potency','heal',.06],['p_dse','dancer','Saber Edge','atkP',.04],
+ ['p_sda','scholar','Dark Arts Lore','magP',.05],['p_sla','scholar','Light Arts Lore','heal',.06],['p_sal','scholar','Alacrity','cdr',.04],['p_shx','scholar','Helix Mastery','abil',.05],
+ ['p_glu','geo','Luopan Potency','S',0,'The party takes 2% less damage per rank while this hero stands.'],['p_ggm','geo','Geomancy','magP',.05],['p_gec','geo','Ecliptic Haste','cdr',.04],['p_gew','geo','Earth Ward','hpP',.04],
+ ['p_rwd','rune','Rune Ward','dr',.03],['p_rin','rune','Inquartata','evade',.02],['p_rre','rune','Rune Edge','atkP',.04],['p_rvi','rune','Vivacity','hpP',.05]];
+const PAS=PDEF.map(([id,c,n,k,v,d])=>({id,c,n,k,v,d:d||(k==='dr'?'−':'+')+(+(v*100).toFixed(1))+TK[k]+' per rank'}));
+const PSI={};PAS.forEach(p=>PSI[p.id]=p);
+const PMAX=5,pslotsFor=lv=>lv>=90?5:lv>=60?4:lv>=30?3:2,pCost=r=>20*r*r;
+const pAvail=h=>PAS.filter(p=>p.c===h.job).map(p=>p.id);
+const pCross=h=>PAS.filter(p=>mastered(h).includes(p.c)).map(p=>p.id);
+function fillPassives(h){h.jpas=h.jpas||{};h.pr=h.pr||{};h.jp=h.jp||{};const n=pslotsFor(jl(h)),ok=new Set([...pAvail(h),...pCross(h)]);
+ let l=[...new Set(h.jpas[h.job]||[])].filter(id=>ok.has(id)).slice(0,n);for(const id of pAvail(h))if(l.length<n&&!l.includes(id))l.push(id);h.jpas[h.job]=l}
+const eqPas=h=>(h.jpas&&h.jpas[h.job])||[];
+const pr=(m,id)=>eqPas(m.h).includes(id)?(m.h.pr[id]||1):0;
+const pasMax=id=>G?G.mem.reduce((a,m)=>m.ko?a:Math.max(a,pr(m,id)),0):0;
+
+/* ---------- Dynamis ---------- */
+const DYN=[{n:'Dynamis - Greenfield',reg:0,d:50,lord:'Dynamis Lord'},{n:'Dynamis - Bone Ruins',reg:3,d:58,lord:'Pharaoh of Dusk'},{n:'Dynamis - Shadow Keep',reg:6,d:66,lord:'Shadow Lord'},{n:'Dynamis - The Void',reg:9,d:75,lord:'Lord of the Abyss'}];
+const DYN_TIME=600,COIN={b:'Bronze Coin',s:'Silver Coin',g:'Gold Coin'};
+const dynOpen=()=>S.cleared>=NST||S.cycle>0;
+const JSET={warrior:{atkP:.25,crit:.1},thief:{gold:.3,evade:.08,atkP:.1},monk:{atkP:.2,crit:.12},white:{heal:.4,cdr:.15},black:{magP:.25,abil:.2},red:{magP:.15,atkP:.15,cdr:.1},
+ paladin:{dr:.15,hpP:.25},ninja:{evade:.12,atkP:.18},sage:{magP:.2,heal:.25},dark:{atkP:.25,ls:.04},beast:{atkP:.15,hpP:.2,crit:.05},bard:{cdr:.2,abil:.15},ranger:{crit:.15,atkP:.15},
+ samurai:{atkP:.2,cdr:.15},dragoon:{abil:.3,defP:.1},summoner:{magP:.2,cdr:.15},blue:{abil:.2,heal:.2},corsair:{gold:.3,crit:.1,abil:.1},puppet:{atkP:.15,defP:.15,cdr:.1},
+ dancer:{evade:.1,heal:.25,atkP:.1},scholar:{heal:.3,magP:.2},geo:{dr:.1,magP:.2,cdr:.1},rune:{dr:.15,hpP:.2,magP:.1}};
+const jsetTxt=j=>Object.entries(JSET[j]).map(([k,v])=>(k==='dr'?'−':'+')+Math.round(v*100)+TK[k]).join(', ');
 const avail=h=>[...AB.filter(a=>a.c===h.job&&a.lv<=jl(h)).map(a=>a.id),...gearAbs(h)];
 const mastered=h=>JOBS.filter(j=>j!==h.job&&h.jobs[j]&&h.jobs[j].lv>=MASTER);
 const crossAvail=h=>AB.filter(a=>mastered(h).includes(a.c)&&a.lv<=h.jobs[a.c].lv).map(a=>a.id);
 const jobOpen=(h,j)=>!CLS[j].adv||CLS[j].adv.every(b=>h.jobs[b]&&h.jobs[b].lv>=MASTER);
-function fillAbilities(h){const n=slotsFor(jl(h)),av=avail(h);let ab=[...new Set(h.jab[h.job]||[])].filter(a=>av.includes(a)).slice(0,n);
+function fillAbilities(h){if(typeof fillPassives==='function'&&S&&S.roster)fillPassives(h);const n=slotsFor(jl(h)),av=avail(h);let ab=[...new Set(h.jab[h.job]||[])].filter(a=>av.includes(a)).slice(0,n);
  for(const a of av)if(ab.length<n&&!ab.includes(a))ab.push(a);h.jab[h.job]=ab;
  if(h.cross&&!crossAvail(h).includes(h.cross))h.cross=null}
 const eqAbs=h=>[...(h.jab[h.job]||[]),...(h.cross?[h.cross]:[])];
@@ -694,7 +779,7 @@ function setJob(h,j){if(!jobOpen(h,j))return;h.job=j;h.jobs[j]=h.jobs[j]||{lv:1,
 const alive=()=>G.mem.filter(m=>!m.ko);
 const front=()=>G.mem.find(m=>!m.ko&&m.h.row==='front')||G.mem.find(m=>!m.ko);
 const hasJob=j=>G.mem.some(m=>m.job===j&&!m.ko);
-const pasOn=id=>G.mem.some(m=>!m.ko&&eqAbs(m.h).includes(id));
+const pasOn=id=>pasMax(id)>0;
 const ruleOn=r=>G.mem.some(m=>!m.ko&&m.h.eq.acc&&m.h.eq.acc.rule===r);
 const wears=(m,r)=>m.h.eq.acc&&m.h.eq.acc.rule===r;
 const nAct=()=>G.mem.length;
@@ -706,7 +791,7 @@ function pop(s,x,y,c){if(G.texts.length<40)G.texts.push({s,x,y,c,life:.9})}
 function burst(x,y,c,n){for(let i=0;i<(n||8);i++)G.parts.push({x,y,vx:(Math.random()-.5)*80,vy:-Math.random()*70-10,life:.5+Math.random()*.3,c})}
 function slotX(k){return px(G.p)+2-k*16*G.dir}
 function memX(m){return slotX(G.mem.filter(q=>!q.ko).indexOf(m))+10}
-function curD(){if(G.tower)return fD(floorAt(G.p));let k=0;for(let i=1;i<G.towns.length;i++)if(G.p>=G.towns[i])k=i;return G.se+k/SECS}
+function curD(){if(G.dyn)return G.se;if(G.tower)return fD(floorAt(G.p));let k=0;for(let i=1;i<G.towns.length;i++)if(G.p>=G.towns[i])k=i;return G.se+k/SECS}
 const skinInfo=k=>k>=100?(NMS[k-100]?{n:NMS[k-100][0],v:Object.values(NMS[k-100][2])}:null):STAGES[k]?{n:STAGES[k].bossName,v:Object.values(STAGES[k].bossPal)}:null;
 function skinPal(h){const si=h.skin<0?null:skinInfo(h.skin);if(!si)return null;const v=si.v,m=CLS[h.job].main,p={};p[m[0]]=v[0];p[m[1]]=v[1]||v[0];return p}
 function mkMem(h,hp,ko){const s=calc(h),cds={};for(const a of eqAbs(h))if(ABI[a]&&!ABI[a].pas)cds[a]=ABI[a].cd*.5;
@@ -717,16 +802,16 @@ function genTower(c){const R=rng(c*31+7),ents=[],towns=[2],st=TOWER_ST;let pos=8
   const e=makeFoe(k===9?'ogre':st.foes[Math.floor(R()*6)],pos+FL-2,d+.25,k===9?2:1,st);e.name=k===9?'Warden of Floor '+fl:'Floor '+fl+' Guardian';e.floor=fl;ents.push(e);pos+=FL+2}
  return{ents,towns,goal:pos,len:pos+1}}
 const floorAt=p=>G.towerC+Math.min(10,Math.max(1,Math.floor((p-8)/(FL+2))+1));
-function startRun(si){const tw=si==='tower',c=tw?S.tower.at:0,st=tw?TOWER_ST:STAGES[si],gen=tw?genTower(c):genStage(si),r0=S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
- G=Object.assign(gen,{st,si,tower:tw,towerC:c,mod:tw?WMOD.k:null,se:tw?fD(c+1):si+S.cycle*NST,tnames:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
+function startRun(si){const dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=dy?genDyn(dz):tw?genTower(c):genStage(si),r0=dy?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
+ G=Object.assign(gen,{st,si,dyn:dy,dz,dtime:DYN_TIME,dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,se:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
   p:r.p!=null?r.p:2,dir:r.dir||1,ckpt:r.ckpt!=null?r.ckpt:2,opened:new Set(r.opened||[]),beaten:new Set(r.beaten||[]),
   mem:activeHeroes().map(h=>mkMem(h,r.hp&&r.hp[h.id]?r.hp[h.id][0]:null,r.hp&&r.hp[h.id]?r.hp[h.id][1]:0)),
   cam:0,gold:0,kills:0,state:'play',paused:false,gcd:0,hop:0,buf:{},shake:0,flash:0,parts:[],texts:[],t:0,saveT:0,regT:0,rotT:0,stocks:{},auto:false,resume:0,caster:null});
  G.d=curD();G.cam=camT();
  for(const e of G.ents){if(e.type==='chest'&&G.opened.has(e.pos))e.taken=1;if(e.type==='foe'&&e.kind&&G.beaten.has(e.pos))e.alive=false}
  if(!alive().length)for(const m of G.mem){m.ko=false;m.hp=m.s.hp}
- if(!tw)S.stage=si;saveRun();$('ov').hidden=true;buildCards();hud();sfx('go')}
-function saveRun(){if(!G)return;const hp={};for(const m of G.mem)hp[m.id]=[Math.round(m.hp),m.ko?1:0];
+ if(!tw&&!dy)S.stage=si;saveRun();$('ov').hidden=true;buildCards();hud();sfx('go')}
+function saveRun(){if(!G||G.dyn){if(G&&G.dyn)save();return}const hp={};for(const m of G.mem)hp[m.id]=[Math.round(m.hp),m.ko?1:0];
  S.runs[G.si]={p:G.p,dir:G.dir,ckpt:G.ckpt,opened:[...G.opened],beaten:[...G.beaten],hp,c:G.towerC};save()}
 function refreshMem(m,full){const r=pct(m);m.s=calc(m.h);m.fx=m.s.fx;m.job=m.h.job;m.pal=skinPal(m.h);m.hp=m.ko?0:full?m.s.hp:Math.max(1,Math.round(r*m.s.hp));
  for(const a of eqAbs(m.h))if(ABI[a]&&!ABI[a].pas&&m.cds[a]==null)m.cds[a]=ABI[a].cd*.5}
@@ -742,9 +827,9 @@ function step(dir){if(!G||G.state!=='play'||G.paused||G.gcd>0)return;
  if(np===G.goal)finish()}
 function attack(f){G.gcd=.07;let tot=0,cr=false,any=false;
  for(const m of G.mem){if(m.ko||m.cd>0)continue;any=true;m.cd=CLS[m.job].cd*(G.buf.kiai>0?.6:1);m.lunge=.1;
-  let d=m.s.atk*(.9+Math.random()*.2);if(m.job==='red'&&pasOn('spellblade'))d+=m.s.mag;
+  let d=m.s.atk*(.9+Math.random()*.2);if(pr(m,'spellblade'))d+=m.s.mag*.25*pr(m,'spellblade');
   if(G.buf.berserk>0&&MELEE.has(m.job))d*=1.5;if(m.h.row==='back'&&MELEE.has(m.job))d*=.5;if(wears(m,'glass'))d*=2;
-  if(m.job==='white'&&f.undead)d*=3;if(m.job==='samurai'&&Math.random()<.1)d*=2;if(Math.random()<(m.job==='monk'?.15:.07)+m.fx.crit+(G.buf.roll>0?.2:0)){d*=2;cr=true}
+  if(m.job==='white'&&f.undead)d*=3;if(Math.random()<(m.job==='samurai'?.1:0)+.03*pr(m,'p_zan'))d*=2;if(Math.random()<(m.job==='monk'?.15:.07)+m.fx.crit+(G.buf.roll>0?.2:0)){d*=2;cr=true}
   if(m.fx.ls)healOne(m,d*m.fx.ls,true);m.dd=(m.dd||0)+d;tot+=d}
  if(!any)return;hurtFoe(f,Math.round(tot),cr);sfx(cr?'crit':'hit')}
 function hurtFoe(f,d,cr){if(!f||!f.alive)return;d*=(G.buf.minuet>0?1.3:1)*(hasJob('bard')?1.1:1)*(f.frail>0?1.3:1)*(1+.03*btier(f.base?f.base.k:f.k))*(G.mod==='glass'?1.5:1);const c=G.caster;if(c){d*=1+c.fx.abil;if(c.job==='sage')d*=1.2;if(wears(c,'glass'))d*=2}d=Math.max(1,Math.round(d));G.dmgTot=(G.dmgTot||0)+d;if(c)c.dd=(c.dd||0)+d;
@@ -765,13 +850,13 @@ function gainXp(n){const share=n*6/nAct()*(ruleOn('scholar')?2:1)*(1+.02*mr('xp'
  for(const m of G.mem){const h=m.h,j=h.jobs[h.job];if(j.lv>=CAP){S.merits.xp+=Math.round(share);while(S.merits.xp>=MXP()){S.merits.xp-=MXP();S.merits.pts++;mp++}continue}j.xp+=Math.round(share);while(j.lv<CAP&&j.xp>=need(j.lv)){j.xp-=need(j.lv);j.lv++;lv=true;fillAbilities(h)}if(j.lv>=CAP)j.xp=0}
  if(mp)pop('+'+mp+' Merit',W/2,28,'#ff9af0');
  if(lv){for(const m of G.mem)refreshMem(m,true);pop('LEVEL UP!',W/2,34,'#8fff8f');sfx('lvl');buildCards()}}
-function killFoe(f){f.alive=false;f.deadAt=G.t;{const bk=f.base?f.base.k:f.k,b0=btier(bk);S.kills[bk]=(S.kills[bk]||0)+1;if(btier(bk)>b0)pop('Bestiary: '+cap(bk)+' '+['','I','II','III'][btier(bk)],W/2,24,'#9fd0ff')}
+function killFoe(f){f.alive=false;f.deadAt=G.t;{const jp=(f.kind===2?20:f.kind||f.nm!=null?5:1)*(G.tower||G.dyn?2:1);for(const m of G.mem){const h=m.h;h.jp=h.jp||{};h.jp[h.job]=(h.jp[h.job]||0)+jp}}if(G.dyn)dynDrops(f);{const bk=f.base?f.base.k:f.k,b0=btier(bk);S.kills[bk]=(S.kills[bk]||0)+1;if(btier(bk)>b0)pop('Bestiary: '+cap(bk)+' '+['','I','II','III'][btier(bk)],W/2,24,'#9fd0ff')}
  if(f.nm!=null){S.nmLog[f.nm]=(S.nmLog[f.nm]||0)+1;const q=1+(Math.random()<.5?1:0);S.mats[f.nm]+=q;pop(MATS[f.nm]+' x'+q,W/2,36,'#ff9af0');pop(f.name+' defeated!',W/2,46,'#ff9af0');dropAt(f,0,1);if(!S.skins.includes(100+f.nm)){S.skins.push(100+f.nm);pop('New skin: '+f.name,W/2,58,'#ff9af0')}}
  if(G.mod==='gems'&&(f.kind===1||Math.random()<.03))dropGem(f);const g=Math.round(f.gold*gm()),x=px(f.pos)+12;S.gold+=g;G.gold+=g;G.kills++;
  burst(x,GY-10,'#fff',f.kind?30:10);burst(x,GY-10,'#ffcf3f',6);if(g)pop('+'+nf(g)+'G',x,GY-30,'#ffcf3f');sfx('kill');
  if(f.kind){G.beaten.add(f.pos);G.shake=8;pop(f.kind===2?'BOSS DEFEATED!':'ELITE DOWN!',W/2,46,'#ffcf3f');
   if(f.kind===2||Math.random()<.5)dropGem(f);if(f.kind===2&&!G.tower&&!S.skins.includes(G.si)){S.skins.push(G.si);pop('New skin: '+G.st.bossName,W/2,58,'#ff9af0')}}
- const ch=.05*(hasJob('thief')?2:1)*(pasOn('sense')?2:1)*(1+.02*mr('drop'));
+ const ch=.05*(hasJob('thief')?2:1)*(1+.25*pasMax('sense'))*(1+.02*mr('drop'));
  const n=f.kind===2?2+(hasJob('thief')?1:0):f.kind===1?1+(hasJob('thief')?1:0):(Math.random()<ch?1:0);
  for(let i=0;i<n;i++)dropAt(f,0,f.kind);
  gainXp(f.xp);saveRun()}
@@ -798,19 +883,19 @@ function enemyStrike(f){f.swing=.15;f.hits++;let a=f.atk*(ruleOn('greed')?1.25:1
 function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass')a*=1.5;
  const ev=m.fx.evade+(m.job==='ninja'?.15:0)+(G.buf.evade>0?.5:0);if(Math.random()<ev){pop('Miss',memX(m),GY-34,'#9fd0ff');return}
  let d=a*20/(20+m.s.def)*(.9+Math.random()*.2);
- if(hasJob('geo'))d*=.9;if(m===front()){if(m.job==='warrior')d*=.8;if(m.job==='paladin')d*=.7;if(m.job==='rune')d*=.75;if(m.job==='warrior'&&G.buf.wall>0)d*=.5}
+ if(hasJob('geo'))d*=.9;d*=1-.02*pasMax('p_glu');if(m===front()){if(m.job==='warrior')d*=.8;if(m.job==='paladin')d*=.7;if(m.job==='rune')d*=.75;if(m.job==='warrior'&&G.buf.wall>0)d*=.5}
  if(f&&!f.fly&&m.h.row==='back')d*=.5;
  if(G.buf.protect>0)d*=.7;if(G.buf.bulwark>0)d*=.57;d*=1-Math.min(.6,m.fx.dr);if(wears(m,'glass'))d*=2;
  d=Math.max(1,Math.round(d));m.hp-=d;m.hurt=.25;G.shake=Math.max(G.shake,3);pop('-'+nf(d),memX(m),GY-34,'#ff5a5a');sfx('hurt');
- if(f&&m===front()&&pasOn('counter')&&Math.random()<.3){const mk=G.mem.find(q=>q.job==='monk'&&!q.ko);if(mk){pop('Counter',memX(mk),GY-44,'#ffcf3f');hurtFoe(f,Math.round(mk.s.atk*2),false)}}
+ if(f&&m===front()){const mk=alive().find(q=>pr(q,'counter'));if(mk&&Math.random()<.2+.05*pr(mk,'counter')){pop('Counter',memX(mk),GY-44,'#ffcf3f');hurtFoe(f,Math.round(mk.s.atk*2),false)}}
  if(m.hp<=0){m.hp=0;m.ko=true;pop(m.h.name.slice(0,8)+' down!',W/2,52,'#ff5a5a');if(!alive().length)wipe()}}
-function wipe(){G.state='wiped';G.auto=false;hold=0;const lost=Math.round(S.gold*.2);S.gold-=lost;sfx('lose');
+function wipe(){if(G.dyn){endDyn(false,'PARTY WIPED');return}G.state='wiped';G.auto=false;hold=0;const lost=Math.round(S.gold*.2);S.gold-=lost;sfx('lose');
  setTimeout(()=>{for(const m of G.mem){m.ko=false;m.hp=m.s.hp;for(const k in m.cds)m.cds[k]=ABI[k].cd*.5}
   G.p=G.ckpt;G.dir=1;G.cam=camT();G.buf={};G.d=curD();
   for(const e of G.ents)if(e.type==='foe'){if(!e.kind){e.alive=true;e.hp=e.max}else if(!G.beaten.has(e.pos)){e.hp=e.max;e.eng=0}e.t=0}
   saveRun();G.state='play';G.paused=true;
   showMsg('PARTY WIPED',`Your party was carried back to ${G.tnames[G.towns.indexOf(G.ckpt)]} and lost ${lost} gold. Monsters have returned.`,'TO TOWN',()=>enterTown())},1000)}
-function finish(){G.state='done';G.auto=false;hold=0;delete S.runs[G.si];sfx('win');
+function finish(){if(G.dyn){endDyn(true);return}G.state='done';G.auto=false;hold=0;delete S.runs[G.si];sfx('win');
  if(G.tower){const top=G.towerC+10;S.tower.best=Math.max(S.tower.best,top);S.tower.ckpt=Math.max(S.tower.ckpt,top);S.tower.at=top;save();setTimeout(()=>towerResults(top),700);return}
  S.cleared=Math.max(S.cleared,G.si+1);save();const r={si:G.si};setTimeout(()=>results(r),700)}
 
@@ -821,7 +906,7 @@ function castAb(m,id){const a=ABI[id];m.cds[id]=a.cd;if(m.fx.free&&Math.random()
  if(wears(m,'blood'))m.hp=Math.max(1,m.hp-m.s.hp*.05)}
 function tickAbilities(dt){const fight=!!FF();
  for(const m of G.mem){if(m.ko)continue;m.cast-=dt;m.agcd-=dt;
-  const rate=m.s.spd*(G.buf.haste>0?2:1)*(m.job==='black'&&pasOn('focusmana')?1.25:1)*(1+m.fx.cdr)*(wears(m,'blood')?2:1);
+  const rate=m.s.spd*(G.buf.haste>0?2:1)*(1+.06*pr(m,'focusmana'))*(1+m.fx.cdr)*(wears(m,'blood')?2:1);
   const list=eqAbs(m.h);for(const id of list){const a=ABI[id];if(!a||a.pas)continue;if(m.cds[id]==null)m.cds[id]=a.cd*.5;m.cds[id]-=dt*rate}
   if(!fight||m.agcd>0)continue;
   for(const id of list){const a=ABI[id];if(!a||a.pas||m.cds[id]>0)continue;if(wants(m.h.gam[id],a,m)){castAb(m,id);break}}
@@ -834,6 +919,7 @@ function update(dt){
  G.shake=Math.max(0,G.shake-dt*20);G.flash-=dt;
  for(const f of G.ents)if(f.type==='foe'){f.flash-=dt;f.kb*=.8;f.swing=Math.max(0,f.swing-dt);if(f.frail>0)f.frail-=dt}
  if(G.state!=='play'||G.paused){hud();return}
+ if(G.dyn){G.dtime-=dt;if(G.dtime<=0){G.dtime=0;hud();endDyn(false,"TIME'S UP");return}}
  if(G.resume>0&&!hold&&!G.auto){G.resume-=dt;if(G.resume<=0){G.resume=0;G.auto=true;holdT=0;hud()}}
  if(hold||G.auto){holdT-=dt;if(holdT<=0){holdT=TAP;step(hold||G.dir)}}
  G.gcd-=dt;G.hop-=dt;for(const k in G.buf)G.buf[k]-=dt;
@@ -841,10 +927,10 @@ function update(dt){
  tickAbilities(dt);if(G.state!=='play')return;
  const fa=foeAt(G.p+G.dir);
  if(ruleOn('rotate')){G.rotT+=dt;if(G.rotT>=5){G.rotT=0;const i=G.mem.findIndex(q=>!q.ko);if(i>=0&&alive().length>1){const [m]=G.mem.splice(i,1);G.mem.push(m);buildCards();pop('Rotate!',W/2,36,'#ff9af0')}}}
- if(fa)for(const m of alive()){const P=PET[m.job];if(!P)continue;m.petT=(m.petT||0)+dt*(m.job==='puppet'&&G.buf.overdrive>0?3:1);if(m.petT>=P[0]){m.petT=0;const d=Math.round(m.s[P[1]]*P[2]);m.dd=(m.dd||0)+d;if(d>0&&fa.alive){fa.flash=.08;hurtFoe(fa,d,false)}if(G.state!=='play')return}}
+ if(fa)for(const m of alive()){const P=PET[m.job];if(!P)continue;m.petT=(m.petT||0)+dt*(m.job==='puppet'&&G.buf.overdrive>0?3:1);if(m.petT>=P[0]){m.petT=0;const d=Math.round(m.s[P[1]]*P[2]*(1+.2*(pr(m,'p_pet')+pr(m,'p_avt')+pr(m,'p_aut'))));m.dd=(m.dd||0)+d;if(d>0&&fa.alive){fa.flash=.08;hurtFoe(fa,d,false)}if(G.state!=='play')return}}
  G.itemT=(G.itemT||0)-dt;if(G.itemT<=0&&autoItem())G.itemT=3;
- G.regT+=dt;if(G.regT>=1){G.regT=0;const wm=G.mem.find(q=>q.job==='white'&&!q.ko),vamp=ruleOn('vamp');
-  for(const m of alive()){if(!fa&&!vamp)healOne(m,m.s.hp*.02,true);if(G.buf.paeon>0)healOne(m,m.s.hp*.03,true);if(wm&&pasOn('regen'))healOne(m,wm.s.mag*.15+1,true)}}
+ G.regT+=dt;if(G.regT>=1){G.regT=0;const wm=alive().find(q=>pr(q,'regen')),vamp=ruleOn('vamp');
+  for(const m of alive()){if(!fa&&!vamp)healOne(m,m.s.hp*.02,true);if(G.buf.paeon>0)healOne(m,m.s.hp*.03,true);if(wm)healOne(m,wm.s.mag*.05*pr(wm,'regen')+1,true)}}
  for(const f of G.ents){if(f.type!=='foe')continue;
   if(!f.alive){if(!f.kind&&G.t-f.deadAt>30&&Math.abs(f.pos-G.p)>6){unNM(f);if(Math.random()<.03)nmify(f,G.tower?Math.floor(Math.random()*10):G.st.reg);f.alive=true;f.hp=f.max;f.t=0;f.stun=0}continue}
   if(G.mod==='regen'&&f.hp<f.max)f.hp=Math.min(f.max,f.hp+f.max*.03*dt);
@@ -863,7 +949,7 @@ function render(){X.save();
  for(const f of G.ents){if(f.type!=='foe'||!f.alive)continue;const sc=f.sc,wd=10*sc,face=f.pos>G.p,x=px(f.pos)+12-wd/2+f.kb-(face?1:-1)*f.swing*40;if(x<-wd-10||x>W+10)continue;
   if((f.kind||f.nm!=null)&&Math.abs(f.pos-G.p)<10)boss=f;const hh=SPR[f.k].length*sc,y=GY-hh-(f.fly?10+Math.sin(G.t*6+f.pos)*3:0);
   X.fillStyle='#0003';X.fillRect(x+2,GY-2,wd-4,3);
-  if(f.kind===1){X.fillStyle='#ff304030';X.fillRect(x-3,y-3,wd+6,hh+6)}if(f.nm!=null){X.fillStyle='#c040ff38';X.fillRect(x-3,y-3,wd+6,hh+6);if(boss!==f)txt(f.name,x+wd/2,y-14,'#ff9af0',5)}
+  if(f.kind===1){X.fillStyle='#ff304030';X.fillRect(x-3,y-3,wd+6,hh+6)}if(f.tk){X.fillStyle='#40e0ff40';X.fillRect(x-3,y-3,wd+6,hh+6);txt('⌛',x+wd/2,y-14,'#7fe0ff',6)}if(f.nm!=null){X.fillStyle='#c040ff38';X.fillRect(x-3,y-3,wd+6,hh+6);if(boss!==f)txt(f.name,x+wd/2,y-14,'#ff9af0',5)}
   spr(X,f.k,x,y,sc,f.pal,face,f.flash>0);
   if(f.stun>0)txt('zz',x+wd-4,y-2,'#7fe0ff',6);
   if(f===fa){const k=f.t/f.int;X.fillStyle='#000';X.fillRect(x+wd/2-10,y-7,20,3);X.fillStyle=k>.7?'#ff5a5a':'#ffcf3f';X.fillRect(x+wd/2-10,y-7,20*k,3)}
@@ -902,7 +988,7 @@ function buildCards(){if(!G)return;$('pty').innerHTML=G.mem.map(m=>`<div class="
  paint($('pty'));cards=[...$('pty').children].map(el=>({el,hb:el.querySelector('.bb i')}))}
 function hud(){if(!G)return;
  const sec=G.towns.filter(t=>G.p>=t).length;
- const sl=G.tower?'Tower · Floor '+floorAt(G.p):(G.si+1)+'. '+G.st.name+(S.cycle?' ★'+(S.cycle+1):'')+' · '+sec+'/'+SECS;if($('hStage').textContent!==sl)$('hStage').textContent=sl;
+ const sl=G.dyn?'Dynamis · '+Math.floor(G.dtime/60)+':'+String(Math.floor(G.dtime%60)).padStart(2,'0'):G.tower?'Tower · Floor '+floorAt(G.p):(G.si+1)+'. '+G.st.name+(S.cycle?' ★'+(S.cycle+1):'')+' · '+sec+'/'+SECS;if($('hStage').textContent!==sl)$('hStage').textContent=sl;
  $('hGold').textContent=nf(S.gold)+' G · P'+S.cons.potion+' F'+S.cons.feather+' E'+S.cons.elixir;
  G.mem.forEach((m,i)=>{const c=cards[i];if(!c)return;c.hb.style.width=(100*m.hp/m.s.hp)+'%';c.el.classList.toggle('cast',m.cast>0);c.el.classList.toggle('ko',m.ko)});
  const ib=$('itemBtn'),inT=G.towns.includes(G.p)&&!G.paused;if(ib.hidden===inT){ib.hidden=!inT;$('ctl').classList.toggle('town',inT)}
@@ -914,7 +1000,7 @@ let tab='world',selId=null,swapA=null,mode='world',fsel=null;
 function paint(root){for(const cv of root.querySelectorAll('canvas[data-s],canvas[data-h]')){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
  if(cv.dataset.h){const h=hero(cv.dataset.h);if(h)spr(c,h.job,0,0,1,skinPal(h))}else spr(c,cv.dataset.s,0,0,1,cv.dataset.p?JSON.parse(cv.dataset.p):null)}}
 const sockTxt=it=>(it.sock||[]).length?`<small>Sockets: ${it.sock.map(g=>g?`<span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span>`:'◇ empty').join(' · ')}</small>`:'';
-const itemRow=(it,btn,own)=>`<div class="it"><div><span style="color:${RAR[it.rar].c}">${it.name}</span>${own?` <span style="color:var(--mut)">· ${esc(own)}</span>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${setTxt(it.set)}</small>`:''}${it.relic?`<small style="color:#ff5a7a">Relic of the ${CLS[it.relic].name} · step ${S.relic[it.relic]||1}/3</small>`:''}${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}: ${RULES[it.rule].d}</small>`:''}${sockTxt(it)}<small>${RAR[it.rar].n} ${it.slot} · T${it.tier} · ${fmt(it.st)} · ${it.slot==='acc'?'anyone':JOBS.filter(j=>canUse(j,it)).map(j=>CLS[j].sh).join('/')}</small></div>${btn}</div>`;
+const itemRow=(it,btn,own)=>`<div class="it"><div><span style="color:${RAR[it.rar].c}">${it.name}</span>${own?` <span style="color:var(--mut)">· ${esc(own)}</span>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${setTxt(it.set)}</small>`:''}${it.relic?`<small style="color:#ff5a7a">Relic of the ${CLS[it.relic].name} · step ${S.relic[it.relic]||1}/3 · ${relicBonus(it.relic,S.relic[it.relic]||1)}</small>`:''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia · wear the armor and accessory: ${jsetTxt(it.jset)}</small>`:''}${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}: ${RULES[it.rule].d}</small>`:''}${sockTxt(it)}<small>${RAR[it.rar].n} ${it.slot} · T${it.tier} · ${fmt(it.st)} · ${it.slot==='acc'?'anyone':JOBS.filter(j=>canUse(j,it)).map(j=>CLS[j].sh).join('/')}</small></div>${btn}</div>`;
 function score(j,it){if(!it)return 0;const s=it.st,mel=MELEE.has(j)||j==='ranger'||j==='corsair',cas=['white','black','sage','summoner','scholar','geo','bard'].includes(j);
  return (s.atk||0)*(mel?2:cas?.2:1.2)+(s.mag||0)*(cas?2:mel?.2:1.2)+(s.def||0)*1.2+(s.hp||0)*.3+(s.spd||0)*60+(it.ab?8*it.tier:0)}
 function equip(h,itemId){const i=S.bag.findIndex(x=>x.id===itemId);if(i<0)return;const it=S.bag[i];if(!canUse(h.job,it))return;
@@ -925,7 +1011,7 @@ const priceMul=()=>gs(G?G.d:Math.min(S.cleared,NST-1)+S.cycle*NST);
 const salv=it=>Math.max(1,Math.round((it.tier+1)*[1,3,8,20,50][it.rar]/2));
 function salvage(it){S.shards+=salv(it);for(const g of it.sock||[])if(g)S.gems.push(g)}
 function findItem(id){for(const h of S.roster)for(const k of SLOTS)if(h.eq[k]&&h.eq[k].id===id)return{it:h.eq[k],h};const it=S.bag.find(x=>x.id===id);return it?{it,h:null}:null}
-const FC={rt:it=>Math.max(10,(progTier()-it.tier)*15),re:it=>it.tier*3+5,up:it=>(it.tier*8+10)*(it.rar+1),ab:it=>it.tier*5+8,un:it=>it.tier*2+3};
+const FC={rt:it=>Math.max(10,(progTier()+2-it.tier)*15),re:it=>it.tier*3+5,up:it=>(it.tier*8+10)*(it.rar+1),ab:it=>it.tier*5+8,un:it=>it.tier*2+3};
 function townStock(){const k=G.towns.indexOf(G.p);if(!G.stocks[k]){const t=Math.floor(G.d)+1,ts=Object.keys(IT),a=[];
   for(let i=0;i<6;i++)a.push(mkItem(pick(ts),Math.max(1,t-(Math.random()<.5?1:0)),0));a.push(mkItem(pick(ts),t,1));if(Math.random()<.35)a.push(mkItem(pick(ts),t,2));G.stocks[k]=a}return G.stocks[k]}
 function enterTown(){G.paused=true;G.auto=false;G.resume=0;hold=0;mode='town';tab='town';openOv()}
@@ -937,7 +1023,7 @@ function openOv(){$('ov').hidden=false;draw()}
 const canJob=()=>mode!=='pause';
 
 const PT=[['stats','STATS'],['jobs','JOBS'],['talents','TALENTS'],['skills','SKILLS'],['gear','GEAR']];
-let ptab='stats',gslot='weapon',reorder=false,editName=false;
+let skv='ab',ptab='stats',gslot='weapon',reorder=false,editName=false;
 const condSel=(h,id,a)=>a.pas?'':`<select data-gm="${id}" aria-label="When to cast ${a.n}">${CONDS.map(([k,t])=>`<option value="${k}" ${(h.gam[id]||'auto')===k?'selected':''}>${t}</option>`).join('')}</select>`;
 function diffTxt(it,cur){const ks=new Set([...Object.keys(it.st),...Object.keys(cur?cur.st:{})]);return [...ks].map(k=>{const d=(it.st[k]||0)-(cur&&cur.st[k]||0);if(!d)return '';const v=k==='spd'?Math.round(d*100)+'%':nf(d);return `<span class="${d>0?'ok':'bad'}">${k.toUpperCase()}${d>0?'+':''}${v}</span>`}).filter(Boolean).join(' ')||'<span style="color:var(--mut)">same stats</span>'}
 function heroCard(x){const act=S.active.includes(x.id);
@@ -975,6 +1061,17 @@ function partyTab(){
   <div class="tal">${TAL[h.job].map((br,bi)=>`<div class="br"><b>${br[0]}</b>${br[1].map((nd,ni)=>tnode(h,bi*3+ni,nd,ni?(tr[bi*3+ni-1]||0):2)).join('')}</div>`).join('')}</div>
   <div class="br mast"><b>Mastery ${lv<60?'· opens at Lv 60':''}</b><div class="tal3">${MAST.map((nd,ni)=>tnode(h,6+ni,nd,ni?(tr[5+ni]||0):2)).join('')}</div></div>
   <div class="para ${lv<80?'lock':''}"><div><b>Paragon</b> <span class="pips">${tr[9]||0}</span><small>${lv<80?'Opens at Lv 80. ':''}Every point: +1% HP, attack, defense and magic. No cap, so spare points always count.</small></div><div class="ud"><button data-tn="9" ${lv>=80&&free>0?'':'disabled'}>+1</button><button data-tall="1" ${lv>=80&&free>0?'':'disabled'}>All ${free}</button></div></div>`}
+ else if(ptab==='skills'&&skv==='pa'){
+  fillPassives(h);const l=eqPas(h),np=pslotsFor(lv),jp=h.jp||{};
+  const prow=(id,on)=>{const q=PSI[id],r=h.pr[id]||1,c=pCost(r),cross=q.c!==h.job;
+   return `<div class="sk ${on?'':'off'}"><div class="skt"><b>${q.n} <span class="pips">${'●'.repeat(r)}${'○'.repeat(PMAX-r)}</span></b>${cross?`<span class="hint">${CLS[q.c].sh}</span>`:''}${on?`<span class="ud"><button class="alt" data-pr="${id}" aria-label="Remove">✕</button></span>`:''}</div><p class="hint">${q.d}</p>
+    <div class="row2 tight">${r<PMAX?`<button class="btn" data-pu="${id}" ${(jp[q.c]||0)>=c?'':'disabled'}>Rank ${r+1}: ${c} ${CLS[q.c].sh} JP</button>`:'<span class="hint">Max rank</span>'}${on?'':`<button class="btn alt" data-pe="${id}" ${l.length>=np?'disabled':''}>Equip</button>`}</div></div>`};
+  const own=pAvail(h).filter(id=>!l.includes(id)),cr=pCross(h).filter(id=>!l.includes(id));
+  body=`<div class="seg2" style="margin-bottom:8px"><button data-sv2="ab">ABILITIES</button><button data-sv2="pa" class="on">PASSIVES</button></div>
+  <p class="hint">Passives work all the time and have their own slots: ${l.length}/${np}${np<5?' (next at Lv '+(np===2?30:np===3?60:90)+')':''}. Rank them up with Job Points (JP), earned by every kill on that job. ${CLS[h.job].sh} JP: <b style="color:var(--acc)">${nf(jp[h.job]||0)}</b></p>
+  ${l.map(id=>prow(id,true)).join('')||'<div class="sk empty">No passives equipped</div>'}
+  ${own.length?`<div class="lab">${c.name} passives</div>${own.map(id=>prow(id,false)).join('')}`:''}
+  <div class="lab">Cross-class passives${cr.length?'':' · master another job (Lv '+MASTER+') to unlock its passives'}</div>${cr.map(id=>prow(id,false)).join('')}`}
  else if(ptab==='skills'){
   const eq=h.jab[h.job]||[],gsrc={};for(const k of SLOTS){const it=h.eq[k];if(it&&it.ab)gsrc[it.ab]=it}
   const slotsHtml=Array.from({length:n},(_,i)=>{const id=eq[i];if(!id)return `<div class="sk empty">Slot ${i+1} · empty — pick one below</div>`;const a=ABI[id];
@@ -985,7 +1082,7 @@ function partyTab(){
   const cross=ms.length?`<div class="lab">Cross-class slot</div>${h.cross?`<div class="sk"><div class="skt"><b>${ABI[h.cross].n}</b><span class="hint">${CLS[ABI[h.cross].c].sh}</span><span class="ud"><button class="alt" data-cx="1" aria-label="Remove">✕</button></span></div><p class="hint">${ABI[h.cross].d}</p>${condSel(h,h.cross,ABI[h.cross])}</div>`:'<div class="sk empty">Empty — pick from a mastered job below</div>'}
    <div class="picks">${cav.filter(id=>id!==h.cross).map(id=>{const a=ABI[id];return `<button class="pk" data-ce="${id}"><b>${a.n}</b><small>${CLS[a.c].sh} · ${a.pas?'passive':a.cd+'s'} · ${a.d}</small></button>`}).join('')}</div>`
    :`<p class="hint">Master another job (Lv ${MASTER}) to unlock a cross-class slot.</p>`;
-  body=`<p class="hint">Top slot casts first. Each one fires on its own in combat; the menu under it sets when.${n<5?' Next slot at Lv '+(n===2?6:n===3?12:30)+'.':''}</p>${slotsHtml}
+  body=`<div class="seg2" style="margin-bottom:8px"><button data-sv2="ab" class="on">ABILITIES</button><button data-sv2="pa">PASSIVES</button></div><p class="hint">Top slot casts first. Each one fires on its own in combat; the menu under it sets when.${n<5?' Next slot at Lv '+(n===2?6:n===3?12:30)+'.':''}</p>${slotsHtml}
   <div class="lab">Available</div><div class="picks">${pool||'<p class="hint">Everything is equipped.</p>'}</div>${cross}`}
  else{
   const cur=h.eq[gslot],bag=S.bag.filter(it=>it.slot===gslot&&canUse(h.job,it)).sort((a,b)=>score(h.job,b)-score(h.job,a));
@@ -1013,7 +1110,7 @@ function forgeTab(){const all=[];for(const h of S.roster)for(const k of SLOTS)if
  if(sel){const it=sel.it,cost=k=>FC[k](it),b=(k,lab,ok=true)=>`<button class="btn" data-fx="${k}" ${ok&&S.shards>=cost(k)?'':'disabled'}>${lab} ${cost(k)}◈</button>`;
   const socks=(it.sock||[]).map((g,i)=>g?`<div class="it"><div><span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span></div><button class="alt" data-un="${i}" ${S.shards>=FC.un(it)?'':'disabled'}>Remove ${FC.un(it)}◈</button></div>`
    :`<div class="it"><div>◇ Empty socket<small>${S.gems.length?'Choose a gem:':'No gems yet. Elites and bosses drop them.'}</small><div class="row2">${gemStacks().map(st=>`<button class="btn alt" data-in="${i}:${st.ids[0]}" style="min-height:34px;color:${GEM[st.gem].c}">${gemTxt(st)} ×${st.ids.length}</button>`).join('')}</div></div></div>`).join('');
-  panel=`${itemRow(it,'',sel.h&&sel.h.name)}<div class="row2">${it.relic?b('rt','Retemper to T'+progTier(),it.tier<progTier()):b('re','Reroll stats')+b('up','Upgrade rarity',it.rar<3)+b('ab','Reroll ✦',it.rar>=2)}</div>${socks?`<div class="list">${socks}</div>`:'<p class="tiny">Only Rare (1) and Legendary (2) gear has sockets. Upgrade rarity to add them.</p>'}`}
+  panel=`${itemRow(it,'',sel.h&&sel.h.name)}<div class="row2">${it.relic?b('rt','Retemper to T'+(progTier()+2),it.tier<progTier()+2):b('re','Reroll stats')+b('up','Upgrade rarity',it.rar<3)+b('ab','Reroll ✦',it.rar>=2)}</div>${socks?`<div class="list">${socks}</div>`:'<p class="tiny">Only Rare (1) and Legendary (2) gear has sockets. Upgrade rarity to add them.</p>'}`}
  const gstk=gemStacks(),gems=gstk.length?`${S.gems.length} gems in ${gstk.length} stacks`:'none yet';
  const gemList=gstk.length?`<h2>Gem pouch · fuse 3 of the same gem into one 3 tiers higher</h2><div class="list">${gstk.map(st=>`<div class="it"><div><span style="color:${GEM[st.gem].c}">◆ ${gemTxt(st)}</span> <b style="color:var(--acc)">×${st.ids.length}</b></div><div class="ud"><button data-fz="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>Fuse 3</button><button class="alt" data-fza="${st.gem}:${st.tier}" ${st.ids.length>=3?'':'disabled'}>All</button></div></div>`).join('')}</div>`:'';
  return `<div class="pow">Shards <b style="color:#9fd0ff">${S.shards} ◈</b> · salvage gear in the Town tab to get more.<br>Gems: ${gems}</div>
@@ -1049,18 +1146,13 @@ function logTab(){
  <h2>Notorious Monsters · ${Object.keys(S.nmLog).length}/${NMS.length} found</h2><div class="list">${nms}</div>
  <h2>Relic weapons · forge them at any town</h2><div class="chips2">${rel}</div>
  <h2>Bestiary · every rank adds 3% damage against that monster</h2><div class="list">${best}</div>`}
-function relicSection(){const act=activeHeroes(),jobs=[...new Set(act.map(h=>h.job))];
- return `<h2>Relic weapons · one per job, three steps, built from Notorious Monster materials</h2><div class="list">${jobs.map(j=>{const st=S.relic[j]||0,nx=st+1,R0=RELIC_STEP[nx];
-  if(st>=3){const it=relicItem(j);return `<div class="it"><div><span style="color:#ff5a7a">Mythic ${RELIC_N[j]}</span><small>${CLS[j].name} relic complete${it?' · T'+it.tier:''}. Retemper it at the workbench to match new tiers.</small></div></div>`}
-  const rg=relicReg(j,nx),have=S.mats[rg],gold=Math.round(200*gs(progTier())*nx),ok=have>=R0.mats&&S.shards>=R0.sh&&S.gold>=gold&&(st===0||relicItem(j));
-  return `<div class="it"><div><span style="color:#ff5a7a">${R0.nm}${RELIC_N[j]}</span> <span class="hint">${CLS[j].sh} step ${nx}/3</span><small>${MATS[rg]} ${have}/${R0.mats} · ${R0.sh}◈ · ${nf(gold)} G${st&&!relicItem(j)?' · the current relic must be in your bag or equipped':''}</small><small>Signature: ${ABI['sig_'+j].n} — ${ABI['sig_'+j].d}</small></div><button data-rc="${j}" ${ok?'':'disabled'}>${st?'Upgrade':'Forge'}</button></div>`}).join('')}</div>`}
 function relicItem(j){for(const h of S.roster)for(const k of SLOTS){const it=h.eq[k];if(it&&it.relic===j)return it}return S.bag.find(it=>it.relic===j)}
-function forgeRelic(j){const st=S.relic[j]||0,nx=st+1,R0=RELIC_STEP[nx];if(!R0)return;const rg=relicReg(j,nx),gold=Math.round(200*gs(progTier())*nx);
- if(S.mats[rg]<R0.mats||S.shards<R0.sh||S.gold<gold)return;const old=relicItem(j);if(st&&!old)return;
- S.mats[rg]-=R0.mats;S.shards-=R0.sh;S.gold-=gold;S.relic[j]=nx;
+function forgeRelic(j){const st=S.relic[j]||0,nx=st+1,R0=RELIC_STEP[nx];if(!R0)return;const rg=relicReg(j,nx),cur=Object.entries(R0.cur);
+ if(S.mats[rg]<R0.mats||S.shards<R0.sh||!cur.every(([k,v])=>S.dcoin[k]>=v))return;const old=relicItem(j);if(st&&!old)return;
+ S.mats[rg]-=R0.mats;S.shards-=R0.sh;for(const [k,v] of cur)S.dcoin[k]-=v;S.relic[j]=nx;
  const it=old||{id:S.nid++,type:CLS[j].ew,slot:'weapon',relic:j,rar:4,sock:[null,null,null]};
  temper(it);if(!old)S.bag.push(it);for(const h of S.roster)if(SLOTS.some(k=>h.eq[k]===it))fillAbilities(h);save()}
-function temper(it){const j=it.relic,n=mkItem(it.type,progTier(),4),m=RELIC_STEP[S.relic[j]||1].mul;it.tier=progTier();it.st={};for(const k in n.st)it.st[k]=k==='spd'?n.st[k]:Math.round(n.st[k]*m);it.ab='sig_'+j;it.name=RELIC_STEP[S.relic[j]||1].nm+RELIC_N[j]}
+function temper(it){const j=it.relic,n=mkItem(it.type,progTier()+2,4),m=RELIC_STEP[S.relic[j]||1].mul;it.tier=progTier()+2;it.st={};for(const k in n.st)it.st[k]=k==='spd'?n.st[k]:Math.round(n.st[k]*m);it.ab='sig_'+j;it.name=RELIC_STEP[S.relic[j]||1].nm+RELIC_N[j]}
 function towerCard(){if(S.cleared<10)return `<div class="pow" style="opacity:.6">The Endless Tower opens after you defeat the 10th boss.</div>`;
  const cps=[];for(let c=0;c<=S.tower.ckpt;c+=10)cps.push(c);const at=Math.min(S.tower.at,S.tower.ckpt),r=S.runs.tower;
  return `<div class="tw"><div><b>ENDLESS TOWER</b><small>Best floor ${S.tower.best} · climbing from floor ${at+1}${r&&r.c===at?' (in progress)':''}</small><small>This week: <span style="color:#ff9af0">${WMOD.n}</span> — ${WMOD.d}</small><small>Floor guardians drop gear 2 tiers above the floor. Mythic gear can drop from floor 50.</small></div>
@@ -1069,13 +1161,61 @@ function towerResults(top){const O=$('ov');O.hidden=false;
  O.innerHTML=`<div class="pn res"><h1>FLOOR ${top} CLEARED</h1><p>The Warden falls. Checkpoint saved at floor ${top}.</p><p>Best: floor ${S.tower.best}</p>
  <div class="row"><button id="rm">WORLD MAP</button><button class="go" id="rn2">CLIMB ON ▶</button></div></div>`;
  $('rm').onclick=toWorld;$('rn2').onclick=()=>startRun('tower');$('rn2').focus()}
+/* ---------- Relics tab, Dynamis card and results ---------- */
+let rfilter='party';
+const coinTxt=c=>Object.entries(c).map(([k,v])=>v+' '+COIN[k]+(v===1?'':'s')).join(' + ');
+function relicsTab(){const c=S.dcoin,act=new Set(activeHeroes().map(h=>h.job));
+ const jobs=JOBS.filter(j=>rfilter==='all'||act.has(j)).sort((a,b)=>(S.relic[b]||0)-(S.relic[a]||0));
+ const ex=(f,t,n,lab)=>`<button class="btn alt" data-ex="${f}${t}" ${c[f]>=n?'':'disabled'}>${lab}</button>`;
+ const rows=jobs.map(j=>{const st=S.relic[j]||0,nx=st+1,R0=RELIC_STEP[nx];
+  if(st>=3){const it=relicItem(j);return `<div class="it"><div><span style="color:#ff5a7a">Mythic ${RELIC_N[j]}</span> <span class="hint">${CLS[j].sh} ★★★</span><small>Complete${it?' · T'+it.tier:''}. Retemper it at the Forge workbench to keep up with new tiers.</small><small>${relicBonus(j,3)}</small></div></div>`}
+  const rg=relicReg(j,nx),have=S.mats[rg],cur=Object.entries(R0.cur),ok=have>=R0.mats&&S.shards>=R0.sh&&cur.every(([k,v])=>c[k]>=v)&&(st===0||relicItem(j));
+  return `<div class="it"><div><span style="color:#ff5a7a">${R0.nm}${RELIC_N[j]}</span> <span class="hint">${CLS[j].sh} ${'★'.repeat(st)}${'☆'.repeat(3-st)}</span>
+   <small>Needs ${MATS[rg]} ${have}/${R0.mats} · ${cur.map(([k,v])=>`${COIN[k]} ${c[k]}/${v}`).join(' · ')} · ${R0.sh}◈${st&&!relicItem(j)?' · the current relic must be in your bag or equipped':''}</small>
+   <small>Step ${nx}: ${relicBonus(j,nx)}</small><small>${ABI['sig_'+j].n} — ${ABI['sig_'+j].d}</small></div><button data-rc="${j}" ${ok?'':'disabled'}>${st?'Upgrade':'Forge'}</button></div>`}).join('');
+ const regalia=[...act].map(j=>`<span class="chip on">${CLS[j].sh}: ${jsetTxt(j)}</span>`).join('');
+ return `<div class="pow">Dynamis coins: <b style="color:#e8a060">${nf(c.b)} Bronze</b> · <b style="color:#d0d8e8">${nf(c.s)} Silver</b> · <b style="color:#ffd040">${nf(c.g)} Gold</b> · ${nf(S.shards)}◈<br>Coins drop only in Dynamis. Region materials come from Notorious Monsters.</div>
+ <div class="row2">${ex('b','s',100,'100 Bronze → 1 Silver')}${ex('s','g',100,'100 Silver → 1 Gold')}${ex('s','b',1,'1 Silver → 100 Bronze')}${ex('g','s',1,'1 Gold → 100 Silver')}</div>
+ <h2>Relic weapons · three steps · a Relic sits 2 tiers above your gear</h2>
+ <div class="seg2" style="margin-bottom:8px"><button data-rf="party" class="${rfilter==='party'?'on':''}">PARTY JOBS</button><button data-rf="all" class="${rfilter==='all'?'on':''}">ALL 23 JOBS</button></div>
+ <div class="list">${rows||'<p class="tiny">No jobs to show.</p>'}</div>
+ <h2>Regalia sets · Dynamis drops an armor and accessory for each job; wear both on that job</h2><div class="chips2">${regalia}</div>`}
+function relicBonus(j,st){const main=['black','white','sage','summoner','scholar','geo','bard'].includes(j)?'magic':'attack';return `+${[0,15,25,40][st]}% ${main}, +${[0,10,15,25][st]}% ability damage, art at ${SIGM(j,st)}x`}
+function dynCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Dynamis opens after you defeat all ${NST} bosses.</div>`;
+ const z=Math.min(S.dynAt||0,S.dynClr||0);
+ return `<div class="tw dyn"><div><b>DYNAMIS</b><small>A ${DYN_TIME/60}-minute raid. Hourglass fiends add a minute when defeated. Monsters drop Bronze, Silver and Gold coins for Relics, and job Regalia armor.</small><small>Beat a zone's lord to open the next.</small></div>
+  <div class="row2 tight">${DYN.map((D,i)=>`<button class="btn ${i===z?'':'alt'}" data-dz="${i}" ${i>(S.dynClr||0)?'disabled':''}>${D.n.replace('Dynamis - ','')}</button>`).join('')}<button class="btn" id="dyn">ENTER ▶</button></div></div>`}
+function dynResults(r){const O=$('ov');O.hidden=false;
+ O.innerHTML=`<div class="pn res"><h1>${r.win?'LORD DEFEATED!':r.why}</h1><p>${DYN[r.z].n}</p><p>Coins: ${coinTxt(r.gain)||'none'}</p>
+ ${r.pieces.length?`<h2>Regalia</h2><div class="list">${r.pieces.map(it=>itemRow(it,'')).join('')}</div>`:'<p style="color:var(--mut)">No Regalia this run.</p>'}
+ ${r.win&&r.z+1<DYN.length&&r.opened?`<p style="color:#ff9af0">${DYN[r.z+1].n} is open.</p>`:''}
+ <div class="row"><button id="rm">WORLD MAP</button><button class="go" id="rn2">RUN AGAIN ▶</button></div></div>`;
+ $('rm').onclick=toWorld;$('rn2').onclick=()=>{S.dynAt=r.z;startRun('dyn')};$('rn2').focus()}
+function genDyn(z){const D=DYN[z],R=Math.random,ents=[],towns=[2],st=DYN_ST(z),d=D.d+S.cycle*NST;let pos=8;
+ for(let k=0;k<3;k++){const end=pos+90;let last=pos-2;
+  for(let i=pos;i<end-5;i++){const r=R();if(r<.38&&i-last>=2){const f=Object.assign(makeFoe(pick(st.foes),i,d+k*.5,0,st),{home:i});if(R()<.06){f.tk=1;f.name='Hourglass Fiend'}ents.push(f);last=i}else if(r<.40)ents.push({type:'chest',pos:i})}
+  if(k<2){const e=makeFoe(pick(st.foes),end-2,d+k*.5+.5,1,st);e.name='Dynamis Knight';ents.push(e);pos=end+2}
+  else{const b=makeFoe(st.boss,end-2,d+1.5,2,st);b.name=D.lord;ents.push(b);pos=end+2}}
+ return{ents,towns,goal:pos,len:pos+1}}
+const DYN_ST=z=>{const g=REG[DYN[z].reg];return Object.assign({},g,{name:DYN[z].n,sky:['#14000c','#4a103a'],far:'#2a0820',near:'#3a1030',reg:DYN[z].reg,foes:g.foes,boss:'behemoth',bossName:DYN[z].lord,bossPal:{g:'#3a1040',b:'#200820',y:'#ff40a0',r:'#ffe040',k:'#000000'}})};
+function endDyn(win,why){if(G.state==='done')return;G.state='done';G.auto=false;hold=0;sfx(win?'win':'lose');let opened=false;
+ if(win&&G.dz>=(S.dynClr||0)&&G.dz+1<DYN.length){S.dynClr=G.dz+1;opened=true}
+ if(win){S.dcoin.s+=10;G.dgain.s=(G.dgain.s||0)+10}save();const r={win,why,z:G.dz,gain:G.dgain,pieces:G.dpieces,opened};setTimeout(()=>dynResults(r),800)}
+function dynDrops(f){const add=(k,n)=>{if(!n)return;S.dcoin[k]+=n;G.dgain[k]=(G.dgain[k]||0)+n};const x=px(f.pos)+12,b=f.kind===2,e=f.kind===1;
+ add('b',b?40:e?15:(Math.random()<.6?1+Math.floor(Math.random()*3):0));
+ const sv=b?5:e?(Math.random()<.5?1+Math.floor(Math.random()*2):0):(Math.random()<.03?1:0);add('s',sv);if(sv)pop('+'+sv+' Silver',x,GY-58,'#d0d8e8');
+ const gd=b?(Math.random()<.25?1:0):e?(Math.random()<.04?1:0):(Math.random()<.003?1:0);add('g',gd);if(gd)pop('GOLD COIN!',W/2,30,'#ffd040');
+ if(f.tk){G.dtime=Math.min(1800,G.dtime+60);pop('+1:00',W/2,40,'#7fe0ff');sfx('lvl')}
+ const pc=b?2:e?(Math.random()<.15?1:0):(Math.random()<.006?1:0);
+ for(let i=0;i<pc;i++){const jobs=activeHeroes().map(h=>h.job),j=Math.random()<.7?pick(jobs):pick(JOBS),sl=Math.random()<.5?'armor':'acc',ty=sl==='armor'?CLS[j].ea:pick(['ring','amulet','bracer','charm','boots']);
+  const it=mkItem(ty,Math.floor(G.d)+2,3);delete it.rule;it.jset=j;it.name=CLS[j].name+' Regalia '+IT[ty].n;addLoot(it);G.dpieces.push(it);pop(it.name,x,GY-70,'#ff9af0');sfx('loot')}}
 function worldTab(){const pw=power();
  const btn=STAGES.map((s,i)=>{const se=i+S.cycle*NST,rq=expDps(se+1),cls=pw>=rq?'ok':pw>=rq*.8?'meh':'bad',r=S.runs[i];
   const prog=r?Math.round(100*r.p/(genLen(i)))+'% explored':i<S.cleared?'Cleared · farm it any time':'Not started';
   return `<button class="${S.stage===i?'sel':''}" data-s="${i}" ${i>S.cleared?'disabled':''}>${i+1}. ${s.name} ${i<S.cleared?'<span class="ok">✓</span>':''}<small>${i>S.cleared?'Defeat the previous boss to unlock':prog}</small><small>Boss ${s.bossName} needs <span class="${cls}">~${nf(rq)} power</span></small></button>`});
  const stg=REG.map((g,r)=>r*5>S.cleared?`<h2 style="opacity:.5">Region ${r+1} · ${g.names[0]} · locked</h2>`:`<h2>Region ${r+1} · ${g.names[0]}</h2><div class="st">${btn.slice(r*5,r*5+5).join('')}</div>`).join('');
  const si=Math.min(S.stage,S.cleared,NST-1),rq=expDps(si+S.cycle*NST+1),r=S.runs[si];
- return towerCard()+`<div class="pow">Party power <b class="${pw>=rq?'ok':pw>=rq*.8?'meh':'bad'}">${nf(pw)}</b> (${S.active.length} heroes) · ${STAGES[si].bossName} needs ~${nf(rq)}.<br>${pw>=rq?'Strong enough for this boss.':pw>=rq*.8?'Close. Good abilities and items could carry you.':'Too weak for this boss yet. Grind, farm gear, and upgrade at the towns.'}</div>
+ return towerCard()+dynCard()+`<div class="pow">Party power <b class="${pw>=rq?'ok':pw>=rq*.8?'meh':'bad'}">${nf(pw)}</b> (${S.active.length} heroes) · ${STAGES[si].bossName} needs ~${nf(rq)}.<br>${pw>=rq?'Strong enough for this boss.':pw>=rq*.8?'Close. Good abilities and items could carry you.':'Too weak for this boss yet. Grind, farm gear, and upgrade at the towns.'}</div>
  <button class="big" id="start" style="position:sticky;top:60px;z-index:2">${r?'CONTINUE':'ENTER'} ${STAGES[si].name.toUpperCase()} ▶</button>
  ${r?`<button class="btn alt" id="restart" style="margin-top:10px;width:100%">Restart ${STAGES[si].name} from the first town</button>`:''}
  ${S.cleared>=NST?`<button class="big" id="cyc" style="background:#7a3fd8">BEGIN CYCLE ${S.cycle+2} ▶<br><small style="font-size:8px">Harder foes and higher gear tiers. Keeps everything else.</small></button>`:''}
@@ -1084,9 +1224,9 @@ function worldTab(){const pw=power();
 
 function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.querySelector('.strip').scrollLeft:0;let body='',tabs='';const T2=(k,l)=>`<button data-t="${k}" class="${tab===k?'on':''}">${l}</button>`;
  if(mode==='world'){tabs=T2('world','WORLD')+T2('party','PARTY')+T2('camp','CAMP')+T2('log','LOG');body=tab==='world'?worldTab():tab==='camp'?campTab():tab==='log'?logTab():partyTab()}
- else if(mode==='town'){tabs=T2('town','TOWN')+T2('forge','FORGE')+T2('party','PARTY')+`<button class="x" id="leave">LEAVE ▶</button>`;body=tab==='town'?townTab():tab==='forge'?relicSection()+forgeTab():partyTab()}
+ else if(mode==='town'){tabs=T2('town','TOWN')+T2('forge','FORGE')+T2('relics','RELICS')+T2('party','PARTY')+`<button class="x" id="leave">LEAVE ▶</button>`;body=tab==='town'?townTab():tab==='forge'?forgeTab():tab==='relics'?relicsTab():partyTab()}
  else{tabs=T2('party','PARTY')+`<button id="wmap">WORLD MAP</button><button class="x" id="leave">RESUME ▶</button>`;body=partyTab()}
- const title=mode==='town'?(G.tower?'TOWER CAMP':G.tnames[G.towns.indexOf(G.p)]):mode==='pause'?'PAUSED':'MINUTE JOBS';
+ const title=mode==='town'?(G.dyn?'DYNAMIS CAMP':G.tower?'TOWER CAMP':G.tnames[G.towns.indexOf(G.p)]):mode==='pause'?'PAUSED':'MINUTE JOBS';
  O.innerHTML=`<div class="pn"><div class="top"><div><h1>${title}</h1><p class="sub">${mode==='world'?'A party of heroes. One long road. One button.':G?G.st.name+' · power '+nf(power()):''}</p></div><div class="gold">${nf(S.gold)} G · ${nf(S.shards)}◈<br><button class="mute" id="mute">${S.mute?'Sound off':'Sound on'}</button></div></div>
  <div class="tabs">${tabs}</div>${body}</div>`;
  paint(O);O.scrollTop=y;{const st=O.querySelector('.strip');if(st)st.scrollLeft=sx}
@@ -1106,6 +1246,13 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-col]',b=>{const id=b.dataset.col,e=S.exp[id],h=hero(id);if(!e||Date.now()<e.end||!h)return;const r=expReward(h,e.hours);delete S.exp[id];S.gold+=r.gold;S.shards+=r.shards;for(const k in r.mats)S.mats[k]+=r.mats[k];S.gems.push(...r.gems);r.items.forEach(it=>{if(S.bag.length<99)S.bag.push(it)});save();sfx('loot');
   showMsg(esc(h.name)+' IS BACK',`+${nf(r.gold)} G · +${r.shards}◈<br>${Object.entries(r.mats).map(([k,v])=>MATS[k]+' ×'+v).join(' · ')}${r.gems.length?'<br>'+r.gems.map(gemTxt).join(' · '):''}${r.items.length?'<br>'+r.items.map(it=>it.name).join(' · '):''}`,'NICE',()=>{openOv()})});
  on('[data-rc]',b=>{forgeRelic(b.dataset.rc);sfx('lvl');draw()});
+ on('[data-rf]',b=>{rfilter=b.dataset.rf;draw()});
+ on('[data-ex]',b=>{const [f,t]=b.dataset.ex.split(''),c=S.dcoin,up=(f==='b'&&t==='s')||(f==='s'&&t==='g');if(up&&c[f]>=100){c[f]-=100;c[t]++}else if(!up&&c[f]>=1){c[f]--;c[t]+=100}save();sfx('coin');draw()});
+ on('[data-dz]',b=>{S.dynAt=+b.dataset.dz;save();draw()});if($('dyn'))$('dyn').onclick=()=>startRun('dyn');
+ on('[data-sv2]',b=>{skv=b.dataset.sv2;draw()});
+ on('[data-pe]',b=>{const h=H(),l=eqPas(h);if(l.length<pslotsFor(jl(h))){h.jpas[h.job]=[...l,b.dataset.pe];save();draw()}});
+ on('[data-pr]',b=>{const h=H();h.jpas[h.job]=eqPas(h).filter(x=>x!==b.dataset.pr);save();draw()});
+ on('[data-pu]',b=>{const h=H(),id=b.dataset.pu,q=PSI[id],r=h.pr[id]||1,c=pCost(r);if(r<PMAX&&(h.jp[q.c]||0)>=c){h.jp[q.c]-=c;h.pr[id]=r+1;save();sfx('lvl');draw()}});
  if($('cyc'))$('cyc').onclick=()=>{S.cycle++;S.cleared=0;S.stage=0;S.runs={};for(const k in EXP)delete EXP[k];save();draw()};
  on('[data-o]',b=>{const id=b.dataset.o,ia=S.active.indexOf(id);
   if(reorder&&ia>=0){if(swapA&&swapA!==id){const a=S.active.indexOf(swapA);[S.active[a],S.active[ia]]=[S.active[ia],S.active[a]];swapA=null;save()}else swapA=swapA===id?null:id}
@@ -1184,7 +1331,9 @@ if(document.fonts)document.fonts.ready.then(()=>{if(!$('ov').hidden)paint($('ov'
 
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(S&&S.v===4)migrate(S);
-if(S&&S.v===5){S.mats=S.mats||Array(10).fill(0);S.merits=S.merits||{pts:0,xp:0,r:{}};S.exp=S.exp||{};S.tower=S.tower||{best:0,ckpt:0,at:0};S.kills=S.kills||{};S.nmLog=S.nmLog||{};S.relic=S.relic||{};for(const h of S.roster)for(const j in h.jobs)if(h.jobs[j].lv>CAP)h.jobs[j].lv=CAP}
+if(S&&S.v===5){if(typeof S.stage!=='number')S.stage=0;S.dcoin=S.dcoin||{b:0,s:0,g:0};S.dynClr=S.dynClr||0;S.dynAt=S.dynAt||0;
+ if(!S.relicV2){S.relicV2=1;S.relic={};S.bag=S.bag.filter(it=>!it.relic);for(const h of S.roster)for(const k of SLOTS)if(h.eq[k]&&h.eq[k].relic)h.eq[k]=null}
+S.mats=S.mats||Array(10).fill(0);S.merits=S.merits||{pts:0,xp:0,r:{}};S.exp=S.exp||{};S.tower=S.tower||{best:0,ckpt:0,at:0};S.kills=S.kills||{};S.nmLog=S.nmLog||{};S.relic=S.relic||{};for(const h of S.roster)for(const j in h.jobs)if(h.jobs[j].lv>CAP)h.jobs[j].lv=CAP}
 if(!S||S.v!==5)fresh();
 for(const h of S.roster)fillAbilities(h);
 save();
