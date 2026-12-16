@@ -1202,7 +1202,7 @@ function wipe(){if(G.ev){endEv(false,'PARTY WIPED');return}if(G.dyn){endDyn(fals
   G.p=G.ckpt;G.dir=1;G.cam=camT();G.buf={};G.d=curD();
   for(const e of G.ents)if(e.type==='foe'){if(!e.kind){e.alive=true;e.hp=e.max}else if(!G.beaten.has(e.pos)){e.hp=e.max;e.eng=0}e.t=0}
   saveRun();G.state='play';G.paused=true;
-  showMsg('PARTY WIPED',`Your party was carried back to ${G.tnames[G.towns.indexOf(G.ckpt)]} and lost ${lost} gold. Monsters have returned.`,'TO TOWN',()=>enterTown())},1000)}
+  showMsg('PARTY WIPED',`Your party was carried back to ${G.tnames[G.towns.indexOf(G.ckpt)]} and lost ${lost} gold. Monsters have returned.${S.autoC&&!G.tower?' Auto-continue stopped here.':''}`,'TO TOWN',()=>enterTown())},1000)}
 function finish(){if(G.ev==='asl')aWin();if(G.ev==='nyz')for(const q of G.secs)if(!q.done)nyClear(q);if(G.ev){endEv(true);return}if(G.dyn){endDyn(true);return}G.state='done';G.auto=false;hold=0;delete S.runs[G.si];sfx('win');
  if(G.tower){const top=G.towerC+10;bump('tower',10);S.tower.best=Math.max(S.tower.best,top);S.tower.ckpt=Math.max(S.tower.ckpt,top);S.tower.at=top;save();setTimeout(()=>towerResults(top),700);return}
  S.cleared=Math.max(S.cleared,G.si+1);save();const r={si:G.si};setTimeout(()=>results(r),700)}
@@ -1948,6 +1948,7 @@ function worldTab(){const pw=power();
  const curR=Math.floor(Math.min(S.stage,NST-1)/5);const stg=REG.map((g,r)=>r*5>S.cleared?`<div class="reg lk">Region ${r+1} · ${g.names[0]} · 🔒</div>`:`<details class="reg" data-k="reg${r}" ${r===curR?'open':''}><summary>Region ${r+1} · ${g.names[0]} <small>${Math.max(0,Math.min(5,S.cleared-r*5))}/5 cleared</small></summary><div class="st">${btn.slice(r*5,r*5+5).join('')}</div></details>`).join('');
  const si=Math.min(S.stage,S.cleared,NST-1),rq=expDps(si+S.cycle*NST+1),r=S.runs[si];
  return alertsHtml()+`<div class="pow">Party power <b class="${pw>=rq?'ok':pw>=rq*.8?'meh':'bad'}">${nf(pw)}</b> (${S.active.length} heroes) · ${STAGES[si].bossName} needs ~${nf(rq)}.<br>${pw>=rq?'Strong enough for this boss.':pw>=rq*.8?'Close. Good abilities and items could carry you.':'Too weak for this boss yet. Grind, farm gear, and upgrade at the towns.'}</div>
+ <button class="btn ${S.autoC?'on':'alt'} wide" id="autoc">Auto-continue: ${S.autoC?'ON':'OFF'}<br><small>${S.autoC?'After each boss the next stage starts on its own with AUTO march, until your party wipes.':'Turn on to clear stage after stage hands-free until your party wipes.'}</small></button>
  <button class="big" id="start">${r?'CONTINUE':'ENTER'} ${STAGES[si].name.toUpperCase()} ▶</button>
  ${r?`<button class="btn alt" id="restart" style="margin-top:10px;width:100%">Restart ${STAGES[si].name} from the first town</button>`:''}
  ${S.cleared>=NST?`<button class="big" id="cyc" style="background:#7a3fd8">BEGIN CYCLE ${S.cycle+2} ▶<br><small style="font-size:8px">Harder foes and higher gear tiers. Keeps everything else.</small></button>`:''}
@@ -1971,7 +1972,8 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  if($('leave'))$('leave').onclick=resume;
  if($('wmap'))$('wmap').onclick=toWorld;
  on('.st [data-s]',b=>{S.stage=+b.dataset.s;save();draw()});
- if($('start'))$('start').onclick=()=>startRun(Math.min(S.stage,S.cleared,NST-1));
+ if($('start'))$('start').onclick=()=>{startRun(Math.min(S.stage,S.cleared,NST-1));if(S.autoC&&G)G.auto=true};
+ if($('autoc'))$('autoc').onclick=()=>{S.autoC=S.autoC?0:1;save();draw()};
  if($('restart'))$('restart').onclick=()=>{delete S.runs[Math.min(S.stage,S.cleared,NST-1)];save();draw()};
  if($('tower'))$('tower').onclick=()=>startRun('tower');
  if($('sky'))$('sky').onclick=()=>{lastClaim=null;startRun('sky')};if($('sea'))$('sea').onclick=()=>{lastClaim=null;startRun('sea')};
@@ -2066,8 +2068,13 @@ function results(r){const nxt=r.si+1<NST,O=$('ov');O.hidden=false;
  O.innerHTML=`<div class="pn res"><h1>${nxt?'STAGE CLEAR!':'WORLD SAVED!'}</h1>
  <p>${STAGES[r.si].bossName} has fallen. Its colors are now a hero skin.</p>
  <p>${nxt?STAGES[r.si+1].name+' is open. '+STAGES[r.si].name+' stays open for farming.':'You toppled the Eclipse King. Begin a new Cycle from the world map for a harder world with better loot.'}</p>
+ ${S.autoC&&nxt&&r.si+1<=S.cleared?`<p id="acd" style="color:var(--acc)">Auto-continue: next stage in 3…</p><button class="btn alt wide" id="acstop">Stop auto-continue</button>`:S.autoC&&!nxt?'<p style="color:var(--mut)">Auto-continue stopped: no stages left.</p>':''}
  <div class="row"><button id="rm">WORLD MAP</button><button class="go" id="rn2" ${nxt?'':'disabled style="opacity:.4"'}>NEXT ▶</button></div></div>`;
- $('rm').onclick=toWorld;if(nxt)$('rn2').onclick=()=>{S.stage=r.si+1;startRun(r.si+1)};(nxt?$('rn2'):$('rm')).focus()}
+ const go=()=>{clearInterval(acT);S.stage=r.si+1;startRun(r.si+1);if(S.autoC&&G)G.auto=true};
+ $('rm').onclick=()=>{clearInterval(acT);toWorld()};if(nxt)$('rn2').onclick=go;(nxt?$('rn2'):$('rm')).focus();
+ clearInterval(acT);if(S.autoC&&nxt&&$('acd')){let n=3;acT=setInterval(()=>{n--;const e=$('acd');if(!e){clearInterval(acT);return}if(n<=0)go();else e.textContent='Auto-continue: next stage in '+n+'…'},1000);
+  $('acstop').onclick=()=>{clearInterval(acT);S.autoC=0;save();$('acd').textContent='Auto-continue is off.';$('acstop').remove()}}}
+let acT=0;
 
 /* ---------- input ---------- */
 const press=(dir,e)=>{if(e)e.preventDefault();if(!G||G.state!=='play'||G.paused)return;G.auto=false;G.resume=0;hold=dir;holdT=.28;step(dir)};
