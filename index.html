@@ -676,7 +676,7 @@ const hurtBelow=x=>{const m=mostHurt();return m&&pct(m)<x};
 const avgHp=()=>{const a=alive();return a.reduce((s,m)=>s+pct(m),0)/a.length};
 function hitF(d,cr){const f=FF();if(f)hurtFoe(f,Math.round(d),cr);return f}
 function area(d,r,col){const fs=seen(r);G.inArea=1;for(const f of fs.slice(0,4))fxFoe('nova',f,1);for(const f of fs){hurtFoe(f,Math.round(d),false);burst(px(f.pos)+12,GY-12,col||'#ff8a20',10)}G.inArea=0;G.shake=Math.max(G.shake,3);return fs.length}
-function stun(f,s){if(!f||!G)return;if(f.sImm>G.t){if(!f.immShown||G.t-f.immShown>3){f.immShown=G.t;pop('Resist',px(f.pos)+12,GY-60,'#a0a0c0')}return}const d=f.kind?s*.5:s;f.stun=Math.max(f.stun,d);f.sImm=G.t+d+(f.kind===2?5:f.kind?4:2.5)}
+function stun(f,s){if(!f||!G)return;if(f.sImm>G.t){if(G.curL)G.curL.res=(G.curL.res||0)+1;return}if(G.curL)G.curL.stn=(G.curL.stn||0)+1;const d=f.kind?s*.5:s;f.stun=Math.max(f.stun,d);f.sImm=G.t+d+(f.kind===2?5:f.kind?4:2.5)}
 function stealGold(m,mult){const g=Math.round(6*gs(G.d)*gm()*mult);S.gold+=g;G.gold+=g;const f=FF();goldFeed(g)}
 const raiseOne=fr=>revive(G.mem.find(q=>q.ko),fr);
 // t = what the ability needs to be castable at all; ok = its smart default condition
@@ -751,7 +751,7 @@ const AB=[
  {id:'minuet',c:'bard',n:'Valor Minuet',lv:1,cd:16,t:'buff',d:'Party deals 30% more damage for 10s.',go:()=>G.buf.minuet=10},
  {id:'paeon',c:'bard',n:"Army's Paeon",lv:1,cd:16,t:'party',d:'Party regenerates 3% HP per second for 10s.',ok:()=>avgHp()<.9,go:()=>G.buf.paeon=10},
  {id:'ballad',c:'bard',n:"Mage's Ballad",lv:4,cd:20,t:'buff',d:'Every ability recharges twice as fast for 6s.',go:()=>G.buf.haste=6},
- {id:'lullaby',c:'bard',n:'Lullaby',lv:8,cd:14,t:'seen',d:'Puts every foe on screen to sleep for 2s.',go:()=>{seen().forEach(f=>stun(f,2));pop('Zzz',W/2,40,'#9fd0ff')}},
+ {id:'lullaby',c:'bard',n:'Lullaby',lv:8,cd:14,t:'seen',d:'Puts every foe on screen to sleep for 2s.',go:()=>{seen().forEach(f=>stun(f,2))}},
  {id:'requiem',c:'bard',n:'Requiem',lv:12,cd:10,t:'seen',d:'3x magic to every foe on screen.',go:m=>area(m.s.mag*3,8,'#c8a0ff')},
  {id:'svoice',c:'bard',n:'Soul Voice',lv:18,cd:40,t:'buff',d:'Minuet, Paeon and Ballad at once for 10s.',go:()=>{G.buf.minuet=10;G.buf.paeon=10;G.buf.haste=10}},
  {id:'barrage',c:'ranger',n:'Barrage',lv:1,cd:7,t:'front',d:'Four arrows, 1.2x attack each.',go:m=>{for(let i=0;i<4;i++)hitF(m.s.atk*1.2)}},
@@ -1092,12 +1092,13 @@ function feedLine(s,c,atk){if(SIM||!G)return null;const F=G.feed=G.feed||[];let 
 function dmgFeed(d,cr){if(SIM||!G)return;const L=G.curL||feedLine('Attack','#b8b8c8',1);if(!L)return;L.d+=d;L.hits++;if(cr)L.cr=1;L.life=2.2}
 function healFeed(n){const L=G.curL;if(!L)return false;L.h+=n;L.life=2.2;return true}
 function goldFeed(g){if(SIM||!G||!(g>0))return;const T=G.gT=G.gT&&G.t-G.gT.last<1.6?G.gT:{v:0,last:0,t0:G.t};T.v+=g;T.last=G.t}
+function popW(s,x,y,c){if(SIM||!G)return;const q=G.texts.find(q=>q.w&&Math.abs(q.x0-x)<6&&q.life>.2);if(q){q.s=s;q.c=c;q.life=.7;return}G.texts.push({s,x,x0:x,y,c,life:.7,w:1,sz:5})}
 function popN(v,pre,x,y,c){if(SIM||!G)return;const q=G.texts.find(q=>q.pre===pre&&q.c===c&&Math.abs(q.x0-x)<6&&q.life>.45);
  if(q){q.v+=v;q.s=pre+nf(q.v);q.life=.9;return}G.texts.push({s:pre+nf(v),v,pre,x,x0:x,y,c,life:.9})}
 function drawFeed(){X.font='6px "Press Start 2P",monospace';X.lineWidth=2;X.lineJoin='round';X.strokeStyle='#000';X.textAlign='left';
- const F=G.feed;if(F&&F.length){const vis=F.slice(-5),base=56;
+ const F=G.feed;if(F&&F.length){const vis=F.slice(G.bnr?-4:-5),base=56;
   vis.forEach((q,i)=>{const ty=base-(vis.length-1-i)*9;q.y=q.y==null?ty+6:q.y+(ty-q.y)*.25;const yy=Math.round(q.y),a=Math.min(1,q.life*1.5)*(i===vis.length-1?1:.5+.12*i);
-   const seg=[[q.s+(q.n>1?' ×'+q.n:''),q.c||'#fff']];if(q.d)seg.push([(q.atk&&q.hits>1?'×'+q.hits+' ':'')+nf(q.d)+(q.cr?'!':''),q.cr?'#ffcf3f':'#fff']);if(q.h)seg.push(['+'+nf(q.h),'#8fff8f']);
+   const seg=[[q.s+(q.n>1?' ×'+q.n:''),q.c||'#fff']];if(q.d)seg.push([(q.atk&&q.hits>1?'×'+q.hits+' ':'')+nf(q.d)+(q.cr?'!':''),q.cr?'#ffcf3f':'#fff']);if(q.h)seg.push(['+'+nf(q.h),'#8fff8f']);if(q.stn)seg.push([(/Lullaby|Sleep|Requiem/i.test(q.s)?'sleep':'stun')+(q.stn>1?' ×'+q.stn:''),'#7fe0ff']);if(q.res)seg.push(['resist'+(q.res>1?' ×'+q.res:''),'#8a8aa8']);
    const ws=seg.map(g=>X.measureText(g[0]).width),w=ws.reduce((a,b)=>a+b,0)+6*(seg.length-1);
    X.globalAlpha=a*.55;X.fillStyle='#000';X.fillRect(4,yy-6,w+6,8);X.globalAlpha=a;let x=7;
    seg.forEach((g,k)=>{X.strokeText(g[0],x,yy);X.fillStyle=g[1];X.fillText(g[0],x,yy);x+=ws[k]+6})})}
@@ -1238,10 +1239,10 @@ function enemyStrike(f){f.swing=.15;f.hits++;let a=f.atk*(ruleOn('greed')?1.25:1
  if(f.kind===2&&bossMove(f,a))return;
  dmgMember(f.fly?pick(alive()):front(),a,f)}
 function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass')a*=1.5;
- const ev=m.fx.evade+(m.job==='ninja'?.15:0)+(G.buf.evade>0?.5:0);if(Math.random()<ev){pop('Miss',memX(m),GY-34,'#9fd0ff');if(pr(m,'p_ncr'))addStk(m,'p_ncr',5);if(pr(m,'p_dfd')){G.healBy=m;for(const q of alive())healOne(q,q.s.hp*.01*pr(m,'p_dfd'),true);G.healBy=null}return}
+ const ev=m.fx.evade+(m.job==='ninja'?.15:0)+(G.buf.evade>0?.5:0);if(Math.random()<ev){popW('Miss',memX(m),GY-40,'#9fd0ff');if(pr(m,'p_ncr'))addStk(m,'p_ncr',5);if(pr(m,'p_dfd')){G.healBy=m;for(const q of alive())healOne(q,q.s.hp*.01*pr(m,'p_dfd'),true);G.healBy=null}return}
  if(m.shad){m.shad=0;m.shT=0;pop('Shadow',memX(m),GY-34,'#9fd0ff');return}
- if(pr(m,'p_shld')&&m===front()&&Math.random()<.04*pr(m,'p_shld')){pop('Block',memX(m),GY-34,'#e0f0ff');return}
- if(pr(m,'p_rin')&&Math.random()<.03*pr(m,'p_rin')){pop('Parry',memX(m),GY-34,'#e0f0ff');addStk(m,'rune',3);return}
+ if(pr(m,'p_shld')&&m===front()&&Math.random()<.04*pr(m,'p_shld')){popW('Block',memX(m),GY-40,'#e0f0ff');return}
+ if(pr(m,'p_rin')&&Math.random()<.03*pr(m,'p_rin')){popW('Parry',memX(m),GY-40,'#e0f0ff');addStk(m,'rune',3);return}
  if(pr(m,'p_ssg')&&Math.random()<.04*pr(m,'p_ssg')){pop('Seigan',memX(m),GY-34,'#ffcf3f');if(f)hurtFoe(f,Math.round(m.s.atk),false);return}
  let d=a*20/(20+m.s.def)*(.9+Math.random()*.2);
  if(hasJob('geo'))d*=.9;d*=1-.02*pasMax('p_glu');if(m===front()){if(m.job==='warrior')d*=.8;if(m.job==='paladin')d*=.7;if(m.job==='rune')d*=.75;if(m.job==='warrior'&&G.buf.wall>0)d*=.5}
@@ -1341,7 +1342,7 @@ function render(){if(SIM)return;X.setTransform(2,0,0,2,0,0);X.imageSmoothingEnab
   if(ff){const base=FT[f.k]&&FT[f.k].pal,tint=f.flash>0?'flash':(f.pal&&f.pal!==base&&JSON.stringify(f.pal)!==JSON.stringify(base))?palTint(f.kind===2&&ff.boss&&G.st.bossPal&&Object.keys(G.st.bossPal).length?G.st.bossPal:f.pal):null;
    const sq=f.swing>0?1+f.swing*.6:1;X.save();X.translate(x+wd/2,y+hh);X.scale(sq,2-sq);aDraw(X,ff.n,-wd/2,-hh,sc,ff.boss?false:face,tint);X.restore()}
   else spr(X,f.k,x,y,sc,f.pal,face,f.flash>0);
-  if(f.stun>0)txt('zz',x+wd-4,y-2,'#7fe0ff',6);
+  if(f.stun>0){const zb=Math.round(Math.sin(G.t*4+f.pos)*1.5),zx=Math.round(x+wd-3),zy=Math.round(y-3+zb);X.fillStyle='#000';X.fillRect(zx-1,zy-1,6,6);X.fillStyle='#7fe0ff';X.fillRect(zx,zy,4,1);X.fillRect(zx+2,zy+1,1,1);X.fillRect(zx+1,zy+2,1,1);X.fillRect(zx,zy+3,4,1)}
   if(f===fa){const k=f.t/f.int;X.fillStyle='#000';X.fillRect(x+wd/2-10,y-7,20,3);X.fillStyle=k>.7?'#ff5a5a':'#ffcf3f';X.fillRect(x+wd/2-10,y-7,20*k,3)}
   if(!f.kind&&f.hp<f.max){X.fillStyle='#000';X.fillRect(x+wd/2-10,y-11,20,3);X.fillStyle='#e04a5a';X.fillRect(x+wd/2-10,y-11,20*Math.max(0,f.hp/f.max),3)}}
  const line=[...G.mem.filter(m=>!m.ko),...G.mem.filter(m=>m.ko)];
@@ -1357,7 +1358,7 @@ function render(){if(SIM)return;X.setTransform(2,0,0,2,0,0);X.imageSmoothingEnab
  if(G.buf.protect>0){X.fillStyle='#6fd8ff22';X.fillRect(0,GY-34,W,34)}
  if(G.buf.evade>0){X.fillStyle='#c8c8d818';X.fillRect(0,GY-34,W,34)}
  for(const q of G.parts){X.fillStyle=q.c;X.fillRect(Math.round(q.x),Math.round(q.y),2,2)}
- for(const q of G.texts){X.globalAlpha=Math.min(1,q.life*2);txt(q.s,q.x,q.y,q.c,q.s.length>7?5:8);X.globalAlpha=1}
+ for(const q of G.texts){X.globalAlpha=Math.min(1,q.life*2);txt(q.s,q.x,q.y,q.c,q.sz||(q.s.length>7?5:8));X.globalAlpha=1}
  drawFeed();
  if(G.flash>0){X.fillStyle='#ffffffaa';X.fillRect(0,0,W,H)}
  X.fillStyle='#000a';X.fillRect(8,2,W-16,5);const mx=p=>8+(W-16)*p/G.goal;
@@ -1365,7 +1366,7 @@ function render(){if(SIM)return;X.setTransform(2,0,0,2,0,0);X.imageSmoothingEnab
  for(const t of G.towns){X.fillStyle=t===G.ckpt?'#ffcf3f':'#c8a050';X.fillRect(mx(t)-1,2,3,5)}
  for(const e of G.ents)if(e.type==='foe'&&e.kind&&e.alive){X.fillStyle=e.kind===2?'#ff3040':'#ff9a40';X.fillRect(mx(e.pos)-1,2,3,5)}
  X.fillStyle='#fff';X.fillRect(mx(G.p)-1,1,3,7);
- if(boss){const enr=Math.max(0,ENRAGE[boss.kind]-boss.eng),ang=boss.eng>ENRAGE[boss.kind];
+ G.bnr=!!boss; if(boss){const enr=Math.max(0,ENRAGE[boss.kind]-boss.eng),ang=boss.eng>ENRAGE[boss.kind];
   X.fillStyle='#000a';X.fillRect(30,10,180,16);X.fillStyle='#3a0a14';X.fillRect(34,19,172,4);X.fillStyle=ang?'#ff2020':'#e04a5a';X.fillRect(34,19,172*Math.max(0,boss.hp/boss.max),4);
   txt(boss.name+' '+nf(Math.max(0,boss.hp))+(boss.eng>0?(ang?'  ENRAGED!':'  enrage '+Math.ceil(enr)+'s'):''),W/2,17,ang?'#ff6060':'#fff',5)}
  if(G.towns.includes(G.p)&&G.state==='play'&&!G.paused)txt(G.resume>0?'TOWN to enter · auto march in '+Math.ceil(G.resume)+'s':'Press TOWN to enter',W/2,GY+20,'#ffcf3f',6);
