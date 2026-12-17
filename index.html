@@ -2294,7 +2294,14 @@ S.sky=S.sky||{pop:{genbu:0,seiryu:0,byakko:0,suzaku:0},orb:{genbu:0,seiryu:0,bya
 {const fx1=it=>{if(!it||it.fixed||it.relic)return;const k=fixKey(it);if(k)fixRoll(it,k)};S.bag.forEach(fx1);(S.vault||[]).forEach(fx1);for(const h of S.roster||[])for(const k of SLOTS)fx1(h.eq[k])}S.vault=S.vault||[];S.caskets=S.caskets||[];S.titles=S.titles||[];
 for(const h of S.roster)fillAbilities(h);
 save();
-window.__mj={G:()=>G,nf,CLS};toWorld();setTimeout(resumeAway,600);
+function tierFix(){if(!S||S.tierFix1)return;const cap=Math.min(S.cleared,NST-1)+1+S.cycle*NST+8;let n=0,g=0;
+ const fixG=x=>{if(x&&x.tier>cap){x.tier=cap;g++}};
+ const fixI=it=>{if(!it)return;(it.sock||[]).forEach(fixG);if(!(it.tier>cap))return;const o=it.tier,r=TM(cap)/TM(o),rs=cap/o;
+  for(const k in it.st)it.st[k]=k==='spd'?+(it.st[k]*rs).toFixed(2):Math.max(1,Math.round(it.st[k]*r));
+  const on=tname(o);if(it.name&&it.name.includes(on))it.name=it.name.replace(on,tname(cap));it.tier=cap;n++};
+ S.bag.forEach(fixI);(S.vault||[]).forEach(fixI);for(const h of S.roster)for(const k of SLOTS)fixI(h.eq[k]);if(S.ah&&S.ah.items)S.ah.items.forEach(fixI);
+ (S.gems||[]).forEach(fixG);S.tierFix1=1;save();if(n||g)setTimeout(()=>{if(mode==='world')showMsg('GEAR RESCALED',`A level sync bug let some gear climb far past its intended level. ${n} item${n===1?'':'s'} and ${g} materia were brought back to tier ${cap}, the most your progress allows. Everything else is unchanged.`,'OK',toWorld)},400)}
+window.__mj={G:()=>G,nf,CLS};tierFix();toWorld();setTimeout(resumeAway,600);
 }
 </script>
 <style>
