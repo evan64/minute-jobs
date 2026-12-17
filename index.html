@@ -460,7 +460,7 @@ const RAR=[{n:'Common',c:'#e8e0d0',m:1,b:0},{n:'Magic',c:'#6fe08a',m:1.2,b:1},{n
 const BON={atk:1.5,def:1.5,mag:1.5,hp:5,spd:.02};
 const PRE={atk:'Fierce',def:'Sturdy',mag:'Arcane',hp:'Hale',spd:'Swift'};
 const canUse=(id,it)=>it.relic?it.relic===id:it.jset?it.jset===id:(it.slot==='acc'||CLS[id].wt.includes(it.type));
-const nf=n=>{n=Math.round(n);const a=Math.abs(n),u=[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];if(a<1e4)return String(n);for(const [v,l] of u)if(a>=v){const x=n/v;return (Math.abs(x)<100?x.toFixed(1).replace(/\.0$/,''):Math.round(x))+l}return String(n)};
+const nf=n=>{if(!isFinite(n))return n>0?'∞':'-∞';n=Math.round(n);const a=Math.abs(n),u=[[1e33,'Dc'],[1e30,'No'],[1e27,'Oc'],[1e24,'Sp'],[1e21,'Sx'],[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];if(a<1e4)return String(n);if(a>=1e36){const e=Math.floor(Math.log10(a));return (n/Math.pow(10,e)).toFixed(2)+'e'+e}for(const [v,l] of u)if(a>=v){const x=n/v;return (Math.abs(x)<100?x.toFixed(1).replace(/\.0$/,''):Math.round(x))+l}return String(n)};
 const fmt=st=>Object.entries(st).map(([k,v])=>k.toUpperCase()+'+'+(k==='spd'?Math.round(v*100)+'%':nf(v))).join(' ');
 const val=it=>Math.round(6*Math.pow(it.tier,1.6)*[1,2,4,9,20][it.rar]);
 
@@ -618,7 +618,10 @@ function genStage(si){const st=STAGES[si],R=rng(si*7919+S.cycle*104729+13),so=si
    else if(r<.44)ents.push({type:'coin',pos:i,d})}
   if(k<SECS-1){ents.push(makeFoe(st.foes[Math.min(st.foes.length-1,k+1)],end-3,d+1/SECS,1,st));towns.push(end+2);pos=end+8}
   else{ents.push(makeFoe(st.boss,end-3,se+1,2,st));pos=end+2}}
- return{ents,towns,goal:pos,len:pos+1,sync:so}}
+ let rs=so;if(so>0){const b0=si+S.cycle*NST,cap=Math.min(S.cleared,NST-1)+S.cycle*NST+1;rs=Math.max(0,Math.min(so,cap-b0));
+  for(const e of ents){if(e.type==='coin'){e.d=Math.min(e.d,b0+rs+1)}else if(e.type==='foe'){const rd=Math.min(e.d,b0+rs+(e.kind===2?1:.999)),gr=gs(rd)/gs(e.d),xr=xpUnit(rd)/xpUnit(e.d);
+   e.gold=Math.round(e.gold*gr);e.xp=Math.max(1,Math.round(e.xp*xr));if(e.base){e.base.gold=Math.round(e.base.gold*gr);e.base.xp=Math.max(1,Math.round(e.base.xp*xr))}}}}
+ return{ents,towns,goal:pos,len:pos+1,sync:so,rsync:rs}}
 
 
 
@@ -1130,7 +1133,7 @@ function drawFeed(){X.font='6px "Press Start 2P",monospace';X.lineWidth=2;X.line
 function burst(x,y,c,n){if(SIM)return;for(let i=0;i<(n||8);i++)G.parts.push({x,y,vx:(Math.random()-.5)*80,vy:-Math.random()*70-10,life:.5+Math.random()*.3,c})}
 function slotX(k){return px(G.p)+2-k*19*G.dir}
 function memX(m){return slotX(G.mem.filter(q=>!q.ko).indexOf(m))+10}
-function curD(){if(G.dyn)return G.se;if(G.ev){let d=G.secs[0].d;for(const q of G.secs)if(G.p>=q.from)d=q.d;return d}if(G.tower)return fD(floorAt(G.p));let k=0;for(let i=1;i<G.towns.length;i++)if(G.p>=G.towns[i])k=i;return G.se+(G.sync||0)+k/SECS}
+function curD(){if(G.dyn)return G.se;if(G.ev){let d=G.secs[0].d;for(const q of G.secs)if(G.p>=q.from)d=q.d;return d}if(G.tower)return fD(floorAt(G.p));let k=0;for(let i=1;i<G.towns.length;i++)if(G.p>=G.towns[i])k=i;return G.se+(G.rsync!=null?G.rsync:(G.sync||0))+k/SECS}
 const skinInfo=k=>k>=200?(DYES[k-200]?{n:DYES[k-200][0],v:DYES[k-200][1]}:null):k>=100?(NMS[k-100]?{n:NMS[k-100][0],v:Object.values(NMS[k-100][2])}:null):STAGES[k]?{n:STAGES[k].bossName,v:Object.values(STAGES[k].bossPal)}:null;
 function skinPal(h){const si=h.skin<0?null:skinInfo(h.skin);if(!si)return null;const v=si.v,m=CLS[h.job].main,p={};p[m[0]]=v[0];p[m[1]]=v[1]||v[0];return p}
 function mkMem(h,hp,ko){const s=calc(h),cds={};for(const a of eqAbs(h))if(ABI[a]&&!ABI[a].pas)cds[a]=ABI[a].cd*.5;
@@ -2116,7 +2119,7 @@ function worldTab(){const pw=power();
  const curR=Math.floor(Math.min(S.stage,NST-1)/5);const stg=REG.map((g,r)=>r*5>S.cleared?`<div class="reg lk">Region ${r+1} · ${g.names[0]} · 🔒</div>`:`<details class="reg" data-k="reg${r}" ${r===curR?'open':''}><summary>Region ${r+1} · ${g.names[0]} <small>${Math.max(0,Math.min(5,S.cleared-r*5))}/5 cleared</small></summary><div class="st">${btn.slice(r*5,r*5+5).join('')}</div></details>`).join('');
  const si=Math.min(S.stage,S.cleared,NST-1),rq=expDps(si+S.cycle*NST+1),r=S.runs[si];
  return alertsHtml()+`<div class="pow">Party power <b class="${pw>=rq?'ok':pw>=rq*.8?'meh':'bad'}">${nf(pw)}</b> (${S.active.length} heroes) · ${STAGES[si].bossName} needs ~${nf(rq)}.<br>${pw>=rq?'Strong enough for this boss.':pw>=rq*.8?'Close. Good abilities and items could carry you.':'Too weak for this boss yet. Grind, farm gear, and upgrade at the towns.'}</div>
- <button class="btn ${S.lvSync!==0?'on':'alt'} wide" id="lvsync">Level sync: ${S.lvSync!==0?'ON':'OFF'}<br><small>${S.lvSync!==0?'Stages you have outgrown scale up to your party, with bigger gold, XP and drops to match.':'Old stages stay at their normal level. Easy farming, smaller rewards.'}</small></button>
+ <button class="btn ${S.lvSync!==0?'on':'alt'} wide" id="lvsync">Level sync: ${S.lvSync!==0?'ON':'OFF'}<br><small>${S.lvSync!==0?'Stages you have outgrown scale up to your party. Gold, XP and drops rise to match, up to the level of your furthest stage.':'Old stages stay at their normal level. Easy farming, smaller rewards.'}</small></button>
  <button class="btn ${S.autoC?'on':'alt'} wide" id="autoc">Auto-continue: ${S.autoC?'ON':'OFF'}<br><small>${S.autoC?'After each boss the next stage starts on its own with AUTO march, until your party wipes.':'Turn on to clear stage after stage hands-free until your party wipes.'}</small></button>
  <button class="big" id="start">${r?'CONTINUE':'ENTER'} ${STAGES[si].name.toUpperCase()} ▶</button>
  ${r?`<button class="btn alt" id="restart" style="margin-top:10px;width:100%">Restart ${STAGES[si].name} from the first town</button>`:''}
