@@ -125,6 +125,21 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 .sk.empty{border-style:dashed;border-color:var(--case2);color:var(--mut);font-size:9px;padding:14px 10px}
 .skt{display:flex;align-items:center;gap:8px;font-size:10px}.skt b{font-weight:400;flex:1;min-width:0}
 .sk select{width:100%}
+.sklist{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.skc{background:var(--case);border:2px solid #0a0712;border-radius:12px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.skc.empty{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-style:dashed;border-color:var(--case2);padding:10px;min-height:52px;color:var(--mut)}
+.skc.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc),0 0 14px #ffcf3f55}
+.skc.tgt{border-color:#7fe0ff;border-style:dashed}
+.skm{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:10px;min-height:56px}
+.skn{width:26px;height:26px;flex:none;border-radius:50%;background:var(--acc);color:#1a1220;display:flex;align-items:center;justify-content:center;font-size:10px}
+.skc.empty .skn{background:var(--case2);color:var(--mut)}
+.skb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.skb b{font-weight:400;font-size:10px}.skb small{font-size:7px;color:var(--mut);line-height:1.5}
+.cdc{flex:none;font-size:7px;background:#120e1c;color:#9fd0ff;border-radius:6px;padding:4px 6px;margin-left:6px}
+.skf{display:flex;align-items:center;gap:6px;padding:0 10px 10px 46px}.skf .hint{font-size:7px;flex:none}.skf select{flex:1;min-width:0;margin:0;min-height:36px;font-size:8px}
+.skx{flex:none;min-width:40px;min-height:36px;padding:0}
+.skhint{background:#120e1c;border-radius:10px;padding:8px 10px;font-size:8px;line-height:1.6;color:var(--mut);margin-bottom:8px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.skhint.on{color:var(--ink);border:2px solid var(--acc)}.skhint b{color:var(--acc);font-weight:400}.skhint button{flex:none;min-height:34px;font-size:8px;padding:4px 10px}
+.pk b{display:flex!important;justify-content:space-between;align-items:center;gap:6px}.pk .cdc{margin:0}.pk.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .pk{background:var(--case);border:2px solid #0a0712;border-radius:10px;padding:8px;text-align:left;font-size:9px;line-height:1.6;min-height:56px}
 .pk b{font-weight:400;display:block}.pk small{display:block;color:var(--mut);font-size:7px}.pk.lk{opacity:.4}.pk:disabled{cursor:default}
@@ -1479,16 +1494,20 @@ function partyTab(){
   <div class="lab">Cross-class passives${cr.length?'':' · master another job (Lv '+MASTER+') to unlock its passives'}</div>${cr.map(id=>prow(id,false)).join('')}`}
  else if(ptab==='skills'){
   const eq=h.jab[h.job]||[],gsrc={};for(const k of SLOTS){const it=h.eq[k];if(it&&it.ab)gsrc[it.ab]=it}
-  const slotsHtml=Array.from({length:n},(_,i)=>{const id=eq[i];if(!id)return `<div class="sk empty">Slot ${i+1} · empty — pick one below</div>`;const a=ABI[id];
-   return `<div class="sk"><div class="skt"><b>${i+1}. ${gsrc[id]?'✦ ':''}${a.n}</b><span class="hint">${a.pas?'passive':a.cd+'s'}</span><span class="ud"><button class="alt" data-up="${i}" ${i?'':'disabled'} aria-label="Cast earlier">▲</button><button class="alt" data-dn="${i}" ${i<eq.length-1?'':'disabled'} aria-label="Cast later">▼</button><button class="alt" data-ar="${id}" aria-label="Remove">✕</button></span></div><p class="hint">${a.d}</p>${condSel(h,id,a)}</div>`}).join('');
+  if(skFor!==h.id+h.job){skSel=null;skFor=h.id+h.job}
+  const selS=skSel&&skSel.s!=null?skSel.s:null,selP=skSel&&skSel.p?skSel.p:null;
+  const slotsHtml=Array.from({length:n},(_,i)=>{const id=eq[i];const tgt=skSel&&selS!==i?' tgt':'';
+   if(!id)return `<button class="skc empty${tgt}" data-sks="${i}"><span class="skn">${i+1}</span><span class="skb"><b>Empty slot</b><small>${selP?'Tap to put '+ABI[selP].n+' here':'Pick an ability below'}</small></span></button>`;const a=ABI[id];
+   return `<div class="skc${selS===i?' sel':''}${tgt}"><button class="skm" data-sks="${i}"><span class="skn">${i+1}</span><span class="skb"><b>${gsrc[id]?'✦ ':''}${a.n}</b><small>${a.d}</small></span><span class="cdc">${a.pas?'passive':a.cd+'s'}</span></button>${a.pas?'':`<div class="skf"><span class="hint">Cast</span>${condSel(h,id,a)}<button class="alt skx" data-ar="${id}" aria-label="Remove ${a.n}">✕</button></div>`}${a.pas?`<div class="skf"><button class="alt skx" data-ar="${id}" aria-label="Remove ${a.n}">✕</button></div>`:''}</div>`}).join('');
   const pool=[...AB.filter(a=>a.c===h.job),...Object.keys(gsrc).map(k=>ABI[k])].filter(a=>!eq.includes(a.id)).map(a=>{const lk=a.c!=='gear'&&a.lv>lv;
-   return `<button class="pk ${lk?'lk':''}" data-ae="${a.id}" ${lk||eq.length>=n?'disabled':''}><b>${gsrc[a.id]?'✦ ':''}${a.n}</b><small>${lk?'Lv '+a.lv:a.pas?'passive':a.cd+'s'} · ${a.d}</small></button>`}).join('');
+   return `<button class="pk${lk?' lk':''}${selP===a.id?' sel':''}" data-skp="${a.id}" ${lk?'disabled':''}><b>${gsrc[a.id]?'✦ ':''}${a.n}<span class="cdc">${lk?'Lv '+a.lv:a.pas?'passive':a.cd+'s'}</span></b><small>${a.d}</small></button>`}).join('');
+  const skHint=selS!=null?`Tap another slot to swap with <b>${ABI[eq[selS]].n}</b>, or tap an ability below to replace it.`:selP?`Tap a slot to put <b>${ABI[selP].n}</b> there.`:`Tap a slot, then another slot to swap their order, or an ability to replace it. Slot 1 casts first.`;
   const ms=mastered(h),cav=crossAvail(h);
   const cross=ms.length?`<div class="lab">Cross-class slot</div>${h.cross?`<div class="sk"><div class="skt"><b>${ABI[h.cross].n}</b><span class="hint">${CLS[ABI[h.cross].c].sh}</span><span class="ud"><button class="alt" data-cx="1" aria-label="Remove">✕</button></span></div><p class="hint">${ABI[h.cross].d}</p>${condSel(h,h.cross,ABI[h.cross])}</div>`:'<div class="sk empty">Empty — pick from a mastered job below</div>'}
    <div class="picks">${cav.filter(id=>id!==h.cross).map(id=>{const a=ABI[id];return `<button class="pk" data-ce="${id}"><b>${a.n}</b><small>${CLS[a.c].sh} · ${a.pas?'passive':a.cd+'s'} · ${a.d}</small></button>`}).join('')}</div>`
    :`<p class="hint">Master another job (Lv ${MASTER}) to unlock a cross-class slot.</p>`;
-  body=`<div class="seg2" style="margin-bottom:8px"><button data-sv2="ab" class="on">ABILITIES</button><button data-sv2="pa">PASSIVES</button></div><p class="hint">Top slot casts first. Each one fires on its own in combat; the menu under it sets when.${n<5?' Next slot at Lv '+(n===2?6:n===3?12:30)+'.':''}</p>${slotsHtml}
-  <div class="lab">Available</div><div class="picks">${pool||'<p class="hint">Everything is equipped.</p>'}</div>${cross}`}
+  body=`<div class="seg2" style="margin-bottom:8px"><button data-sv2="ab" class="on">ABILITIES</button><button data-sv2="pa">PASSIVES</button></div><div class="skhint${skSel?' on':''}">${skHint}${skSel?'<button class="alt" data-skc="1">Cancel</button>':''}</div><div class="sklist">${slotsHtml}</div>${n<5?`<p class="hint" style="text-align:center">Next slot at Lv ${n===2?6:n===3?12:30}</p>`:''}
+  <div class="lab">Available · ${eq.length<n?'tap to add':'tap, then pick a slot'}</div><div class="picks">${pool||'<p class="hint">Everything is equipped.</p>'}</div>${cross}`}
  else{
   const cur=h.eq[gslot],bag=S.bag.filter(it=>it.slot===gslot&&canUse(h.job,it)).sort((a,b)=>score(h.job,b)-score(h.job,a));
   const slotBtn=k=>{const it=h.eq[k];return `<button class="gs ${gslot===k?'on':''}" data-gs="${k}"><small>${k.toUpperCase()}</small>${it?`<b style="color:${RAR[it.rar].c}">${iname(it)}</b><small>${fmt(it.st)}${(it.sock||[]).map(g=>g?' <span style="color:'+GEM[g.gem].c+'">◆</span>':' ◇').join('')}</small>`:'<b style="color:var(--mut)">Empty</b>'}</button>`};
@@ -1511,6 +1530,7 @@ function townTab(){const k=G.towns.indexOf(G.p),tn=G.tnames[k],inn=Math.round(10
  ${auctionHtml()}
  <h2>Sell or salvage gear (${S.bag.length}/${bagMax()}) · salvage gives forge shards ◈</h2><div class="row2"><button class="btn alt" id="sellc">Sell all Common non-upgrades</button><button class="btn alt" id="salvc">Salvage all Common non-upgrades</button></div><div class="list">${sell||'<p class="tiny">Your bag is empty.</p>'}</div>`}
 
+let skSel=null,skFor=null;
 let fscope='party',fslot='all',fsort='rar',fpage=1,fpick=-1,fpx=null,fpkFor=null;
 function matPicker(i,stacks){const by={};for(const st of stacks)(by[st.gem]=by[st.gem]||[]).push(st);
  const eff=t=>{const m=/\(([^)]*)\)\s*$/.exec(t);return m?m[1]:''},stars=t=>{const m=/[★☆]+/.exec(t);return m?m[0]:''};
@@ -2163,7 +2183,18 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  const mv=(i,d)=>{const a=H().jab[H().job];[a[i],a[i+d]]=[a[i+d],a[i]];save();draw()};
  on('[data-up]',b=>mv(+b.dataset.up,-1));on('[data-dn]',b=>mv(+b.dataset.dn,1));
  on('[data-ae]',b=>{const h=H(),a=h.jab[h.job];if(a.length<slotsFor(jl(h)))a.push(b.dataset.ae);save();sfx('coin');draw()});
- on('[data-ar]',b=>{const h=H();h.jab[h.job]=h.jab[h.job].filter(x=>x!==b.dataset.ar);save();draw()});
+ on('[data-skc]',()=>{skSel=null;draw()});
+ on('[data-skp]',b=>{const h=H(),a=h.jab[h.job],id=b.dataset.skp,n=slotsFor(jl(h));
+  if(skSel&&skSel.s!=null){const i=skSel.s;if(i<a.length)a[i]=id;else a.push(id);skSel=null;save();sfx('coin');draw();return}
+  if(skSel&&skSel.p===id){skSel=null;draw();return}
+  if(a.length<n&&!skSel){a.push(id);save();sfx('coin');draw();return}
+  skSel={p:id};draw()});
+ on('[data-sks]',b=>{const h=H(),a=h.jab[h.job],i=+b.dataset.sks;
+  if(skSel&&skSel.p){if(i<a.length)a[i]=skSel.p;else a.push(skSel.p);skSel=null;save();sfx('coin');draw();return}
+  if(skSel&&skSel.s===i){skSel=null;draw();return}
+  if(skSel&&skSel.s!=null){const k=skSel.s;if(i<a.length){[a[k],a[i]]=[a[i],a[k]]}else{a.push(a.splice(k,1)[0])}skSel=null;save();sfx('step');draw();return}
+  if(i<a.length){skSel={s:i};draw()}});
+ on('[data-ar]',b=>{const h=H();h.jab[h.job]=h.jab[h.job].filter(x=>x!==b.dataset.ar);skSel=null;save();draw()});
  on('[data-ce]',b=>{H().cross=b.dataset.ce;save();draw()});on('[data-cx]',()=>{H().cross=null;save();draw()});
  on('[data-eq]',b=>{equip(H(),+b.dataset.eq);sfx('coin');draw()});
  if($('auto'))$('auto').onclick=()=>{autoEquip();sfx('coin');draw()};
