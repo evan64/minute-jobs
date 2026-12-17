@@ -1160,7 +1160,7 @@ function rebuildParty(){const old={};for(const m of G.mem)old[m.id]=m;
 function step(dir){if(!G||G.state!=='play'||G.paused||G.gcd>0)return;
  if(dir!==G.dir){G.dir=dir;G.gcd=.1;return}
  const f=foeAt(G.p+dir);if(f){attack(f);return}
- const np=G.p+dir;if(np<0||np>G.goal)return;
+ const np=G.p+dir;if(np<0)return;if(np>G.goal){if(G.p>=G.goal&&dir>0)finish();return}
  G.p=np;G.hop=.12;G.gcd=.07;sfx('step');collect(np);G.d=curD();
  if(G.towns.includes(np)){if(G.ckpt!==np){G.ckpt=np;pop('Checkpoint',W/2,40,'#ffcf3f');saveRun()}if(G.auto&&np!==G.lastTown){G.auto=false;G.resume=10;hud()}G.lastTown=np}else{G.lastTown=null;G.resume=0}
  if(np===G.goal)finish()}
