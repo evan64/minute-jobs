@@ -155,7 +155,13 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 .x2{background:none;border:2px solid var(--mut);border-radius:8px;width:40px;height:40px;color:var(--mut);flex:none;align-self:flex-start}
 .wba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}.wba .btn{min-height:52px;font-size:8px;line-height:1.5}.wba small{font-size:8px;opacity:.8}
 .socks{display:grid;gap:6px}.sock{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1b1530;border-radius:8px;padding:6px 8px;font-size:9px;flex-wrap:wrap}
-.sock select{margin:0;flex:1;min-width:150px}.sock button{background:var(--case2);border:0;border-radius:8px;padding:6px 10px;min-height:40px;font-size:8px}
+.sock select{margin:0;flex:1;min-width:150px}
+.mpick{background:#1b1530;border:2px solid var(--acc);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.mph{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9px}.mph button{min-height:36px;padding:4px 10px;font-size:8px}
+.mrow{display:flex;gap:6px}.mbest{flex:1;display:flex;align-items:center;gap:8px;text-align:left;min-height:44px;padding:6px 8px;font-size:9px;background:var(--case2);border-radius:8px}
+.mbest i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #0006}.mbest span{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}.mbest small{font-size:7px;opacity:.85;white-space:normal}
+.mbest em,.mtiers em{font-style:normal;color:var(--acc)}.mexp{width:44px;flex:none;font-size:10px}
+.mtiers{display:flex;flex-direction:column;gap:4px;margin:0 0 4px 20px}.mtiers button{text-align:left;min-height:38px;font-size:8px;padding:4px 8px}.mtiers small{font-size:7px;opacity:.8}.sock button{background:var(--case2);border:0;border-radius:8px;padding:6px 10px;min-height:40px;font-size:8px}
 .pouch{background:var(--case);border-radius:12px;padding:10px;margin-top:10px;font-size:9px}.pouch summary{cursor:pointer;color:var(--mut);min-height:28px;line-height:1.8}.pouch .list{margin-top:8px}
 .seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.seg3 button,.chips3 button{background:var(--case);border:2px solid #0a0712;border-radius:8px;min-height:44px;font-size:8px}
 .seg3 button.on,.chips3 button.on{border-color:var(--acc);color:var(--acc);background:var(--case2)}
@@ -1505,7 +1511,14 @@ function townTab(){const k=G.towns.indexOf(G.p),tn=G.tnames[k],inn=Math.round(10
  ${auctionHtml()}
  <h2>Sell or salvage gear (${S.bag.length}/${bagMax()}) · salvage gives forge shards ◈</h2><div class="row2"><button class="btn alt" id="sellc">Sell all Common non-upgrades</button><button class="btn alt" id="salvc">Salvage all Common non-upgrades</button></div><div class="list">${sell||'<p class="tiny">Your bag is empty.</p>'}</div>`}
 
-let fscope='party',fslot='all',fsort='rar',fpage=1;
+let fscope='party',fslot='all',fsort='rar',fpage=1,fpick=-1,fpx=null,fpkFor=null;
+function matPicker(i,stacks){const by={};for(const st of stacks)(by[st.gem]=by[st.gem]||[]).push(st);
+ const eff=t=>{const m=/\(([^)]*)\)\s*$/.exec(t);return m?m[1]:''},stars=t=>{const m=/[★☆]+/.exec(t);return m?m[0]:''};
+ const types=Object.keys(by).sort((a,b)=>by[b][0].tier-by[a][0].tier||a.localeCompare(b));
+ const rows=types.map(k=>{const L=by[k],b=L[0],G0=GEM[k]||{},n=L.reduce((a,x)=>a+x.ids.length,0),t0=gemTxt(b),open=fpx===k;
+  return `<div class="mrow"><button class="mbest" data-mput="${b.ids[0]}"><i style="background:${G0.c||'#fff'}"></i><span><b>${G0.n||k}</b><small>${eff(t0)} · T${b.tier} ${stars(t0)}</small></span><em>${n} owned</em></button>${L.length>1?`<button class="alt mexp" data-mpx="${k}" aria-label="Other tiers">${open?'▴':'▾'}</button>`:''}</div>`
+   +(open?`<div class="mtiers">${L.slice(1).map(st=>{const t=gemTxt(st);return `<button data-mput="${st.ids[0]}">T${st.tier} ${stars(t)} <small>${eff(t)}</small> <em>×${st.ids.length}</em></button>`}).join('')}</div>`:'')}).join('');
+ return `<div class="mpick"><div class="mph"><b>Socket ${i+1}: pick materia</b><button class="alt" data-mpk="-1">Cancel</button></div><p class="tiny">Tap a type to socket its best copy. ▾ shows lower tiers.</p>${rows}</div>`}
 function forgeTab(){
  const pool=[];
  if(fscope!=='bag')for(const h of (fscope==='party'?activeHeroes():S.roster))for(const k of SLOTS)if(h.eq[k])pool.push([h.eq[k],h.name]);
@@ -1517,7 +1530,7 @@ function forgeTab(){
  if(sel){const it=sel.it,cost=k=>FC[k](it),b=(k,lab,ok=true)=>`<button class="btn" data-fx="${k}" ${ok&&S.shards>=cost(k)?'':'disabled'}>${lab}<br><small>${cost(k)}◈</small></button>`;
   const stacks=gemStacks();
   const socks=(it.sock||[]).map((g,i)=>g?`<div class="sock on"><span style="color:${GEM[g.gem].c}">◆ ${gemTxt(g)}</span><button class="alt" data-un="${i}" ${S.shards>=FC.un(it)?'':'disabled'}>Remove ${FC.un(it)}◈</button></div>`
-   :`<div class="sock"><span>◇ Empty socket</span>${stacks.length?`<select data-ins="${i}" aria-label="Choose materia for socket ${i+1}"><option value="">Choose materia…</option>${stacks.map(st=>`<option value="${st.ids[0]}">${gemTxt(st)} ×${st.ids.length}</option>`).join('')}</select>`:'<span class="hint">No materia yet</span>'}</div>`).join('');
+   :(fpick===i&&fpkFor===fsel?matPicker(i,stacks):`<div class="sock"><span>◇ Empty socket</span>${stacks.length?`<button class="go" data-mpk="${i}">+ Add materia</button>`:'<span class="hint">No materia yet</span>'}</div>`)).join('');
   panel=`<div class="wb"><div class="wbh"><div><b style="color:${RAR[it.rar].c}">${iname(it)}</b><small>${RAR[it.rar].n} ${it.slot} · T${it.tier}${sel.h?' · on '+esc(sel.h.name):' · in bag'}</small><small>${fmt(it.st)}</small>${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}: ${ABI[it.ab].d}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}</small>`:''}${it.set!=null?`<small style="color:#7fe0c0">❖ ${SETS[it.set].n} set</small>`:''}${it.kf?`<small style="color:#ffb070">${kfTxt(it)}</small>`:''}${it.fixed?'<small style="color:#7fe0c0">Fixed stats: every copy rolls the same</small>':''}${it.jset?`<small style="color:#ff9af0">${CLS[it.jset].name} Regalia</small>`:''}</div><button class="alt x2" data-fs="0" aria-label="Close workbench">✕</button></div>
    <div class="wba">${it.relic?b('rt','Retemper to T'+relicT(),it.tier<relicT()):(it.fixed?b('re','Fixed stats',false):b('re','Reroll stats'+(flock.size?' +'+nf(lockCost(it,flock.size))+'G':''),S.gold>=lockCost(it,flock.size)))+b('up','Upgrade rarity',it.rar<3)+b('ab','Reroll ✦',it.rar>=2&&!(it.ev==='sky'||it.ab==='e_virtue'))+b('kf',it.kf?'Reroll ⚔/🛡':'Add ⚔/🛡',it.rar>=2)}</div>
    ${it.relic||it.fixed?'':`<div class="chips3"><span class="hint">Lock stats on reroll:</span>${Object.keys(it.st).map(k=>`<button data-lk="${k}" class="${flock.has(k)?'on':''}">${flock.has(k)?'🔒 ':''}${k.toUpperCase()}</button>`).join('')}</div>`}
@@ -2167,7 +2180,8 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-fs]',b=>{if((+b.dataset.fs||null)!==fsel){flock=new Set();lastEnh=null}fsel=+b.dataset.fs||null;draw();const w=O.querySelector('.wb');if(w&&fsel)w.scrollIntoView({block:'start'})});
  on('[data-fsc]',b=>{fscope=b.dataset.fsc;fpage=1;draw()});on('[data-fsl]',b=>{fslot=b.dataset.fsl;fpage=1;draw()});on('[data-fso]',b=>{fsort=b.dataset.fso;draw()});
  on('[data-fmore]',()=>{fpage++;draw()});
- O.querySelectorAll('[data-ins]').forEach(el=>el.onchange=()=>{const f=findItem(fsel),i=+el.dataset.ins,gid=+el.value,gi=S.gems.findIndex(g=>g.id===gid);if(!f||gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];save();sfx('loot');draw()});
+ on('[data-mpk]',b=>{fpick=+b.dataset.mpk;fpkFor=fsel;fpx=null;draw()});on('[data-mpx]',b=>{fpx=fpx===b.dataset.mpx?null:b.dataset.mpx;draw()});
+ on('[data-mput]',b=>{const f=findItem(fsel),i=fpick,gid=+b.dataset.mput,gi=S.gems.findIndex(g=>g.id===gid);if(!f||i<0||gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];fpick=-1;fpx=null;save();sfx('loot');draw()});
  on('[data-fx]',b=>{const f=findItem(fsel);if(!f)return;const it=f.it,k=b.dataset.fx,c=FC[k](it);if(S.shards<c)return;S.shards-=c;
   if(k==='rt'&&it.relic)temper(it);
   else if(k==='kf'&&it.rar>=2){rollKf(it)}
