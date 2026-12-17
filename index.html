@@ -1431,7 +1431,9 @@ const salv=it=>Math.max(1,Math.round((it.tier+1)*[1,3,8,20,50][it.rar]/2));
 function salvage(it){S.shards+=salv(it);for(const g of it.sock||[])if(g)S.gems.push(g)}
 function findItem(id){for(const h of S.roster)for(const k of SLOTS)if(h.eq[k]&&h.eq[k].id===id)return{it:h.eq[k],h};const it=S.bag.find(x=>x.id===id);return it?{it,h:null}:null}
 const FC={kf:it=>it.tier*6+12,rt:it=>Math.max(10,Math.min(60,relicT()-it.tier)*15),inf:(it,d)=>20+(d.tier-it.tier)*12,re:it=>it.tier*3+5,up:it=>(it.tier*8+10)*(it.rar+1),ab:it=>it.tier*5+8,un:it=>it.tier*2+3};
-function townStock(){const k=G.towns.indexOf(G.p);if(!G.stocks[k]){const t=Math.floor(G.d)+1,ts=Object.keys(IT),a=[];
+let WST=null,wSub='shop';const wTier=()=>Math.min(S.cleared,NST-1)+S.cycle*NST+1;
+function townStock(){if(!G){const t=wTier();if(!WST||WST.tier!==t||Date.now()-WST.t>15*60e3){const ts=Object.keys(IT),a=[];for(let i=0;i<6;i++)a.push(mkItem(pick(ts),Math.max(1,t-(Math.random()<.5?1:0)),0));a.push(mkItem(pick(ts),t,1));if(Math.random()<.35)a.push(mkItem(pick(ts),t,2));WST={t:Date.now(),tier:t,a}}return WST.a}
+ const k=G.towns.indexOf(G.p);if(!G.stocks[k]){const t=Math.floor(G.d)+1,ts=Object.keys(IT),a=[];
   for(let i=0;i<6;i++)a.push(mkItem(pick(ts),Math.max(1,t-(Math.random()<.5?1:0)),0));a.push(mkItem(pick(ts),t,1));if(Math.random()<.35)a.push(mkItem(pick(ts),t,2));G.stocks[k]=a}return G.stocks[k]}
 function enterTown(){G.paused=true;G.auto=false;G.resume=0;hold=0;mode='town';tab='town';openOv()}
 function pauseMenu(){if(!G)return;G.paused=true;G.auto=false;hold=0;mode='pause';tab='party';openOv()}
@@ -1516,17 +1518,18 @@ function partyTab(){
   <div class="row2 tight"><span class="lab" style="margin:0">${bag.length} ${gslot} option${bag.length===1?'':'s'} for a ${c.name}</span><button class="btn alt" id="auto">Auto-equip party</button></div>
   <div class="list">${bag.map(it=>`<div class="it"><div><span style="color:${RAR[it.rar].c}">${iname(it)}</span> <span class="hint">T${it.tier}</span><small>${diffTxt(it,cur)}</small>${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}: ${RULES[it.rule].d}</small>`:''}</div><button data-eq="${it.id}">Equip</button></div>`).join('')||'<p class="hint">Nothing in your bag fits this slot. Fight, open chests or visit a town.</p>'}</div>`}
  return strip+head+`<div class="pbody">${body}</div>`}
-function townTab(){const k=G.towns.indexOf(G.p),tn=G.tnames[k],inn=Math.round(10*priceMul());
+function townTab(){const k=G?G.towns.indexOf(G.p):-1,tn=G?G.tnames[k]:'Capital',inn=Math.round(10*priceMul());
  const cons=[['potion','Potion','Heals one hero 50%',30],['feather','Phoenix Feather','Revives a fallen hero at 50%',90],['elixir','Elixir','Fully heals the party',240]].map(([k2,nm,d,pr])=>{const price=Math.round(pr*priceMul());
   return `<div class="it"><div>${nm} <span style="color:var(--acc)">×${S.cons[k2]}</span><small>${d} · used automatically · carry up to 9</small></div><button data-c="${k2}" data-p="${price}" ${S.gold<price||S.cons[k2]>=9?'disabled':''}>${nf(price)} G</button></div>`}).join('');
  const hc=Math.round(60*priceMul()*Math.pow(1.4,Math.max(0,S.roster.length-6))),act=activeHeroes(),hl=Math.max(1,Math.round(act.reduce((a,x)=>a+jl(x),0)/act.length*.7));
  const tav=S.roster.length>=12?'<p class="tiny">Your roster is full (12 heroes).</p>':BASE.map(j=>`<div class="it"><div style="display:flex;gap:8px;align-items:center"><canvas data-s="${j}" width="10" height="12" style="width:20px;height:24px;image-rendering:pixelated"></canvas><div>${CLS[j].name}<small>Joins at Lv ${hl} with starter gear</small></div></div><button data-hire="${j}" ${S.gold<hc?'disabled':''}>Hire ${nf(hc)} G</button></div>`).join('');
  const stock=townStock().map((it,i)=>itemRow(it,`<button data-b="${i}" ${S.gold<val(it)*4?'disabled':''}>${nf(val(it)*4)} G</button>`)).join('')||'<p class="tiny">Sold out. Rest at the inn and the merchant restocks.</p>';
  const sell=[...S.bag].sort((a,b)=>a.tier-b.tier||a.rar-b.rar).map(it=>itemRow(it,`<div class="ud"><button class="alt" data-sl="${it.id}">Sell ${nf(val(it))}G</button><button class="alt" data-sv="${it.id}">Salvage ${salv(it)}◈</button></div>`)).join('');
- return `<div class="inn"><div>The ${tn} Inn<br><span style="color:var(--mut);font-size:8px">Full heal, revives the fallen, saves here, restocks the shop.</span></div><button class="btn" id="rest" ${S.gold<inn?'disabled':''}>REST ${nf(inn)} G</button></div>
+ if(!G)townStock();const wl=!G&&WST?Math.max(1,Math.ceil((WST.t+15*60e3-Date.now())/60e3)):0;
+ return `${G?`<div class="inn"><div>The ${tn} Inn<br><span style="color:var(--mut);font-size:8px">Full heal, revives the fallen, saves here, restocks the shop.</span></div><button class="btn" id="rest" ${S.gold<inn?'disabled':''}>REST ${nf(inn)} G</button></div>`:`<div class="inn"><div>The Capital market<br><span style="color:var(--mut);font-size:8px">Shop between runs. The armory carries gear for your furthest stage and restocks every 15 minutes (next in ${wl}m). Heroes heal fully at the start of every run.</span></div></div>`}
  <h2>Supplies</h2><div class="list">${cons}</div>
  <h2>Tavern · hire more heroes (${S.roster.length}/12) · a smaller party earns more XP and gold each</h2><div class="list">${tav}</div>
- <h2>${tn} armory · up to tier ${Math.floor(G.d)+1}</h2><div class="list">${stock}</div>
+ <h2>${tn} armory · up to tier ${G?Math.floor(G.d)+1:wTier()}</h2><div class="list">${stock}</div>
  ${auctionHtml()}
  <h2>Sell or salvage gear (${S.bag.length}/${bagMax()}) · salvage gives forge shards ◈</h2><div class="row2"><button class="btn alt" id="sellc">Sell all Common non-upgrades</button><button class="btn alt" id="salvc">Salvage all Common non-upgrades</button></div><div class="list">${sell||'<p class="tiny">Your bag is empty.</p>'}</div>`}
 
@@ -1780,7 +1783,7 @@ function alertsHtml(){const a=[];if(dynOpen()){hnmTick();for(const h of HNM){con
  const back=Object.keys(S.exp||{}).filter(id=>S.exp[id].end<=Date.now()).length;if(back)a.push([back+' expedition'+(back>1?'s':'')+' back with loot','more:camp']);
  if(S.mog&&S.caskets&&S.caskets.length)a.push([S.caskets.length+' locked casket'+(S.caskets.length>1?'s':''),'mog:']);
  return a.length?`<div class="alerts">${a.map(([t,g])=>`<button data-go="${g}">● ${t}</button>`).join('')}</div>`:''}
-function moreTab(){return `<div class="seg3 two"><button data-ms="camp" class="${moreSub==='camp'?'on':''}">CAMP</button><button data-ms="log" class="${moreSub==='log'?'on':''}">BESTIARY</button></div>${moreSub==='log'?logTab():campTab()}`}
+function moreTab(){return `<div class="seg3"><button data-ms="camp" class="${moreSub==='camp'?'on':''}">CAMP</button><button data-ms="style" class="${moreSub==='style'?'on':''}">STYLE</button><button data-ms="log" class="${moreSub==='log'?'on':''}">BESTIARY</button></div>${moreSub==='log'?logTab():moreSub==='style'?styleTab():campTab()}`}
 function forgeHub(){return `<div class="seg3 two"><button data-fh="bench" class="${forgeSub==='bench'?'on':''}">WORKBENCH</button><button data-fh="relics" class="${forgeSub==='relics'?'on':''}">RELICS</button></div>${forgeSub==='relics'?relicsTab():forgeTab()}`}
 /* ---------- gil sinks ---------- */
 const bagMax=()=>99+20*(S.mog.bag||0),vaultMax=()=>30*(S.mog.vault||0);
@@ -2122,7 +2125,7 @@ function worldTab(){const pw=power();
  <p class="tiny">Each stage is a long road in ${SECS} sections, each guarded by an elite, with towns between them and the boss at the end. Walk both ways; monsters return after about 30 seconds so you can grind. Elites and bosses enrage if a fight drags on and heal if you retreat. If the party falls you wake at the last town, minus 20% of your gold.</p>`}
 
 function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.querySelector('.strip').scrollLeft:0;let body='',tabs='';const T2=(k,l)=>`<button data-t="${k}" class="${tab===k?'on':''}">${l}</button>`;
- if(mode==='world'){if(tab==='camp'||tab==='log'){moreSub=tab;tab='more'}tabs=T2('world','MAP')+T2('events','EVENTS')+T2('party','PARTY')+T2('style','STYLE')+T2('mog','MOG')+T2('more','MORE');body=tab==='style'?styleTab():tab==='world'?worldTab():tab==='events'?eventsTab():tab==='mog'?mogTab():tab==='more'?moreTab():partyTab()}
+ if(mode==='world'){if(tab==='camp'||tab==='log'||tab==='style'){moreSub=tab;tab='more'}if(tab==='forge'||tab==='relics'){wSub='forge';if(tab==='relics')forgeSub='relics';tab='town'}tabs=T2('world','MAP')+T2('events','EVENTS')+T2('town','TOWN')+T2('party','PARTY')+T2('mog','MOG')+T2('more','MORE');body=tab==='town'?`<div class="seg3 two"><button data-ws="shop" class="${wSub==='shop'?'on':''}">SHOP</button><button data-ws="forge" class="${wSub==='forge'?'on':''}">FORGE</button></div>${wSub==='forge'?forgeHub():townTab()}`:tab==='world'?worldTab():tab==='events'?eventsTab():tab==='mog'?mogTab():tab==='more'?moreTab():partyTab()}
  else if(mode==='town'){if(tab==='relics'){forgeSub='relics';tab='forge'}tabs=T2('town','TOWN')+T2('forge','FORGE')+T2('mog','MOG')+T2('party','PARTY')+`<button class="x" id="leave">LEAVE ▶</button>`;body=tab==='town'?townTab():tab==='mog'?mogTab():tab==='forge'?forgeHub():partyTab()}
  else{tabs=T2('party','PARTY')+`<button id="wmap">WORLD MAP</button><button class="x" id="leave">RESUME ▶</button>`;body=partyTab()}
  const title=mode==='town'?(G.ev?{sky:'SKY CAMP',sea:'SEA CAMP',znm:'ARENA CAMP',pw:'ARENA CAMP',nyz:'RUNIC PORTAL',asl:'STAGING POINT',ein:'HAZHALM'}[G.ev]:G.dyn?'DYNAMIS CAMP':G.tower?'TOWER CAMP':G.tnames[G.towns.indexOf(G.p)]):mode==='pause'?'PAUSED':'MINUTE JOBS';
@@ -2133,7 +2136,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-t]',b=>{tab=b.dataset.t;evSub=null;O.scrollTop=0;draw();O.scrollTop=0});
  on('[data-ev]',b=>{evSub=b.dataset.ev||null;lastClaim=null;O.scrollTop=0;draw();O.scrollTop=0});
  on('[data-go]',b=>{const [t,sb]=b.dataset.go.split(':');tab=t;if(t==='events')evSub=sb||null;if(t==='more')moreSub=sb||'camp';O.scrollTop=0;draw();O.scrollTop=0});
- on('[data-ms]',b=>{moreSub=b.dataset.ms;draw()});on('[data-fh]',b=>{forgeSub=b.dataset.fh;draw()});
+ on('[data-ms]',b=>{moreSub=b.dataset.ms;draw()});on('[data-ws]',b=>{wSub=b.dataset.ws;draw()});on('[data-fh]',b=>{forgeSub=b.dataset.fh;draw()});
  $('mute').onclick=()=>{S.mute=!S.mute;save();draw()};
  if($('leave'))$('leave').onclick=resume;
  if($('wmap'))$('wmap').onclick=toWorld;
