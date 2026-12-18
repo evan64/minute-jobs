@@ -177,7 +177,7 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 .side{position:relative;margin:2px 0 8px 22px}.side:before{content:'';position:absolute;left:-30px;top:50%;width:28px;border-top:3px dashed #a08040}
 .sbtn{width:100%;text-align:left;border:2px dashed #c8a050!important;background:#2a2014!important;color:#ffe0a0;padding:8px 10px;border-radius:10px;font-size:8px;min-height:44px}.sbtn small{display:block;margin-top:4px;font-size:7px;color:var(--mut)}
 .sbtn.open{border-style:solid!important;box-shadow:0 0 10px #ffcf3f55}.sbtn.done{border-style:solid!important;border-color:#3a8a4a!important;opacity:.85}.sbtn.lk{opacity:.5}
-.dojo{margin-top:10px}.thead{font-size:10px;color:var(--acc);margin:8px 0}.thead small{display:block;font-size:7px;color:var(--mut);margin-top:4px}
+.dojo{margin-top:10px}.mpk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mpk button{min-height:38px;font-size:8px;padding:4px 8px}.mpk small{opacity:.7;font-size:7px}.thead{font-size:10px;color:var(--acc);margin:8px 0}.thead small{display:block;font-size:7px;color:var(--mut);margin-top:4px}
 .tvs button{font-size:8px!important;padding:6px 4px!important}
 .evlv{color:var(--acc)!important}.evlv i{font-style:normal}
 .rpath{flex-wrap:wrap}.rpips{display:flex;gap:3px;margin-top:4px}.rpips i{width:12px;height:8px;background:#120e1c;border-radius:2px}.rpips i.on{background:#ff9af0}
@@ -2196,7 +2196,8 @@ function abyCard(){if(!abyOpen())return `<div class="pow" style="opacity:.6">Aby
  <div class="list">${ABYZ.map(z=>`<div class="it ${abyCan(z)?'':'lk'}"><div>${z.n.replace('Abyssea - ','')} <small>Level ${z.d} · boss ${z.boss[0]} · drops ${ABY_ST[z.t]}${A.clr[z.k]?' · ✓':''}${abyCan(z)?'':' · locked'}</small></div><button data-aby="${z.k}" ${abyCan(z)?'':'disabled'}>GO</button></div>`).join('')}</div>
  <h2>Empyrean weapons · forged with Cruor and stones, retempered to tier ${relicT()} at each step</h2><div class="list">${jobs.map(j=>{const it=empOwned(j),st=it?it.es:0,C=EMP_COST[st+1],ok=C&&A.cr>=C.cr&&A.st[C.s[0]]>=C.s[1]&&(!C.sc||A.st[4]>=C.sc)&&(!C.fr||woS().frag>=C.fr);
   return `<div class="it"><div>${EMPN[j]} <small>${CLS[j].name} ${IT[CLS[j].ew].n} · ${st?'step '+st+'/3':'not forged'}${C?' · next: '+nf(C.cr)+' Cruor, '+C.s[1]+' '+ABY_ST[C.s[0]]+(C.sc?', 1 Shinryu Scale':'')+(C.fr?', '+C.fr+' Echo Fragments':''):' · complete'}</small><small>Wielded by a ${CLS[j].name}: +${Math.round(EMP_FX[Math.max(1,st)][0]*100)}% main stat, +${Math.round(EMP_FX[Math.max(1,st)][1]*100)}% crit, +${Math.round(EMP_FX[Math.max(1,st)][2]*100)}% ability damage</small></div>${C?`<button data-emp="${j}" ${ok?'':'disabled'}>${st?'Upgrade':'Forge'}</button>`:''}</div>`}).join('')}</div></div>`}
-function abyTick(dt){if(!['lim','aby','cmp','woe','maat'].includes(G.ev)||G.state!=='play')return;G.ntime-=dt;if(G.ntime<=0){G.ntime=0;endEv(false,G.ev==='aby'?'VISITANT TIME UP':"TIME'S UP")}}
+function abyTick(dt){if(!['lim','aby','cmp','woe','maat'].includes(G.ev)||G.state!=='play')return;if(G.ev==='maat'){const b=G.ents.find(e=>e.maat&&e.alive);if(b&&!b.cal&&b.eng>=6){const dealt=b.max-b.hp,obs=dealt/b.eng,T=S.maatQ&&S.maatQ.k==='job'?50:45;b.max=Math.max(Math.round(dealt*1.3)+1,Math.round(dealt+obs*(T-6)));b.hp=Math.max(1,b.max-dealt);b.cal=1;b.c6=dealt;maatTune(b,6,(m=>m.s.hp-m.hp)(G.mem[0])/6,T);b.h6=G.mem[0].hp;pop('Maat sizes you up…',W/2,30,'#ffe080')}
+  else if(b&&b.cal===1&&b.eng>=16){const dealt=b.max-b.hp,obs=(dealt-b.c6)/10,T=S.maatQ&&S.maatQ.k==='job'?50:45;if(obs>0){b.max=Math.max(Math.round(dealt*1.15)+1,Math.round(dealt+obs*(T-16)));b.hp=Math.max(1,b.max-dealt)}maatTune(b,16,(b.h6-G.mem[0].hp)/10,T);b.cal=2}}G.ntime-=dt;if(G.ntime<=0){G.ntime=0;endEv(false,G.ev==='aby'?'VISITANT TIME UP':"TIME'S UP")}}
 /* event levels for the hub: [min,max] before cycle offset */
 const EVLV={dyn:()=>[50,75],nyz:()=>[58,100],asl:()=>[64,100],znm:()=>[64,94],amb:()=>[64,88],hnm:()=>[68,106],ody:()=>[72,111],sky:()=>[77,87],lim:()=>[80,92],cmp:()=>[70,99],woe:()=>[96,125],sea:()=>[89,109],aby:()=>[90,122],ein:()=>[100,126]};
 function evReady(k){const f=EVLV[k];if(!f)return null;const [a]=f(),cy=k==='tower'?0:S.cycle*NST,r=power()/expDps(a+cy);return r>=1.3?['Easy','#8fff8f']:r>=.9?['Ready','#ffe060']:r>=.55?['Tough','#ffa040']:['Too strong','#ff6060']}
@@ -2235,12 +2236,17 @@ function woeCard(){if(!dynOpen()||!seaOpen())return `<div class="pow" style="opa
 const LBC=[50,55,60,65,70,75,80,85,90,95,99];
 const LBQ=[['Atop the Highest Mountains',25],['Whence Blows the Wind',27],['Riding on the Clouds',30],['Shattering Stars',32],['New Worlds Await',35],['Expanding Horizons',37],['Beyond the Stars',40],['Dormant Powers Dislodged',42],['Beyond Infinity',45],["Maat's Final Test",47]];
 const lbCap=()=>LBC[Math.min(LBC.length-1,S.lb||0)];
-const MAAT_TIME=180;
+const MAAT_TIME=180;let MAAT_ATK=.05;
 function lbInit(){if(S.lb!=null)return;let mx=1;for(const h of S.roster)for(const j in h.jobs)mx=Math.max(mx,h.jobs[j].lv||1);let i=0;while(i<LBC.length-1&&LBC[i]<mx)i++;S.lb=i;S.maatJ=S.maatJ||{}}
 const lbOpen=i=>i===(S.lb||0)&&i<LBQ.length&&S.cleared+S.cycle*NST>=LBQ[i][1];
 function genMaat(){const Q=S.maatQ||{k:'lb',i:0},st=EV_ST.maat,d=Q.k==='lb'?LBC[Q.i]/2+1:58,ents=[];
  const b=makeFoe('gigas',14,d,2,st);b.name=Q.k==='lb'?'Maat':'Maat ('+CLS[Q.j].name+')';b.bg=Q.k==='lb'?'GiantRedSamurai':'GiantBlueSamurai';b.maat=1;ents.push(b);
  return{ents,towns:[2],goal:18,len:19,secs:[{from:8,d}],spawn:[]}}
+function startMaat(Q){const h=hero(Q.h);if(!h)return;S.maatQ=Q;save();lastClaim=null;startRun('maat');if(!G||G.ev!=='maat')return;
+ G.mem=G.mem.filter(m=>m.h.id===Q.h);if(!G.mem.length){toWorld();return}const m=G.mem[0],st=calc(h),dps=Math.max(1,dpsOf(h.job,st)),b=G.ents.find(e=>e.maat);
+ const hp=Math.round(dps*250);b.hp=b.max=hp;b.int=1600;b.t=0;b.atk=Math.max(1,Math.round(st.hp*MAAT_ATK*(20+st.def)/20));b.kit=['crush','drain','charge'];b.name+=' vs '+h.name;
+ pop('1 ON 1 · '+h.name+' the '+CLS[h.job].name,W/2,40,'#ffe080')}
+function maatTune(b,t,rate,T){const m=G.mem[0];if(!m||m.ko)return;const need=(m.hp-m.s.hp*.35)/Math.max(5,T-t);let k=rate>0?need/rate:1.6;k=Math.max(.6,Math.min(2.5,k));b.atk=Math.max(1,Math.round(b.atk*k))}
 function maatWin(){const Q=S.maatQ||{};if(Q.k==='lb'&&Q.i===(S.lb||0)){S.lb=(S.lb||0)+1;G.evGain.lb=lbCap();pop('LIMIT BREAK! Level cap '+lbCap(),W/2,30,'#ffe080')}
  else if(Q.k==='job'){S.maatJ=S.maatJ||{};if(!S.maatJ[Q.j]){S.maatJ[Q.j]=1;G.evGain.mj=1;pop(CLS[Q.j].name+' MASTERED BY MAAT',W/2,30,'#ffe080')}}save()}
 /* Job Points: Capacity Points at Lv 99 fill Job Points per hero and job; 10 gifts of 20 ranks; 2100 spent = mastered, then Master Levels */
@@ -2265,7 +2271,7 @@ function jpView(h){const j=h.job,c=CLS[j];
 function jpReserveHtml(h,ok){const mp=S.merits?S.merits.pts:0,res=S.cpRes||0;
  return `<div class="pow" style="margin-top:8px">Capacity reserve: <b style="color:var(--acc)">${nf(res)} JP</b>. Turn banked merits into reserve JP (5 merits → 1 JP) and hand them to any job that has passed Maat's test.<div class="row2" style="margin-top:6px;gap:6px;flex-wrap:wrap"><button class="btn alt" data-mcv="100" ${mp>=500?'':'disabled'}>Convert 500 merits</button><button class="btn alt" data-mcv="all" ${mp>=5?'':'disabled'}>Convert all ${nf(Math.floor(mp/5)*5)}</button>${ok?`<button class="btn" data-rsv="1" ${res>0?'':'disabled'}>Give ${nf(res)} JP to ${esc(h.name)}'s ${CLS[h.job].name}</button>`:''}</div></div>`}
 function maatCard(){if((S.lb||0)<LBQ.length)return '';const jobs=[...new Set(S.roster.flatMap(h=>Object.keys(h.jobs).filter(j=>h.jobs[j].lv>=CAP)))];
- return `<div class="trail dojo"><div class="thead">⛩ Maat's Dojo <small>Beat Maat once per job at Lv 99 to open that job's Job Points</small></div>${JOBS.map(j=>{const done=S.maatJ&&S.maatJ[j],can=jobs.includes(j);return `<div class="side"><button class="sbtn ${done?'done':can?'':'lk'}" data-mjt="${j}" ${!done&&can?'':'disabled'}>${done?'✓':'⚔'} Maat's test: ${CLS[j].name}<small>${done?'Passed · Job Points open':can?'A hero has this job at Lv 99':'Needs a Lv 99 '+CLS[j].name}</small></button></div>`}).join('')}</div>`}
+ return `<div class="trail dojo"><div class="thead">⛩ Maat's Dojo <small>Beat Maat once per job at Lv 99 to open that job's Job Points</small></div>${JOBS.map(j=>{const done=S.maatJ&&S.maatJ[j],ready=S.roster.filter(h=>h.job===j&&jl(h)>=CAP),can=jobs.includes(j);return `<div class="side"><div class="sbtn ${done?'done':ready.length?'open':'lk'}">${done?'✓':'⚔'} Maat's test: ${CLS[j].name}<small>${done?'Passed · Job Points open':ready.length?'1 on 1. Maat matches your strength; win before he enrages at 60s.':can?'Switch a Lv 99 '+CLS[j].name+' to that job in Party → Jobs':'Needs a Lv 99 '+CLS[j].name}</small>${!done&&ready.length?`<div class="mpk">${ready.map(h=>`<button data-mjt="${j}:${h.id}">${esc(h.name.slice(0,8))}</button>`).join('')}</div>`:''}</div></div>`}).join('')}</div>`}
 /* ---------- Einherjar ---------- */
 const EIN_TIME=900,EIN_SET=SETS.push({n:'Einherjar',b:[['crit',.08],['hpP',.15]]})-1;
 const ESRC=[['dyn','Dynamis Regalia or a relic',it=>it.jset||it.relic],['sky','Sky Celestial gear',it=>it.ev==='sky'],['sea','Sea Abyssal gear',it=>it.ev==='sea'],['hnm','Land HNM gear',it=>it.ev==='hnm'],
@@ -2375,7 +2381,7 @@ function worldTab(){const pw=power();
   const prog=r?Math.round(100*r.p/(genLen(i)))+'% explored':i<S.cleared?'Cleared · farm it any time':'Not started';
   return `<button class="${S.stage===i?'sel':''}" data-s="${i}" ${i>S.cleared?'disabled':''}>${i+1}. ${s.name} ${i<S.cleared?'<span class="ok">✓</span>':''}<small>${i>S.cleared?'Defeat the previous boss to unlock':prog}</small><small>Boss ${s.bossName} needs <span class="${cls}">~${nf(rq)} power</span></small></button>`});
  const curR=Math.floor(Math.min(S.stage,NST-1)/5);
- const lbNode=i=>{const q=LBQ[i],done=(S.lb||0)>i,open=lbOpen(i);return `<div class="side"><button class="sbtn ${done?'done':open?'open':'lk'}" data-lbq="${i}" ${open?'':'disabled'}>${done?'✓':'⚑'} Limit Break: ${q[0]}<small>${done?'Done · level cap '+LBC[i+1]:open?'Beat Maat to raise the level cap from '+LBC[i]+' to '+LBC[i+1]:i>(S.lb||0)?'Finish the earlier Limit Break first':'Opens after boss '+q[1]}</small></button></div>`};
+ const lbNode=i=>{const q=LBQ[i],done=(S.lb||0)>i,open=lbOpen(i);return `<div class="side"><div class="sbtn ${done?'done':open?'open':'lk'}">${done?'✓':'⚑'} Limit Break: ${q[0]}<small>${done?'Done · level cap '+LBC[i+1]:open?'One of your heroes must beat Maat 1 on 1 to raise the party level cap from '+LBC[i]+' to '+LBC[i+1]+'. Pick who fights:':i>(S.lb||0)?'Finish the earlier Limit Break first':'Opens after boss '+q[1]}</small>${open?`<div class="mpk">${activeHeroes().map(h=>`<button data-lbq="${i}:${h.id}">${esc(h.name.slice(0,8))} <small>${CLS[h.job].sh} ${jl(h)}</small></button>`).join('')}</div>`:''}</div></div>`};
  const node=i=>`<div class="tnode ${i<S.cleared?'done':i===S.cleared?'cur':''} ${i%5===4?'ck':''}"><span class="dot">${i%5===4?'★':i+1}</span>${btn[i]}</div>`+LBQ.map((q,k)=>q[1]-1===i?lbNode(k):'').join('');
  const stg=REG.map((g,r)=>r*5>S.cleared?`<div class="reg lk">Region ${r+1} · ${g.names[0]} · 🔒</div>`:`<details class="reg" data-k="reg${r}" ${r===curR?'open':''}><summary>Region ${r+1} · ${g.names[0]} <small>${Math.max(0,Math.min(5,S.cleared-r*5))}/5 cleared</small></summary><div class="st trail">${[0,1,2,3,4].map(k=>node(r*5+k)).join('')}</div></details>`).join('')+maatCard();
  const si=Math.min(S.stage,S.cleared,NST-1),rq=expDps(si+S.cycle*NST+1),r=S.runs[si];
@@ -2498,8 +2504,8 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-esh]',b=>{const E=eS();if(E.ich<EIN_SHOP)return;E.ich-=EIN_SHOP;S.bag.push(einItem(b.dataset.esh,eTier()+3,'Valhalla $'));save();sfx('loot');draw()});
  on('[data-aa]',b=>{aS().area=b.dataset.aa;save();draw()});
  on('[data-tv]',b=>{tview=b.dataset.tv;draw()});
- on('[data-lbq]',b=>{const i=+b.dataset.lbq;if(!lbOpen(i))return;S.maatQ={k:'lb',i};save();lastClaim=null;startRun('maat')});
- on('[data-mjt]',b=>{S.maatQ={k:'job',j:b.dataset.mjt};save();lastClaim=null;startRun('maat')});
+ on('[data-lbq]',b=>{const [i,hid]=b.dataset.lbq.split(':');if(!lbOpen(+i))return;startMaat({k:'lb',i:+i,h:hid})});
+ on('[data-mjt]',b=>{const [j,hid]=b.dataset.mjt.split(':');const h=hero(hid);if(!h||h.job!==j||jl(h)<CAP)return;startMaat({k:'job',j,h:hid})});
  on('[data-jpg]',b=>{const h=H(),J=jpS(h,h.job),i=+b.dataset.jpg,r=J.g[i]||0;if(r>=20||J.pts<r+1)return;J.pts-=r+1;J.sp+=r+1;J.g[i]=r+1;save();sfx('lvl');draw()});
  on('[data-jpm]',b=>{const h=H(),J=jpS(h,h.job),i=+b.dataset.jpm;let r=J.g[i]||0;while(r<20&&J.pts>=r+1){J.pts-=r+1;J.sp+=r+1;r++}J.g[i]=r;save();sfx('lvl');draw()});
  on('[data-mcv]',b=>{const mp=S.merits.pts,n=b.dataset.mcv==='all'?Math.floor(mp/5)*5:Math.min(500,Math.floor(mp/5)*5);if(n<5)return;S.merits.pts-=n;S.cpRes=(S.cpRes||0)+n/5;save();sfx('coin');draw()});
