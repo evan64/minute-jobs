@@ -1391,9 +1391,11 @@ function render(){if(SIM)return;X.setTransform(2,0,0,2,0,0);X.imageSmoothingEnab
  if(!G){const st=STAGES[Math.min(S.stage,NST-1)];drawWorld(st,demoCam);activeHeroes().forEach((h,k)=>{const pt=palTint(skinPal(h));if(!aDraw(X,'h_'+h.job+'_w'+((Math.floor(demoT*8)+k)%4),148-k*18,GY-24,1.5,false,pt))spr(X,h.job,150-k*18,GY-24-((Math.floor(demoT*6)+k)%2)*2,2,skinPal(h));else if(h.hat)drawHat(X,h.hat,148-k*18+12,GY-20,1.5,false)});X.restore();return}
  if(G.shake)X.translate(Math.round((Math.random()-.5)*G.shake),Math.round((Math.random()-.5)*G.shake));
  drawWorld(G.st,G.cam);
+ let boss=null;const BV=bvTick();
+ if(BV&&G.sw>=.5){boss=BV;drawBossView(BV)}else{
  for(const e of G.ents){if(e.type==='foe'||e.taken)continue;const x=px(e.pos);if(x<-30||x>W+10)continue;
   if(e.type==='coin')spr(X,'coin',x+8,GY-12+Math.sin(G.t*4+e.pos)*1.5,2);else spr(X,'chest',x+2,GY-12,2)}
- let boss=null;const fa=foeAt(G.p+G.dir);
+ const fa=foeAt(G.p+G.dir);
  drawFx(true);
  for(const f of G.ents){if(f.type!=='foe'||!f.alive)continue;const ff=ATL_OK&&foeFrame(f),fr=ff&&aSize(ff.n),sc=ff?ff.sc:f.sc,wd=ff?fr[2]*sc:10*sc,face=f.pos>G.p,x=px(f.pos)+12-wd/2+f.kb-(face?1:-1)*f.swing*40;if(x<-wd-10||x>W+10)continue;
   if((f.kind||f.nm!=null)&&Math.abs(f.pos-G.p)<10)boss=f;const hh=ff?fr[3]*sc:SPR[f.k].length*sc,y=GY-hh+(ff?2:0)-(f.fly?10+Math.sin(G.t*6+f.pos)*3:0);
@@ -1414,7 +1416,7 @@ function render(){if(SIM)return;X.setTransform(2,0,0,2,0,0);X.imageSmoothingEnab
   if(m.cast>0){X.fillStyle='#9fd0ff55';X.fillRect(x-3,y-3,26,30)}
   if(m===front()){X.fillStyle='#ffcf3f';X.fillRect(x+8,y-5,4,2)}
   {const fl=m.hurt>0&&Math.floor(G.t*30)%2;if(!aDraw(X,heroFrame(m,k,walking),x-2,y,1.5,G.dir<0,fl?'flash':palTint(m.pal)))spr(X,m.job,x,y,2,m.pal,G.dir<0,fl);if(m.h.hat&&ATL_OK)drawHat(X,m.h.hat,x+10,y+4,1.5,G.dir<0)}}
- drawFx(false);
+ drawFx(false);}
  if(G.buf.protect>0){X.fillStyle='#6fd8ff22';X.fillRect(0,GY-34,W,34)}
  if(G.buf.evade>0){X.fillStyle='#c8c8d818';X.fillRect(0,GY-34,W,34)}
  for(const q of G.parts){X.fillStyle=q.c;X.fillRect(Math.round(q.x),Math.round(q.y),2,2)}
@@ -1430,7 +1432,29 @@ function render(){if(SIM)return;X.setTransform(2,0,0,2,0,0);X.imageSmoothingEnab
   X.fillStyle='#000a';X.fillRect(30,10,180,16);X.fillStyle='#3a0a14';X.fillRect(34,19,172,4);X.fillStyle=ang?'#ff2020':'#e04a5a';X.fillRect(34,19,172*Math.max(0,boss.hp/boss.max),4);
   txt(boss.name+' '+nf(Math.max(0,boss.hp))+(boss.eng>0?(ang?'  ENRAGED!':'  enrage '+Math.ceil(enr)+'s'):''),W/2,17,ang?'#ff6060':'#fff',5)}
  if(G.towns.includes(G.p)&&G.state==='play'&&!G.paused)txt(G.resume>0?'TOWN to enter · auto march in '+Math.ceil(G.resume)+'s':'Press TOWN to enter',W/2,GY+20,'#ffcf3f',6);
+ drawSwirl();
  X.restore()}
+/* ---------- boss battle view: swirl in, then a big front-on boss like Dragon Quest ---------- */
+function bvTick(){if(S.bview===0||!G){if(G)G.bv=null;return null}const now=performance.now(),f=G.bv;
+ if(f&&(!f.alive||G.state!=='play'||Math.abs(f.pos-G.p)>2)){G.bv=null;G.sw=0;return null}
+ if(!f){const b=G.ents.find(e=>e.type==='foe'&&e.alive&&e.kind===2&&Math.abs(e.pos-G.p)<=1);if(b&&G.state==='play'){G.bv=b;G.sw0=now;G.sw=.001;sfx('boom')}}
+ if(G.bv&&G.sw<1)G.sw=Math.min(1,(now-G.sw0)/900);return G.bv}
+function drawSwirl(){if(!G||!G.bv||!(G.sw>0&&G.sw<1))return;const t=G.sw,cov=t<.5?t*2:(1-t)*2,rot=t*7,N=10;
+ X.save();X.translate(W/2,H/2);X.fillStyle='#000';for(let i=0;i<N;i++){const a0=rot+i*2*Math.PI/N;X.beginPath();X.moveTo(0,0);X.arc(0,0,170,a0,a0+cov*2*Math.PI/N*1.02);X.closePath();X.fill()}
+ X.beginPath();X.arc(0,0,cov*cov*150,0,7);X.fill();X.restore()}
+function drawBossView(f){X.fillStyle='#0009';X.fillRect(0,0,W,H);
+ const vg=X.createRadialGradient(W/2,H*.62,20,W/2,H*.62,160);vg.addColorStop(0,'#ffffff10');vg.addColorStop(1,'#000c');X.fillStyle=vg;X.fillRect(0,0,W,H);
+ X.fillStyle='#0006';X.beginPath();X.ellipse(W/2,GY-4,70,9,0,0,7);X.fill();
+ const ff=ATL_OK&&foeFrame(f);
+ if(ff){const fr=aSize(ff.n),sc=Math.max(1,Math.min(4,Math.round(92/fr[3]*4)/4)),zoom=1+(f.swing>0?f.swing*.5:0),w=fr[2]*sc*zoom,h=fr[3]*sc*zoom,bob=Math.sin(G.t*2.2)*2,x=W/2-w/2,y=GY-2-h+bob-(f.fly?6:0);
+  const base=FT[f.k]&&FT[f.k].pal,tint=(f.nm!=null||f.hnm||f.hq||(f.kind===2&&(G.ev||G.tower)))&&(f.pal&&JSON.stringify(f.pal)!==JSON.stringify(base))?palTint(f.pal):null;
+  if(f.eng>ENRAGE[2]){X.fillStyle='#ff202030';X.beginPath();X.ellipse(W/2,y+h*.55,w*.6,h*.6,0,0,7);X.fill()}
+  aDraw(X,ff.n,x,y,sc*zoom,false,tint);if(f.flash>0){X.globalAlpha=.28;aDraw(X,ff.n,x,y,sc*zoom,false,'flash');X.globalAlpha=1}
+  if(f.flash>0&&AM.fxn&&AM.fxn.slash){const n=AM.fxn.slash,k=Math.floor(G.t*20)%n;aDraw(X,'x_slash_'+k,W/2-12+Math.sin(G.t*13)*w*.25,y+h*.3+Math.cos(G.t*11)*h*.2,2)}
+  if(f.stun>0)txt('z z',W/2+w*.35,y+8+Math.sin(G.t*4)*2,'#7fe0ff',7)}
+ else spr(X,f.k,W/2-30,GY-70,6,f.pal,false,f.flash>0);
+ if(G.mem.some(m=>m.hurt>0)){X.fillStyle='#ff202028';X.fillRect(0,0,W,H)}
+ for(const q of G.parts){X.fillStyle=q.c;X.fillRect(Math.round(q.x),Math.round(q.y),2,2)}}
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);render()}catch(e){console.error(e)}requestAnimationFrame(frame)}
@@ -1835,7 +1859,7 @@ function alertsHtml(){const a=[];if(dynOpen()){hnmTick();for(const h of HNM){con
  const back=Object.keys(S.exp||{}).filter(id=>S.exp[id].end<=Date.now()).length;if(back)a.push([back+' expedition'+(back>1?'s':'')+' back with loot','more:camp']);
  if(S.mog&&S.caskets&&S.caskets.length)a.push([S.caskets.length+' locked casket'+(S.caskets.length>1?'s':''),'mog:']);
  return a.length?`<div class="alerts">${a.map(([t,g])=>`<button data-go="${g}">● ${t}</button>`).join('')}</div>`:''}
-function moreTab(){return `<div class="seg3"><button data-ms="camp" class="${moreSub==='camp'?'on':''}">CAMP</button><button data-ms="style" class="${moreSub==='style'?'on':''}">STYLE</button><button data-ms="log" class="${moreSub==='log'?'on':''}">BESTIARY</button></div>${moreSub==='log'?logTab():moreSub==='style'?styleTab():campTab()}`}
+function moreTab(){return `<div class="seg3"><button data-ms="camp" class="${moreSub==='camp'?'on':''}">CAMP</button><button data-ms="style" class="${moreSub==='style'?'on':''}">STYLE</button><button data-ms="log" class="${moreSub==='log'?'on':''}">BESTIARY</button></div>${moreSub==='log'?logTab():moreSub==='style'?`<div class="it" style="margin-bottom:8px"><div>Boss battle view <small>Swirl into a big front-on boss screen when a boss fight starts.</small></div><button data-bvt="1" class="${S.bview===0?'alt':''}">${S.bview===0?'OFF':'ON'}</button></div>`+styleTab():campTab()}`}
 function forgeHub(){return `<div class="seg3 two"><button data-fh="bench" class="${forgeSub==='bench'?'on':''}">WORKBENCH</button><button data-fh="relics" class="${forgeSub==='relics'?'on':''}">RELICS</button></div>${forgeSub==='relics'?relicsTab():forgeTab()}`}
 /* ---------- gil sinks ---------- */
 const bagMax=()=>99+20*(S.mog.bag||0),vaultMax=()=>30*(S.mog.vault||0);
@@ -2327,7 +2351,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-t]',b=>{tab=b.dataset.t;evSub=null;O.scrollTop=0;draw();O.scrollTop=0});
  on('[data-ev]',b=>{evSub=b.dataset.ev||null;lastClaim=null;O.scrollTop=0;draw();O.scrollTop=0});
  on('[data-go]',b=>{const [t,sb]=b.dataset.go.split(':');tab=t;if(t==='events')evSub=sb||null;if(t==='more')moreSub=sb||'camp';O.scrollTop=0;draw();O.scrollTop=0});
- on('[data-ms]',b=>{moreSub=b.dataset.ms;draw()});on('[data-ws]',b=>{wSub=b.dataset.ws;draw()});on('[data-fh]',b=>{forgeSub=b.dataset.fh;draw()});
+ on('[data-ms]',b=>{moreSub=b.dataset.ms;draw()});on('[data-bvt]',()=>{S.bview=S.bview===0?1:0;save();draw()});on('[data-ws]',b=>{wSub=b.dataset.ws;draw()});on('[data-fh]',b=>{forgeSub=b.dataset.fh;draw()});
  $('mute').onclick=()=>{S.mute=!S.mute;save();draw()};if($('musb'))$('musb').onclick=()=>{S.music=S.music===0?1:0;save();musTick();draw()};
  if($('leave'))$('leave').onclick=resume;
  if($('wmap'))$('wmap').onclick=toWorld;
