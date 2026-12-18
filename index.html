@@ -1233,7 +1233,8 @@ function saveRun(){if(!G||G.dyn||G.ev){if(G)save();return}const hp={};for(const 
 function refreshMem(m,full){const r=pct(m);m.s=calc(m.h);m.fx=m.s.fx;m.job=m.h.job;m.pal=skinPal(m.h);m.hp=m.ko?0:full?m.s.hp:Math.max(1,Math.round(r*m.s.hp));
  for(const a of eqAbs(m.h))if(ABI[a]&&!ABI[a].pas&&m.cds[a]==null)m.cds[a]=ABI[a].cd*.5}
 function rebuildParty(){const old={};for(const m of G.mem)old[m.id]=m;
- G.mem=activeHeroes().map(h=>{const o=old[h.id];if(!o)return mkMem(h);refreshMem(o);return o});buildCards()}
+ let hs=activeHeroes();if(G.ev==='maat'&&S.maatQ){const h1=hero(S.maatQ.h);hs=h1?[h1]:hs.slice(0,1)}
+ G.mem=hs.map(h=>{const o=old[h.id];if(!o)return mkMem(h);refreshMem(o);return o});buildCards()}
 
 function step(dir){if(!G||G.state!=='play'||G.paused||G.gcd>0)return;
  if(dir!==G.dir){G.dir=dir;G.gcd=.1;return}
@@ -2290,7 +2291,7 @@ function startMaat(Q){const h=hero(Q.h);if(!h)return;S.maatQ=Q;save();lastClaim=
  pop('1 ON 1 · '+h.name+' the '+CLS[h.job].name,W/2,40,'#ffe080')}
 function maatTune(b,t,rate,T){const m=G.mem[0];if(!m||m.ko)return;const need=(m.hp-m.s.hp*.35)/Math.max(5,T-t);let k=rate>0?need/rate:1.6;k=Math.max(.6,Math.min(2.5,k));b.atk=Math.max(1,Math.round(b.atk*k))}
 function maatWin(){const Q=S.maatQ||{};if(Q.k==='lb'&&Q.i===(S.lb||0)){S.lb=(S.lb||0)+1;G.evGain.lb=lbCap();pop('LIMIT BREAK! Level cap '+lbCap(),W/2,30,'#ffe080')}
- else if(Q.k==='job'){S.maatJ=S.maatJ||{};if(!S.maatJ[Q.j]){S.maatJ[Q.j]=1;G.evGain.mj=1;pop(CLS[Q.j].name+' MASTERED BY MAAT',W/2,30,'#ffe080')}}save()}
+ else if(Q.k==='job'){S.maatJ=S.maatJ||{};const mj=G.mem[0];if(!mj||mj.job!==Q.j){pop('Not a '+CLS[Q.j].name+' anymore: no credit',W/2,30,'#ff8080')}else if(!S.maatJ[Q.j]){S.maatJ[Q.j]=1;G.evGain.mj=1;pop(CLS[Q.j].name+' MASTERED BY MAAT',W/2,30,'#ffe080')}}save()}
 /* Job Points: Capacity Points at Lv 99 fill Job Points per hero and job; 10 gifts of 20 ranks; 2100 spent = mastered, then Master Levels */
 const JP_MAG=['black','white','sage','summoner','scholar','geo','bard'];
 const JPG_MEL=[['atkP','Might',.006],['crit','Precision',.002],['abil','Technique',.006],['cdr','Tempo',.003],['hpP','Vitality',.006],['defP','Guard',.006],['dr','Fortitude',.002],['evade','Footwork',.0015],['ls','Bloodlust',.0005],['heal','Recovery',.006]];
