@@ -171,6 +171,7 @@ canvas#c{width:100%;aspect-ratio:240/135;image-rendering:pixelated;display:block
 .wba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}.wba .btn{min-height:52px;font-size:8px;line-height:1.5}.wba small{font-size:8px;opacity:.8}
 .socks{display:grid;gap:6px}.sock{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1b1530;border-radius:8px;padding:6px 8px;font-size:9px;flex-wrap:wrap}
 .sock select{margin:0;flex:1;min-width:150px}
+.evlv{color:var(--acc)!important}.evlv i{font-style:normal}
 .rpath{flex-wrap:wrap}.rpips{display:flex;gap:3px;margin-top:4px}.rpips i{width:12px;height:8px;background:#120e1c;border-radius:2px}.rpips i.on{background:#ff9af0}
 .rcost{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.rcost span{font-size:7px;padding:3px 5px;border-radius:5px;background:#120e1c}.rcost .ok{color:#8fff8f}.rcost .no{color:#ff7a7a}
 .mpick{background:#1b1530;border:2px solid var(--acc);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
@@ -461,7 +462,7 @@ const IT={sword:{n:'Sword',slot:'weapon',st:{atk:4}},scythe:{n:'Scythe',slot:'we
 const RAR=[{n:'Common',c:'#e8e0d0',m:1,b:0},{n:'Magic',c:'#6fe08a',m:1.2,b:1},{n:'Rare',c:'#6fb8ff',m:1.45,b:2},{n:'Legendary',c:'#ffa53f',m:1.8,b:3}];
 const BON={atk:1.5,def:1.5,mag:1.5,hp:5,spd:.02};
 const PRE={atk:'Fierce',def:'Sturdy',mag:'Arcane',hp:'Hale',spd:'Swift'};
-const canUse=(id,it)=>it.relic?it.relic===id:it.jset?it.jset===id:(it.slot==='acc'||CLS[id].wt.includes(it.type));
+const canUse=(id,it)=>it.empy?it.empy===id:it.relic?it.relic===id:it.jset?it.jset===id:(it.slot==='acc'||CLS[id].wt.includes(it.type));
 const nf=n=>{if(!isFinite(n))return n>0?'∞':'-∞';n=Math.round(n);const a=Math.abs(n),u=[[1e33,'Dc'],[1e30,'No'],[1e27,'Oc'],[1e24,'Sp'],[1e21,'Sx'],[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];if(a<1e4)return String(n);if(a>=1e36){const e=Math.floor(Math.log10(a));return (n/Math.pow(10,e)).toFixed(2)+'e'+e}for(const [v,l] of u)if(a>=v){const x=n/v;return (Math.abs(x)<100?x.toFixed(1).replace(/\.0$/,''):Math.round(x))+l}return String(n)};
 const fmt=st=>Object.entries(st).map(([k,v])=>k.toUpperCase()+'+'+(k==='spd'?Math.round(v*100)+'%':nf(v))).join(' ');
 const val=it=>Math.round(6*Math.pow(it.tier,1.6)*[1,2,4,9,20][it.rar]);
@@ -666,12 +667,13 @@ function calc(h){const j=h.job,s=base(j,jl(h)-1),fx=FX0();
  for(const id of eqPas(h)){const q=PSI[id];if(q&&q.k!=='S'&&q.k!=='A')fx[q.k]+=q.v*((h.pr&&h.pr[id])||1)}
  {const au={};for(const x of activeHeroes())for(const id of eqPas(x)){const q=PSI[id];if(q&&q.aura)au[id]=Math.max(au[id]||0,(x.pr&&x.pr[id])||1)}for(const id in au)for(const k in PSI[id].aura)fx[k]+=PSI[id].aura[k]*au[id]}
  {const w=h.eq.weapon;if(w&&w.relic===j){const st=S.relic[j]||1,mg=['black','white','sage','summoner','scholar','geo','bard'].includes(j);fx[mg?'magP':'atkP']+=[0,.15,.25,.4][st];fx.abil+=[0,.1,.15,.25][st]}
+  if(w&&w.empy===j){const e=EMP_FX[w.es||1],mg=['black','white','sage','summoner','scholar','geo','bard'].includes(j);fx[mg?'magP':'atkP']+=e[0];fx.crit+=e[1];fx.abil+=e[2]}
   if(h.eq.armor&&h.eq.acc&&h.eq.armor.jset===j&&h.eq.acc.jset===j){const rl=Math.min(h.eq.armor.ref||0,h.eq.acc.ref||0),sm=1+.35*rl;for(const k in JSET[j])fx[k]+=JSET[j][k]*sm}}
  if(S.merits)for(const m of MER)if(m[4])fx[m[4]]+=m[5]*mr(m[0]);
  {const sc={};for(const x of activeHeroes())for(const k of SLOTS){const it=x.eq[k];if(it&&it.set!=null)sc[it.set]=(sc[it.set]||0)+1}for(const r in sc){const b=SETS[r].b;if(sc[r]>=2)fx[b[0][0]]+=b[0][1];if(sc[r]>=4)fx[b[1][0]]+=b[1][1]}}
  const tr=h.tal[j]||{};TAL[j].forEach((br,bi)=>br[1].forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[bi*3+ni]||0)}));MAST.forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[6+ni]||0)});
  s.hp*=1+fx.hpP;s.atk*=1+fx.atkP;s.def*=1+fx.defP;s.mag*=1+fx.magP;
- {const pg=(1+.01*paraTot(h))*(1+.01*(S.asl?aRank():0)),as=Math.pow(1.06,mr('asc'));for(const k of ['hp','atk','def','mag'])s[k]*=pg*as}
+ {const pg=(1+.01*paraTot(h))*(1+.01*(S.asl?aRank():0))*(1+.01*(S.cmp?cRank():0)),as=Math.pow(1.06,mr('asc'));for(const k of ['hp','atk','def','mag'])s[k]*=pg*as}
  for(const k of ['hp','atk','def','mag'])s[k]=Math.round(s[k]);s.spd=+s.spd.toFixed(2);s.fx=fx;return s}
 // talent board: nodes 0-5 are the job's two branches (5 ranks, 10 from Lv 50), 6-8 Mastery (Lv 60, 5 ranks), 9 Paragon (Lv 80, no cap)
 const MAST=[['Overflow','free',.01],['Fortitude','hpP',.03],['Devastation','abil',.04]];
@@ -684,7 +686,7 @@ const hitRate=cd=>1/(Math.ceil(cd/TAP-1e-9)*TAP);
 function dpsOf(j,s){const fx=s.fx||FX0();let d=s.atk*hitRate(CLS[j].cd)*(1+(j==='monk'?.2:.07)+fx.crit);return d+s.mag*.35*s.spd}
 const power=()=>Math.round(activeHeroes().reduce((a,h)=>a+dpsOf(h.job,calc(h)),0));
 // the party you are *expected* to have at difficulty d: six base jobs at level 2d+1 with Magic gear of tier floor(d)+1, no accessory
-function expStats(j,d){const c=CLS[j],L=Math.min(2*d,CAP-1),s=base(j,L),t=Math.floor(d)+1,r=1.2,ax=Math.pow(1.06,Math.max(0,2*d-(CAP-1)));for(const k of ['hp','atk','def','mag'])s[k]*=ax;
+function expStats(j,d){const c=CLS[j],L=Math.min(2*d,CAP-1),s=base(j,L),t=Math.floor(d)+1,r=1.2,ax=Math.pow(1.04,Math.max(0,2*d-(CAP-1)));for(const k of ['hp','atk','def','mag'])s[k]*=ax;
  for(const it of [IT[c.ew],IT[c.ea]])for(const k in it.st)s[k]+=it.st[k]*(k==='spd'?t:TM(t))*r;return s}
 const EXP={};
 function expDps(d){const k=d.toFixed(2);if(EXP[k]==null)EXP[k]=Math.round(BASE.reduce((a,j)=>a+dpsOf(j,expStats(j,d)),0));return EXP[k]}
@@ -871,6 +873,12 @@ GAB.push(
  {id:'e_adam',ev:1,n:'Earth Pounder',cd:18,t:'seen',d:'8x power to every foe on screen and stuns them for 1s.',go:m=>{area(pw(m)*8,8,'#c8a060');for(const f of G.ents)if(f.type==='foe'&&f.alive&&Math.abs(f.pos-G.p)<10)stun(f,1)}},
  {id:'e_beh',ev:1,n:'Meteor',cd:32,t:'seen',d:'15x power to every foe on screen.',go:m=>{area(pw(m)*15,10,'#ff8040');G.shake=10}},
  {id:'e_faf',ev:1,n:'Spike Flail',cd:14,t:'front',d:'14x power to the front foe.',go:m=>hitF(pw(m)*14)},
+ {id:'e_khim',ev:1,n:'Fulmination',cd:20,t:'seen',d:'10x power to every foe on screen and stuns them for 1.5s.',go:m=>{area(pw(m)*10,8,'#ffff70');for(const f of G.ents)if(f.type==='foe'&&f.alive&&Math.abs(f.pos-G.p)<10)stun(f,1.5)}},
+ {id:'e_cerb',ev:1,n:'Gates of Hades',cd:22,t:'front',d:'18x power to the front foe and 6x to every other foe on screen.',go:m=>{hitF(pw(m)*18);area(pw(m)*6,8,'#ff6020')}},
+ {id:'e_hydr',ev:1,n:'Regeneration',cd:24,t:'front',d:'9x power to the front foe and heals the party 25%.',go:m=>{hitF(pw(m)*9);for(const q of alive())healOne(q,q.s.hp*.25,true)}},
+ {id:'e_jorm',ev:1,n:'Glacial Breath',cd:26,t:'seen',d:'16x power to every foe on screen.',go:m=>{area(pw(m)*16,10,'#a0e0ff');G.shake=8}},
+ {id:'e_tiam',ev:1,n:'Touchdown',cd:24,t:'front',d:'2 hits of 13x power to the front foe, both critical.',go:m=>{for(let i=0;i<2;i++)hitF(pw(m)*13,true);G.shake=8}},
+ {id:'e_vrtr',ev:1,n:'Dread Shriek',cd:26,t:'seen',d:'12x power to every foe on screen; they take 30% more damage for 6s.',go:m=>{area(pw(m)*12,10,'#ff40ff');for(const f of G.ents)if(f.type==='foe'&&f.alive&&Math.abs(f.pos-G.p)<10)f.frail=Math.max(f.frail||0,6)}},
  {id:'e_pw',ev:1,n:'Pandemonium',cd:36,t:'seen',d:'20x power to every foe on screen and doubles party speed for 8s.',go:m=>{area(pw(m)*20,10,'#ff40ff');G.buf.haste=8;G.shake=12}},
  {id:'e_odin',ev:1,n:'Zantetsuken',cd:30,t:'seen',d:'Instantly defeats every normal foe on screen and deals 20x power to elites and bosses.',go:m=>{for(const f of G.ents)if(f.type==='foe'&&f.alive&&Math.abs(f.pos-G.p)<10){hurtFoe(f,f.kind?Math.round(pw(m)*20):f.hp*3+1,false)}G.shake=12;pop('Zantetsuken!',W/2,40,'#ffe080')}},
  {id:'e_virtue',ev:1,n:'Absolute Mandate',cd:40,t:'buff',d:'Recharges every other ability in the party and heals everyone 40%.',go:()=>{for(const q of G.mem)for(const k in q.cds)if(k!=='e_virtue')q.cds[k]=0;for(const q of alive())healOne(q,q.s.hp*.4,true)}});
@@ -1146,8 +1154,8 @@ function genTower(c){const R=rng(c*31+7),ents=[],towns=[2],st=TOWER_ST;let pos=8
   const e=makeFoe(k===9?'ogre':st.foes[Math.floor(R()*6)],pos+FL-2,d+.25,k===9?2:1,st);e.name=k===9?'Warden of Floor '+fl:'Floor '+fl+' Guardian';e.floor=fl;ents.push(e);pos+=FL+2}
  return{ents,towns,goal:pos,len:pos+1}}
 const floorAt=p=>G.towerC+Math.min(10,Math.max(1,Math.floor((p-8)/(FL+2))+1));
-function startRun(si){const ev=['sky','sea','znm','pw','nyz','asl','ein','amb','ody'].includes(si)?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):(()=>{const g0=genStage(si);placeHNM(g0,si);return g0})(),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
- G=Object.assign(gen,{st,si,ev,evGain:{},evLoot:[],dyn:dy,dz,dtime:DYN_TIME+(dy&&S.dynBuy?(S.dynBuy=0,120):0),dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,ntime:ev==='ein'?EIN_TIME:ev==='asl'?ASL_TIME:ev==='amb'?AMB_TIME:ev==='ody'?ODY_TIME:NYZ_TIME,se:ev?gen.secs[0].d:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:ev?[{sky:'Sky camp',sea:'Sea camp',znm:'Arena camp',pw:'Arena camp',nyz:'Runic portal',asl:'Staging point',ein:'Hazhalm entrance',amb:'Ambuscade camp',ody:'Sheol entrance'}[ev]]:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
+function startRun(si){const ev=['sky','sea','znm','pw','nyz','asl','ein','amb','ody','lim','aby','cmp','woe'].includes(si)?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):(()=>{const g0=genStage(si);placeHNM(g0,si);return g0})(),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
+ G=Object.assign(gen,{st,si,ev,evGain:{},evLoot:[],dyn:dy,dz,dtime:DYN_TIME+(dy&&S.dynBuy?(S.dynBuy=0,120):0),dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,ntime:ev==='ein'?EIN_TIME:ev==='asl'?ASL_TIME:ev==='amb'?AMB_TIME:ev==='ody'?ODY_TIME:ev==='lim'?LIM_TIME:ev==='aby'?ABY_TIME:ev==='cmp'?CMP_TIME:ev==='woe'?WOE_TIME:NYZ_TIME,se:ev?gen.secs[0].d:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:ev?[{sky:'Sky camp',sea:'Sea camp',znm:'Arena camp',pw:'Arena camp',nyz:'Runic portal',asl:'Staging point',ein:'Hazhalm entrance',amb:'Ambuscade camp',ody:'Sheol entrance',lim:'Limbus gate',aby:'Abyssea cavernous maw',cmp:'Allied camp',woe:'Veridical Conflux'}[ev]]:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
   p:r.p!=null?r.p:2,dir:r.dir||1,ckpt:r.ckpt!=null?r.ckpt:2,opened:new Set(r.opened||[]),beaten:new Set(r.beaten||[]),
   mem:activeHeroes().map(h=>mkMem(h,r.hp&&r.hp[h.id]?r.hp[h.id][0]:null,r.hp&&r.hp[h.id]?r.hp[h.id][1]:0)),
   cam:0,gold:0,kills:0,state:'play',paused:false,gcd:0,hop:0,buf:{},shake:0,flash:0,parts:[],texts:[],t:0,saveT:0,regT:0,rotT:0,stocks:{},auto:false,resume:0,caster:null});
@@ -1205,7 +1213,7 @@ function gainXp(n){const share=n*6/nAct()*(ruleOn('scholar')?2:1)*(1+.02*mr('xp'
  if(mp)pop('+'+mp+' Merit',W/2,28,'#ff9af0');
  if(pp){for(const m of G.mem)if(m.pgUp){m.pgUp=0;refreshMem(m)}pop('PARAGON UP',W/2,40,'#ffe080');sfx('lvl')}
  if(lv){for(const m of G.mem)refreshMem(m,true);pop('LEVEL UP!',W/2,34,'#8fff8f');sfx('lvl');buildCards()}}
-function killFoe(f){f.alive=false;f.deadAt=G.t;if(G.ev==='ody')odyKill(f);if(f.kind===2)setTimeout(hatCheck,50);fxFoe('smoke',f,f.kind===2?3:f.kind?2:1.5);giveAP(f.kind===2?20:f.kind?5:1);zeniGain(f);if(f.hnm)hnmKill(f);if(f.kind&&Math.random()<.1&&S.caskets.length<30){S.caskets.push({t:Math.floor(G.d)+1});pop('Locked Casket!',px(f.pos)+12,GY-74,'#ffcf3f')}
+function killFoe(f){f.alive=false;f.deadAt=G.t;if(G.ev==='ody')odyKill(f);if(G.ev==='lim')limKill(f);if(G.ev==='aby')abyKill(f);if(G.ev==='cmp')cmpKill(f);if(G.ev==='woe')woeKill(f);if(f.kind===2)setTimeout(hatCheck,50);fxFoe('smoke',f,f.kind===2?3:f.kind?2:1.5);giveAP(f.kind===2?20:f.kind?5:1);zeniGain(f);if(f.hnm)hnmKill(f);if(f.kind&&Math.random()<.1&&S.caskets.length<30){S.caskets.push({t:Math.floor(G.d)+1});pop('Locked Casket!',px(f.pos)+12,GY-74,'#ffcf3f')}
  {const c=G.caster;if(c&&pr(c,'p_sbh')&&c.cds[G.castId]!=null)c.cds[G.castId]-=pr(c,'p_sbh');
   for(const m of alive()){const r=k=>pr(m,k);if(r('p_nutsu'))for(const k in m.cds)m.cds[k]-=.5*r('p_nutsu');if(r('p_bgo')&&Math.random()<.03*r('p_bgo')&&S.cons.potion<9){S.cons.potion++;pop('Potion',memX(m),GY-40,'#8fff8f')}
    if(r('p_rsl')&&f.kind)S.shards+=2*r('p_rsl');if(r('p_dwb'))addStk(m,'p_dwb',5)}
@@ -1313,7 +1321,7 @@ function castPas(m,id){const r=k=>pr(m,k),c0=G.caster;G.caster=null;G.healBy=m;
 function castAb(m,id){const a=ABI[id];m.cds[id]=a.cd;if(m.fx.free&&Math.random()<m.fx.free){m.cds[id]=a.cd*.1;pop('Free cast!',memX(m),GY-58,'#ff9af0')}m.cast=.4;m.agcd=.5;const L0=feedLine(a.n,'#9fd0ff');fxAt('aura',memX(m),GY-12,1.2,true);G.caster=m;G.curL=L0;G.castT=a.t;G.castId=id;m.castN=(m.castN||0)+1;m.astral=pr(m,'p_ssk')&&m.castN%4===0;a.go(m);m.burst=0;m.astral=false;castPas(m,id);
  if(wears(m,'echo')&&Math.random()<.3&&G.state==='play'){pop('Echo!',memX(m),GY-52,'#ff9af0');a.go(m)}G.caster=null;G.curL=null;
  if(wears(m,'blood'))m.hp=Math.max(1,m.hp-m.s.hp*.05)}
-function tickAbilities(dt){if(G.ev==='ein'){eTick(dt);if(G.state!=='play')return}if(G.ev==='asl'){aTick(dt);if(G.state!=='play')return}if(G.ev==='amb'||G.ev==='ody'){evTick2(dt);if(G.state!=='play')return}if(G.ev==='nyz'){nyTick(dt);if(G.state!=='play')return}const fight=!!FF();if(fight){G.fightT=(G.fightT||0)+dt;G.combatT=(G.combatT||0)+dt}else{if(G.fightT)G.fightN=(G.fightN||0)+1;G.fightT=0}
+function tickAbilities(dt){if(G.ev==='ein'){eTick(dt);if(G.state!=='play')return}if(G.ev==='asl'){aTick(dt);if(G.state!=='play')return}if(G.ev==='amb'||G.ev==='ody'){evTick2(dt);if(G.state!=='play')return}if(G.ev==='lim'||G.ev==='aby'||G.ev==='cmp'||G.ev==='woe'){abyTick(dt);if(G.state!=='play')return}if(G.ev==='nyz'){nyTick(dt);if(G.state!=='play')return}const fight=!!FF();if(fight){G.fightT=(G.fightT||0)+dt;G.combatT=(G.combatT||0)+dt}else{if(G.fightT)G.fightN=(G.fightN||0)+1;G.fightT=0}
  if(G.later&&G.later.length){const due=G.later.filter(q=>q.t<=G.t);G.later=G.later.filter(q=>q.t>G.t);G.helix=1;for(const q of due)if(q.f.alive)hurtFoe(q.f,Math.round(q.d),false);G.helix=0;if(G.state!=='play')return}
  const march=1+.02*pasMax('p_bte');
  for(const m of G.mem){if(m.ko)continue;if(pr(m,'p_nev')&&!m.shad){m.shT=(m.shT||0)+dt;if(m.shT>=12-1.5*pr(m,'p_nev'))m.shad=1}
@@ -1408,7 +1416,7 @@ function buildCards(){if(!G)return;$('pty').innerHTML=G.mem.map(m=>`<div class="
  paint($('pty'));cards=[...$('pty').children].map(el=>({el,hb:el.querySelector('.bb i')}))}
 function hud(){if(!G||SIM)return;
  const sec=G.towns.filter(t=>G.p>=t).length;
- const sl=G.ev==='ein'?G.st.name+' · '+(G.ents.find(e=>e.kind===2&&e.alive)?'Wave '+Math.min(4,G.secs.filter(q=>G.p>=q.from).length)+'/4':'')+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='amb'||G.ev==='ody'?G.st.name+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='asl'?G.asl.M[0]+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='nyz'?'Nyzul · Floor '+((nyFloor()||G.secs[0]).fl)+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='znm'||G.ev==='pw'?G.st.name+' · '+(G.ev==='pw'?'Form '+Math.min(8,1+G.ents.filter(e=>e.pwF!=null&&!e.alive).length)+'/8':(G.ents.find(e=>e.znm)||{name:''}).name):G.ev?G.st.name.split(',')[0]+' · '+(G.ev==='sea'?JAIL[(G.ents.find(e=>e.jail!=null)||{jail:0}).jail].n:'Isle '+Math.min(SKYG.length,G.secs.filter(q=>G.p>=q.from).length)):G.dyn?'Dynamis · '+Math.floor(G.dtime/60)+':'+String(Math.floor(G.dtime%60)).padStart(2,'0'):G.tower?'Tower · Floor '+floorAt(G.p):(G.si+1)+'. '+G.st.name+(S.cycle?' ★'+(S.cycle+1):'')+' · '+sec+'/'+SECS;if($('hStage').textContent!==sl)$('hStage').textContent=sl;
+ const sl=G.ev==='ein'?G.st.name+' · '+(G.ents.find(e=>e.kind===2&&e.alive)?'Wave '+Math.min(4,G.secs.filter(q=>G.p>=q.from).length)+'/4':'')+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):['amb','ody','lim','aby','cmp','woe'].includes(G.ev)?G.st.name+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='asl'?G.asl.M[0]+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='nyz'?'Nyzul · Floor '+((nyFloor()||G.secs[0]).fl)+' · '+Math.floor(G.ntime/60)+':'+String(Math.floor(G.ntime%60)).padStart(2,'0'):G.ev==='znm'||G.ev==='pw'?G.st.name+' · '+(G.ev==='pw'?'Form '+Math.min(8,1+G.ents.filter(e=>e.pwF!=null&&!e.alive).length)+'/8':(G.ents.find(e=>e.znm)||{name:''}).name):G.ev?G.st.name.split(',')[0]+' · '+(G.ev==='sea'?JAIL[(G.ents.find(e=>e.jail!=null)||{jail:0}).jail].n:'Isle '+Math.min(SKYG.length,G.secs.filter(q=>G.p>=q.from).length)):G.dyn?'Dynamis · '+Math.floor(G.dtime/60)+':'+String(Math.floor(G.dtime%60)).padStart(2,'0'):G.tower?'Tower · Floor '+floorAt(G.p):(G.si+1)+'. '+G.st.name+(S.cycle?' ★'+(S.cycle+1):'')+' · '+sec+'/'+SECS;if($('hStage').textContent!==sl)$('hStage').textContent=sl;
  $('hGold').textContent=nf(S.gold)+' G · P'+S.cons.potion+' F'+S.cons.feather+' E'+S.cons.elixir;
  G.mem.forEach((m,i)=>{const c=cards[i];if(!c)return;c.hb.style.width=(100*m.hp/m.s.hp)+'%';c.el.classList.toggle('cast',m.cast>0);c.el.classList.toggle('ko',m.ko)});
  const ib=$('itemBtn'),inT=G.towns.includes(G.p)&&!G.paused;if(ib.hidden===inT){ib.hidden=!inT;$('ctl').classList.toggle('town',inT)}
@@ -1686,6 +1694,10 @@ const JAIL=[{n:'Jailer of Hope',sp:'ahriman',pal:{g:'#8ab0d0',w:'#ffffff',r:'#40
  {n:'Jailer of Prudence',sp:'imp',pal:{g:'#c0c0e8',k:'#2a1a4a',r:'#ff40ff',y:'#ffffff'},d:97},{n:'Jailer of Love',sp:'golem',pal:{g:'#e080b0',b:'#8a3060',r:'#ffffff'},d:102},
  {n:'Absolute Virtue',sp:'dragon',pal:{g:'#f0f0ff',b:'#a080ff',r:'#ff40a0',k:'#200040'},d:109}];
 const EV_ST={ein:{name:'Hazhalm',sky:['#1a1a2a','#6a6a9a'],far:'#2a2a3a',near:'#3a3a4a',ground:'#7a7a8a',dirt:'#4a4a5a',deco:'pillar',foes:['gigas','golem','behemoth','dragon','ghoul','chimera'],boss:'gigas',bossName:'Einherjar',bossPal:{},reg:9},
+ lim:{name:'Limbus',sky:['#0a1a2a','#4a6a9a'],far:'#1a2a3a',near:'#2a3a4a',ground:'#6a7a8a',dirt:'#3a4a5a',deco:'pillar',foes:['imp','ghoul','wisp','golem'],boss:'golem',bossName:'Proto',bossPal:{},reg:9},
+ aby:{name:'Abyssea',sky:['#1a0a2a','#5a2a7a'],far:'#2a1a3a',near:'#3a2a4a',ground:'#6a5a7a',dirt:'#3a2a4a',deco:'pillar',foes:['behemoth','chimera','dragon','gigas','imp','ahriman','wolf'],boss:'dragon',bossName:'Abyssea NM',bossPal:{},reg:9},
+ cmp:{name:'Campaign',sky:['#2a2a1a','#8a7a4a'],far:'#3a3a2a',near:'#4a4a3a',ground:'#7a7a5a',dirt:'#4a4a3a',deco:'pillar',foes:['ogre','goblin'],boss:'ogre',bossName:'General',bossPal:{},reg:6},
+ woe:{name:'Walk of Echoes',sky:['#0a0a1a','#4a3a6a'],far:'#1a1a2a',near:'#2a2a3a',ground:'#4a4a5a',dirt:'#2a2a3a',deco:'pillar',foes:['imp','ghoul','wisp','gigas'],boss:'gigas',bossName:'Echo',bossPal:{},reg:9},
  amb:{name:'Ambuscade',sky:['#2a0a1a','#8a3a5a'],far:'#3a1a2a',near:'#4a2a3a',ground:'#7a5a6a',dirt:'#4a2a3a',deco:'pillar',foes:['imp','gigas','ghoul','golem'],boss:'gigas',bossName:'Bozzetto',bossPal:{},reg:8},
  ody:{name:'Sheol Gaol',sky:['#0a0a1a','#3a2a5a'],far:'#1a1a2a',near:'#2a2a3a',ground:'#5a5a6a',dirt:'#2a2a3a',deco:'pillar',foes:['chimera','behemoth','dragon','ahriman','ghoul','gigas'],boss:'behemoth',bossName:'Warden',bossPal:{},reg:9},
  asl:{name:'Assault',sky:['#0a3a3a','#3a8a7a'],far:'#3a3a2a',near:'#4a4a3a',ground:'#8a7a5a',dirt:'#5a4a3a',deco:'pillar',foes:['golem'],boss:'golem',bossName:'Target',bossPal:{},reg:3},
@@ -1695,7 +1707,7 @@ const EV_ST={ein:{name:'Hazhalm',sky:['#1a1a2a','#6a6a9a'],far:'#2a2a3a',near:'#
  sky:{name:"Tu'Lia, the Sky Isles",sky:['#5aa8f0','#fff0d0'],far:'#e8f0ff',near:'#c8dcf4',ground:'#e8e4d0',dirt:'#b8a888',deco:'pillar',foes:['harpy','cockatrice','bat','wisp','dragon','imp'],boss:'dragon',bossName:'Sky God',bossPal:{},reg:7},
  sea:{name:"Al'Taieu, the Sea of Shadows",sky:['#02101a','#0a4a5a'],far:'#06303a',near:'#0a3a48',ground:'#1a5a60',dirt:'#0a3038',deco:'crystal',foes:['ahriman','ghoul','gigas','golem','imp','wisp'],boss:'gigas',bossName:'Jailer',bossPal:{},reg:9}};
 function evItem(slot,tier,name,ab,ev){const ty=pick(Object.keys(IT).filter(k=>IT[k].slot===slot)),it=mkItem(ty,tier,4);delete it.rule;it.ev=ev;if(ab)it.ab=ab;it.name=name.replace('$',IT[ty].n);if(ev==='sea'){it.set=SEA_SET;rollKf(it,'undead','res')}if(ev==='sky'){rollKf(it,'wyrm','kill')}const fk=fixKey(it);if(fk)fixRoll(it,fk);return it}
-function genEv(ev){if(ev==='ein')return genEin();if(ev==='amb')return genAmb();if(ev==='ody')return genOdy();if(ev==='asl')return genAsl();if(ev==='nyz')return genNyz(EV_ST.nyz,S.cycle*NST);const R=Math.random,ents=[],towns=[2],st=EV_ST[ev],cy=S.cycle*NST,secs=[],spawn=[];let pos=8;
+function genEv(ev){if(ev==='ein')return genEin();if(ev==='amb')return genAmb();if(ev==='ody')return genOdy();if(ev==='lim')return genLim();if(ev==='aby')return genAby();if(ev==='cmp')return genCmp();if(ev==='woe')return genWoe();if(ev==='asl')return genAsl();if(ev==='nyz')return genNyz(EV_ST.nyz,S.cycle*NST);const R=Math.random,ents=[],towns=[2],st=EV_ST[ev],cy=S.cycle*NST,secs=[],spawn=[];let pos=8;
  const fill=(len,d,isle,elite)=>{secs.push({from:pos,d});const end=pos+len;let last=pos-2;
   for(let i=pos;i<end-5;i++){const r=R();if(r<.36&&i-last>=2){const f=Object.assign(makeFoe(pick(st.foes),i,d-1,0,st),{home:i,isle});ents.push(f);last=i}else if(r<.38)ents.push({type:'chest',pos:i})}
   return end};
@@ -1724,12 +1736,12 @@ function evDrops(f){if(G.ev==='ein'){eDrops(f);return}const g=G.evGain,x=px(f.po
  else if(f.jail!=null){const i=f.jail;if(i===4)S.sea.av=(S.sea.av||0)+1;S.dcoin.g+=[1,1,2,2,4][i];add(g,'gold',[1,1,2,2,4][i]);bump('jail');
   if(i<3){S.sea.key[i+1]++;add(g,'key:'+(i+1))}else if(i===3&&Math.random()<.15){S.sea.key[4]++;add(g,'key:4');pop('VIRTUE KEY!',W/2,30,'#ff9af0')}
   if(Math.random()<[.4,.4,.45,.5,1][i])loot(evItem(i===4?'acc':pick(SLOTS),t+(i===4?5:4),'Abyssal $',i===4?'e_virtue':null,'sea'))}}
-function endEv(win,why){if(G.state==='done')return;G.state='done';G.auto=false;hold=0;sfx(win?'win':'lose');evRefund();save();
+function endEv(win,why){if(G.state==='done')return;if(win)egMark(G.d);G.state='done';G.auto=false;hold=0;sfx(win?'win':'lose');evRefund();save();
  const r={ev:G.ev,win,why,gain:G.evGain,loot:G.evLoot};setTimeout(()=>evResults(r),800)}
-const gainTxt=g=>Object.entries(g).map(([k,n])=>{const [a,b]=k.split(':');return a==='ich'?nf(n)+' Ichor':a==='hm'?nf(n)+' Hallmarks':a==='seg'?nf(n)+' Segments':a==='apt'?nf(n)+' Assault Points':a==='aarea'?'':a==='rank'?'Promoted to '+ARANK[n]:a==='tok'?nf(n)+' Nyzul tokens':a==='fl'?n+' floor'+(n>1?'s':'')+' cleared':a==='tro'?ZNM.find(z=>z.k===b).n+' Trophy':a==='jm'?GEM[b].n+' ×'+n:a==='pop'?cap(b)+' Seal ×'+n:a==='orb'?cap(b)+' Orb ×'+n:a==='key'?'Key to '+JAIL[+b].n+' ×'+n:a==='gold'?n+' Gold coin'+(n>1?'s':''):''}).filter(Boolean).join(' · ');
+const gainTxt=g=>Object.entries(g).map(([k,n])=>{const [a,b]=k.split(':');return a==='ich'?nf(n)+' Ichor':a==='hm'?nf(n)+' Hallmarks':a==='abc'?nf(n)+' Ancient Beastcoins':a==='an'?nf(n)+' Allied Notes':a==='medal'?'Promoted to '+CMEDAL[n]:a==='frag'?nf(n)+' Echo Fragments':a==='cr'?nf(n)+' Cruor':a==='ast'?ABY_ST[+b]+' ×'+n:a==='seg'?nf(n)+' Segments':a==='apt'?nf(n)+' Assault Points':a==='aarea'?'':a==='rank'?'Promoted to '+ARANK[n]:a==='tok'?nf(n)+' Nyzul tokens':a==='fl'?n+' floor'+(n>1?'s':'')+' cleared':a==='tro'?ZNM.find(z=>z.k===b).n+' Trophy':a==='jm'?GEM[b].n+' ×'+n:a==='pop'?cap(b)+' Seal ×'+n:a==='orb'?cap(b)+' Orb ×'+n:a==='key'?'Key to '+JAIL[+b].n+' ×'+n:a==='gold'?n+' Gold coin'+(n>1?'s':''):''}).filter(Boolean).join(' · ');
 function evResults(r){const O=$('ov');O.hidden=false;
- O.innerHTML=`<div class="pn res"><h1>${r.win?{sky:'ISLES CLEARED!',sea:'JAILER DEFEATED!',znm:'ZNM DEFEATED!',pw:'WARDEN DEFEATED!',nyz:'INVESTIGATION COMPLETE!',asl:'MISSION COMPLETE!',ein:'CHAMBER CLEARED!',amb:'TARGET DEFEATED!',ody:'WARDEN DEFEATED!'}[r.ev]:r.why}</h1><p>${EV_ST[r.ev].name}</p><p>${gainTxt(r.gain)||(r.ev==='ein'?'The lamp was used up.':r.ev==='amb'?'No Hallmarks this time.':r.ev==='ody'?'No Segments this time.':r.ev==='asl'?'Mission failed. The ID tag was used.':r.ev==='nyz'?'No floors cleared.':r.ev==='znm'||r.ev==='pw'?'Your pop item was returned.':'No seals, orbs or keys this run.')}</p>
- ${r.loot.length?`<h2>${{sky:'Celestial',sea:'Abyssal',znm:'ZNM',pw:'Pandemonium',nyz:'Nyzul',asl:'Imperial',ein:'Valhalla',amb:'Ambuscade',ody:'Odyssey'}[r.ev]} gear</h2><div class="list">${r.loot.map(it=>itemRow(it,'')).join('')}</div>`:''}
+ O.innerHTML=`<div class="pn res"><h1>${r.win?{sky:'ISLES CLEARED!',sea:'JAILER DEFEATED!',znm:'ZNM DEFEATED!',pw:'WARDEN DEFEATED!',nyz:'INVESTIGATION COMPLETE!',asl:'MISSION COMPLETE!',ein:'CHAMBER CLEARED!',amb:'TARGET DEFEATED!',ody:'WARDEN DEFEATED!',lim:'LIMBUS CLEARED!',aby:'NM DEFEATED!',cmp:'VICTORY!',woe:'ECHO DISPELLED!'}[r.ev]:r.why}</h1><p>${EV_ST[r.ev].name}</p><p>${gainTxt(r.gain)||(r.ev==='ein'?'The lamp was used up.':r.ev==='cmp'?'The line broke.':r.ev==='woe'?'The echo endures.':r.ev==='lim'?'No Beastcoins this time.':r.ev==='aby'?'No Cruor this time.':r.ev==='amb'?'No Hallmarks this time.':r.ev==='ody'?'No Segments this time.':r.ev==='asl'?'Mission failed. The ID tag was used.':r.ev==='nyz'?'No floors cleared.':r.ev==='znm'||r.ev==='pw'?'Your pop item was returned.':'No seals, orbs or keys this run.')}</p>
+ ${r.loot.length?`<h2>${{sky:'Celestial',sea:'Abyssal',znm:'ZNM',pw:'Pandemonium',nyz:'Nyzul',asl:'Imperial',ein:'Valhalla',amb:'Ambuscade',ody:'Odyssey',lim:'Limbus',aby:'Abyssea',cmp:'Campaign',woe:'Echo'}[r.ev]} gear</h2><div class="list">${r.loot.map(it=>itemRow(it,'')).join('')}</div>`:''}
  <div class="row"><button id="rm">WORLD MAP</button><button class="go" id="rn2">RUN AGAIN ▶</button></div></div>`;
  $('rm').onclick=()=>{toWorld();tab='events';draw()};$('rn2').onclick=()=>startRun(r.ev);$('rn2').focus()}
 /* bounties */
@@ -1782,11 +1794,16 @@ const EVH=[
  {k:'asl',n:'Assault',ico:'lizard',d:'Imperial missions, ranks, weapon weaponskills',card:()=>aslCard(),st:()=>{const A=aS();return A.tag+'/3 tags · '+ARANK[aRank()]}},
  {k:'amb',n:'Ambuscade',ico:'imp',d:'Daily target, five difficulties, Hallmarks',card:()=>ambCard(),st:()=>nf(amS().hm)+' Hallmarks · '+ambBoss()[0]},
  {k:'ody',n:'Odyssey',ico:'behemoth',d:'Sheol Gaol floors for Segments',card:()=>odyCard(),st:()=>nf(odS().seg)+' Segments'},
+ {k:'lim',n:'Limbus',ico:'golem',d:'Temenos and Apollyon floors for Homam and Nashira',card:()=>limCard(),st:()=>nf(lmS().abc)+' Beastcoins'},
+ {k:'aby',n:'Abyssea',ico:'dragon',d:'Visitant runs, Cruor, Empyrean weapons, Shinryu',card:()=>abyCard(),st:()=>nf(abS().cr)+' Cruor'},
+ {k:'cmp',n:'Campaign',ico:'ogre',d:'Allied fronts, medal ranks, Iron Ram gear',card:()=>cmpCard(),st:()=>nf(cpS().an)+' notes · '+CMEDAL[cRank()]},
+ {k:'woe',n:'Walk of Echoes',ico:'wisp',d:'Fifteen confluxes, Kupofried weapons, Echo Fragments',card:()=>woeCard(),st:()=>(woS().best+1)+'/15 · '+nf(woS().frag)+' fragments'},
  {k:'ein',n:'Einherjar',ico:'gigas',d:'The final test. Needs gear from every event',card:()=>einCard(),st:()=>{const E=eS();return E.lamp+' lamps · '+nf(E.ich)+' Ichor'}}];
 function eventsTab(){
  if(evSub){const e=EVH.find(x=>x.k===evSub);if(e)return `<div class="phead"><button class="back" data-ev="">◀ EVENTS</button><div><b>${e.n}</b><small>${e.d}</small></div></div>${e.card()}`}
- const tiles=EVH.map(e=>{const html=e.card(),lk=isLocked(html),hot=!lk&&e.hot&&e.hot();return `<button class="evt${lk?' lk':''}${hot?' hot':''}" data-ev="${e.k}"><canvas data-s="${e.ico}" width="16" height="16"></canvas><span><b>${e.n}</b><small>${lk?'🔒 '+lockMsg(html):e.st()}</small></span></button>`}).join('');
- return `<div class="phead"><div><b>Events</b><small>Endgame content. Their gear sits above anything the road drops.</small></div></div><div class="evg">${tiles}</div>`}
+ const cy=S.cycle*NST,lvOf=e=>EVLV[e.k]?EVLV[e.k]():null,ord=[...EVH].sort((a,b)=>{const x=lvOf(a),y=lvOf(b);return (x?x[0]:-1)-(y?y[0]:-1)});
+ const tiles=ord.map(e=>{const html=e.card(),lk=isLocked(html),hot=!lk&&e.hot&&e.hot(),lv=lvOf(e),rd=lk?null:evReady(e.k),off=e.k==='tower'?0:cy;return `<button class="evt${lk?' lk':''}${hot?' hot':''}" data-ev="${e.k}"><canvas data-s="${e.ico}" width="16" height="16"></canvas><span><b>${e.n}</b>${lv?`<small class="evlv">Lv ${lv[0]+off}–${lv[1]+off}${rd?` · <i style="color:${rd[1]}">● ${rd[0]}</i>`:''}</small>`:''}<small>${lk?'🔒 '+lockMsg(html):e.st()}</small></span></button>`}).join('');
+ return `<div class="phead"><div><b>Events</b><small>Endgame content, sorted from easiest to hardest. ● compares your party's power to each event's entry level. Gear from each event is built to carry you into the next.</small></div></div><div class="evg">${tiles}</div>`}
 function alertsHtml(){const a=[];if(dynOpen()){hnmTick();for(const h of HNM){const s=S.hnm[h.k];if(s&&s.up)a.push([`${hnmName(h,s)} is UP in stage ${s.si+1}`,'events:hnm'])}
  ensureBnt();const rd=[...S.bnt.d,...S.bnt.w].filter(x=>x.p>=x.n&&!x.claimed).length;if(rd)a.push([rd+' bount'+(rd>1?'ies':'y')+' ready to claim','events:bounty'])}
  const back=Object.keys(S.exp||{}).filter(id=>S.exp[id].end<=Date.now()).length;if(back)a.push([back+' expedition'+(back>1?'s':'')+' back with loot','more:camp']);
@@ -1797,7 +1814,7 @@ function forgeHub(){return `<div class="seg3 two"><button data-fh="bench" class=
 /* ---------- gil sinks ---------- */
 const bagMax=()=>99+20*(S.mog.bag||0),vaultMax=()=>30*(S.mog.vault||0);
 const gp=x=>Math.round(x*gs(Math.min(S.cleared,NST-1)+S.cycle*NST));
-const plusMul=it=>(1+.04*(it.plus||0))*(it.jset?(1+.06*(it.rk||0))*REF_MUL[it.ref||0]:1),iname=it=>it.name+(it.jset&&it.rk&&!it.ref?' R'+it.rk:'')+(it.plus?' ★'+it.plus:'');
+const plusMul=it=>(1+.04*(it.plus||0))*(it.jset?(1+.06*(it.rk||0))*REF_MUL[it.ref||0]:1)*(it.empy?EMP_MUL[it.es||1]:1),iname=it=>it.name+(it.jset&&it.rk&&!it.ref?' R'+it.rk:'')+(it.plus?' ★'+it.plus:'');
 const enhOk=p=>p<4?1:Math.max(.25,1-.12*(p-3)),enhCost=it=>Math.round(val(it)*2*Math.pow(1.6,it.plus||0));
 const lockCost=(it,n)=>n?Math.round(val(it)*.6*Math.pow(2,n-1)):0;
 const gemCut=t=>gp(25*Math.pow(1.35,t));
@@ -1878,22 +1895,29 @@ let lastEnh=null,flock=new Set(),dOpen=new Set();
 /* ---------- land HNMs ---------- */
 const HNM=[{k:'adam',n:'Adamantoise',hq:'Aspidochelone',sp:'lizard',pal:{g:'#7a6a3a',b:'#4a3a1a',r:'#ffcf3f'},hpal:{g:'#3a3a4a',b:'#1a1a2a',r:'#ff4040'},d:68,ab:'e_adam'},
  {k:'beh',n:'Behemoth',hq:'King Behemoth',sp:'behemoth',pal:{g:'#5a4a8a',b:'#3a2a5a',y:'#ffe040'},hpal:{g:'#8a2a2a',b:'#4a1010',y:'#ffffff'},d:72,ab:'e_beh'},
- {k:'faf',n:'Fafnir',hq:'Nidhogg',sp:'dragon',pal:{g:'#6a8a3a',b:'#3a4a1a',r:'#ffcf3f'},hpal:{g:'#3a1a4a',b:'#1a0a2a',r:'#ff40a0'},d:76,ab:'e_faf'}];
+ {k:'faf',n:'Fafnir',hq:'Nidhogg',sp:'dragon',pal:{g:'#6a8a3a',b:'#3a4a1a',r:'#ffcf3f'},hpal:{g:'#3a1a4a',b:'#1a0a2a',r:'#ff40a0'},d:76,ab:'e_faf'},
+ {k:'khim',n:'Khimaira',hq:'Khimaira Rex',sp:'chimera',pal:{g:'#8a3a2a',b:'#4a1a10',r:'#ffe040'},hpal:{g:'#2a2a3a',b:'#101018',r:'#ff4040'},d:84,ab:'e_khim',tier:2,fam:'beast'},
+ {k:'cerb',n:'Cerberus',hq:'Cerberus Prime',sp:'wolf',pal:{g:'#5a2a2a',b:'#2a1010',r:'#ff8040'},hpal:{g:'#1a1a1a',b:'#000000',r:'#ff2020'},d:88,ab:'e_cerb',tier:2,fam:'beast'},
+ {k:'hydr',n:'Hydra',hq:'Hydra Regent',sp:'lizard',pal:{g:'#3a6a3a',b:'#1a3a1a',r:'#ff40a0'},hpal:{g:'#3a2a5a',b:'#1a1030',r:'#40ffe0'},d:92,ab:'e_hydr',tier:2,fam:'wyrm'},
+ {k:'jorm',n:'Jormungand',hq:'Jormungand Primeval',sp:'dragon',pal:{g:'#a0c8e8',b:'#4a6a8a',r:'#ffffff'},hpal:{g:'#e0f0ff',b:'#6a8ac0',r:'#40a0ff'},d:98,ab:'e_jorm',tier:3,fam:'wyrm'},
+ {k:'tiam',n:'Tiamat',hq:'Tiamat Primeval',sp:'dragon',pal:{g:'#8a2a2a',b:'#4a1010',r:'#ffcf3f'},hpal:{g:'#3a0a0a',b:'#1a0000',r:'#ff6020'},d:102,ab:'e_tiam',tier:3,fam:'wyrm'},
+ {k:'vrtr',n:'Vrtra',hq:'Vrtra Primeval',sp:'dragon',pal:{g:'#3a2a4a',b:'#1a1028',r:'#ff40ff'},hpal:{g:'#101018',b:'#000000',r:'#ff40ff'},d:106,ab:'e_vrtr',tier:3,fam:'wyrm'}];
+const hnmUnl=h=>{const t=h.tier||1;if(t===1)return true;const k=HNM.filter(q=>(q.tier||1)===t-1).reduce((a,q)=>a+((S.hnm[q.k]||{}).kills||0),0);return k>=3};
 const HNM_W=21*36e5,HNM_R=3*36e5;
 function hnmState(h){const s=S.hnm[h.k]=S.hnm[h.k]||{at:Date.now()+Math.random()*18e5,kills:0};return s}
-function hnmTick(){if(!dynOpen())return;const now=Date.now();for(const h of HNM){const s=hnmState(h);if(!s.up&&now>=s.at){s.up=1;s.hq=s.kills>=3&&Math.random()<.2?1:0;s.si=Math.floor(Math.random()*Math.min(NST,Math.max(1,S.cleared)));save()}}}
+function hnmTick(){if(!dynOpen())return;const now=Date.now();for(const h of HNM){if(!hnmUnl(h))continue;const s=hnmState(h);if(!s.up&&now>=s.at){s.up=1;s.hq=s.kills>=3&&Math.random()<.2?1:0;s.si=Math.floor(Math.random()*Math.min(NST,Math.max(1,S.cleared)));save()}}}
 const hnmName=(h,s)=>s.hq?h.hq:h.n;
 function placeHNM(gen,si){if(!dynOpen())return;hnmTick();const cy=S.cycle*NST;
  for(const h of HNM){const s=S.hnm[h.k];if(!s||!s.up||s.si!==si)continue;const p=(gen.towns[1]||20)+5;gen.ents=gen.ents.filter(e=>Math.abs(e.pos-p)>1);
   const b=makeFoe(h.sp,p,h.d+(s.hq?6:0)+cy,2,STAGES[si]);b.name=hnmName(h,s);b.pal=Object.assign({},FT[h.sp].pal,s.hq?h.hpal:h.pal);b.hnm=h.k;b.hq=s.hq;gen.ents.push(b)}}
-function hnmKill(f){const h=HNM.find(q=>q.k===f.hnm),s=S.hnm[h.k],t=Math.floor(G.d+(f.hq?6:0)),x=px(f.pos)+12;
+function hnmKill(f){egMark(f.d);const h=HNM.find(q=>q.k===f.hnm),s=S.hnm[h.k],t=Math.floor(G.d+(f.hq?6:0)),x=px(f.pos)+12;
  s.up=0;s.kills++;if(f.hq)s.hqk=(s.hqk||0)+1;s.at=Date.now()+HNM_W+Math.random()*HNM_R;S.zeni=(S.zeni||0)+(f.hq?500:200);
- const it=mkItem(pick(Object.keys(IT)),Math.floor(f.d)+(f.hq?5:3),4);delete it.rule;it.ab=h.ab;it.ev='hnm';it.name=(f.hq?h.hq:h.n)+"'s "+IT[it.type].n;rollKf(it,{adam:'beast',beh:'beast',faf:'wyrm'}[h.k],'kill');S.bag.push(it);pop(it.name,x,GY-70,RAR[4].c);
+ const it=mkItem(pick(Object.keys(IT)),Math.floor(f.d)+(f.hq?5:3),4);delete it.rule;it.ab=h.ab;it.ev='hnm';it.name=(f.hq?h.hq:h.n)+"'s "+IT[it.type].n;rollKf(it,h.fam||{adam:'beast',beh:'beast',faf:'wyrm'}[h.k],'kill');S.bag.push(it);pop(it.name,x,GY-70,RAR[4].c);
  if(f.hq||Math.random()<.3){const g=jobMat(pick(JOBS));g.tier=Math.floor(f.d);S.gems.push(g);pop(GEM[g.gem].n+'!',W/2,40,'#ff9af0')}
  if(f.hq){const it2=mkItem(pick(Object.keys(IT)),Math.floor(f.d)+5,4);S.bag.push(it2)}
  pop((f.hq?h.hq:h.n)+' DEFEATED',W/2,28,'#ffe080');bump('elite',5);save()}
 function hnmCard(){if(!dynOpen())return '';hnmTick();const now=Date.now();
- return `<h2>Land HNMs · world bosses on real-time windows</h2><div class="list">${HNM.map(h=>{const s=hnmState(h);return `<div class="it"><div><b style="font-weight:400;color:${s.up?'#ff9af0':'var(--ink)'}">${s.up?hnmName(h,s):h.n}</b><small>${s.up?`UP in ${STAGES[s.si].name} (stage ${s.si+1})${s.hq?' · HQ!':''}`:`Window opens in ${untilT(s.at-now)}`} · ${s.kills} kill${s.kills===1?'':'s'}${s.kills>=3?' · HQ '+h.hq+' can appear':' · HQ after 3 kills'}</small></div>${s.up?`<button class="btn" data-hn="${s.si}">GO ▶</button>`:''}</div>`}).join('')}</div>`}
+ return `<h2>Land HNMs · world bosses on real-time windows</h2><div class="list">${HNM.map(h=>{if(!hnmUnl(h))return `<div class="it lk"><div>${h.n}<small>Level ${h.d} · appears after 3 kills of ${h.tier===2?'Adamantoise, Behemoth or Fafnir':'Khimaira, Cerberus or Hydra'}</small></div></div>`;const s=hnmState(h);return `<div class="it"><div><b style="font-weight:400;color:${s.up?'#ff9af0':'var(--ink)'}">${s.up?hnmName(h,s):h.n}</b><small>${s.up?`UP in ${STAGES[s.si].name} (stage ${s.si+1})${s.hq?' · HQ!':''}`:`Window opens in ${untilT(s.at-now)}`} · ${s.kills} kill${s.kills===1?'':'s'}${s.kills>=3?' · HQ '+h.hq+' can appear':' · HQ after 3 kills'}</small></div>${s.up?`<button class="btn" data-hn="${s.si}">GO ▶</button>`:''}</div>`}).join('')}</div>`}
 /* ---------- ZNM line + Pandemonium Warden ---------- */
 const ZNM=[{k:'vulp',n:'Vulpangue',t:1,sp:'wolf',pal:{g:'#c84a1a',b:'#6a2a0a'}},{k:'cham',n:'Chamrosh',t:1,sp:'cockatrice',pal:{g:'#e0c040',b:'#8a6a1a'}},{k:'bras',n:'Brass Borer',t:1,sp:'scorpion',pal:{g:'#c8a040',b:'#6a5020'}},{k:'clar',n:'Claret',t:1,sp:'slime',pal:{g:'#a01030',b:'#600818'}},
  {k:'apka',n:"Lil' Apkallu",t:2,sp:'harpy',pal:{g:'#40a0e0',b:'#1a4a8a'},need:'cham'},{k:'veli',n:'Velionis',t:2,sp:'wisp',pal:{g:'#ff6a20',b:'#8a2a0a'},need:'vulp'},{k:'anan',n:'Anantaboga',t:2,sp:'lizard',pal:{g:'#4a8a2a',b:'#2a4a1a'},need:'bras'},
@@ -2015,7 +2039,7 @@ function aslCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Ass
  <div class="it"><div>${a.n.split(' ')[0]} accessory <small>Mythic, fixed stats, ⚔ +40% vs ${FAM[a.fam].n}</small></div><button data-ar="1" ${(A.pt[a.k]||0)>=ASL_RING?'':'disabled'}>${nf(ASL_RING)}</button></div>
  ${Object.keys(AWS).map(t=>`<div class="it"><div>Imperial ${IT[t].n} <small>${AWS[t][0]}: ${AWS[t][1]}</small></div><button data-aw="${t}" ${(A.pt[a.k]||0)>=ASL_WPN?'':'disabled'}>${nf(ASL_WPN)}</button></div>`).join('')}</div></details></div>`}
 /* ---------- Ambuscade, Odyssey and Reforged Regalia ---------- */
-const AMB_TIME=300,ODY_TIME=600,AMB_DIF=[['Easy',0,10],['Normal',6,20],['Difficult',12,35],['Very Difficult',18,55],['Intense',24,80]];
+const AMB_TIME=300,ODY_TIME=600,AMB_DIF=[['Easy',0,7],['Normal',6,14],['Difficult',12,24],['Very Difficult',18,38],['Intense',24,56]];
 const AMB_BOSS=[['Bozzetto Crusader','gigas'],['Bozzetto Elemental','wisp'],['Bozzetto Necronura','ghoul'],['Bozzetto Autarch','golem'],['Bozzetto Breezekiller','dragon'],['Bozzetto Ravager','behemoth'],['Bozzetto Chimera','chimera']];
 const ODY_T=[['Sheol A',72],['Sheol B',88],['Sheol C',104]];
 const amS=()=>{const A=S.amb=S.amb||{hm:0,best:-1,day:'',dclr:{}};if(A.day!==dayKey()){A.day=dayKey();A.dclr={}}return A};
@@ -2032,7 +2056,7 @@ function genOdy(){const O=odS(),T=ODY_T[O.t||0],ents=[],secs=[],R=Math.random,st
   else{const b=makeFoe('behemoth',end-3,d+1,2,st);b.name=T[0]+' Warden';ents.push(b);pos=end+2}}
  return{ents,towns:[2],goal:pos,len:pos+1,secs,spawn:[]}}
 function evTick2(dt){if((G.ev!=='amb'&&G.ev!=='ody')||G.state!=='play')return;G.ntime-=dt;if(G.ntime<=0){G.ntime=0;endEv(false,"TIME'S UP")}}
-function odyKill(f){const O=odS(),m=1+.5*(O.t||0),n=Math.round((f.kind===2?40:f.kind?8:1)*m);O.seg+=n;G.evGain.seg=(G.evGain.seg||0)+n;if(f.kind===2&&(O.t||0)>O.best){O.best=O.t||0}}
+function odyKill(f){const O=odS(),m=1+.5*(O.t||0),n=Math.round((f.kind===2?28:f.kind?6:1)*m);O.seg+=n;G.evGain.seg=(G.evGain.seg||0)+n;if(f.kind===2&&(O.t||0)>O.best){O.best=O.t||0}}
 function ambWin(){const A=amS(),i=A.dif||0,first=!A.dclr[i],n=AMB_DIF[i][2]*(first?2:1);A.hm+=n;A.dclr[i]=1;if(i>A.best)A.best=i;G.evGain.hm=(G.evGain.hm||0)+n;bump('elite',1);save()}
 function ambCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Ambuscade opens after you defeat all ${NST} bosses.</div>`;const A=amS(),[bn,bk]=ambBoss();
  return `<div class="tw asl"><div><b>AMBUSCADE</b><small>A 5-minute fight against today's target: <b style="color:var(--acc)">${bn}</b>. Pick a difficulty; clearing one opens the next. Each difficulty pays double Hallmarks on its first clear of the day.</small><small>Hallmarks: <b style="color:var(--acc)">${nf(A.hm)}</b> · used to reforge Regalia at the Workbench.</small></div>
@@ -2048,12 +2072,12 @@ function regCost(it){const r=it.rk||0,c=[];
   return{lab:'Reforge',c:[['g',25],['orb',4],['key',2],['gil',gp(5000)]]}}
  if(it.ref===2-1)return{lab:'Reforge to +1',c:[['hm',120],['g',10],['gil',gp(8000)]]};
  if(it.ref===2)return{lab:'Reforge to +2',c:[['seg',100],['hm',150],['gil',gp(12000)]]};
- if(it.ref===3)return{lab:'Reforge to +3',c:[['seg',250],['hm',300],['orb',2],['key',2],['gil',gp(20000)]]};return null}
+ if(it.ref===3)return{lab:'Reforge to +3',c:[['seg',250],['hm',300],['frag',20],['orb',2],['key',2],['gil',gp(20000)]]};return null}
 const orbN=()=>Object.values(S.sky.orb).reduce((a,b)=>a+b,0),keyN=()=>S.sea.key.slice(1).reduce((a,b)=>a+b,0);
-const regHave=k=>k==='b'||k==='s'||k==='g'?S.dcoin[k]:k==='gil'?S.gold:k==='hm'?amS().hm:k==='seg'?odS().seg:k==='orb'?orbN():k==='key'?keyN():0;
-const regLab={b:'Bronze coins',s:'Silver coins',g:'Gold coins',gil:'G',hm:'Hallmarks',seg:'Segments',orb:'Sky orbs',key:'Sea keys'};
+const regHave=k=>k==='frag'?woS().frag:k==='b'||k==='s'||k==='g'?S.dcoin[k]:k==='gil'?S.gold:k==='hm'?amS().hm:k==='seg'?odS().seg:k==='orb'?orbN():k==='key'?keyN():0;
+const regLab={b:'Bronze coins',s:'Silver coins',g:'Gold coins',gil:'G',hm:'Hallmarks',seg:'Segments',frag:'Echo Fragments',orb:'Sky orbs',key:'Sea keys'};
 function regPay(c){for(const [k,n] of c)if(regHave(k)<n)return false;
- for(const [k,n] of c){if(k==='b'||k==='s'||k==='g')S.dcoin[k]-=n;else if(k==='gil')S.gold-=n;else if(k==='hm')amS().hm-=n;else if(k==='seg')odS().seg-=n;
+ for(const [k,n] of c){if(k==='b'||k==='s'||k==='g')S.dcoin[k]-=n;else if(k==='gil')S.gold-=n;else if(k==='hm')amS().hm-=n;else if(k==='seg')odS().seg-=n;else if(k==='frag')woS().frag-=n;
   else{const o=k==='orb'?S.sky.orb:null;let left=n;while(left>0){if(o){const g=Object.keys(o).sort((a,b)=>o[b]-o[a])[0];o[g]--}else{let bi=1;for(let i=2;i<S.sea.key.length;i++)if(S.sea.key[i]>S.sea.key[bi])bi=i;S.sea.key[bi]--}left--}}}return true}
 function regUp(it){const C=regCost(it);if(!C||!regPay(C.c))return false;
  if(!it.ref&&(it.rk||0)<10){it.rk=(it.rk||0)+1}
@@ -2063,6 +2087,89 @@ function regPath(it){const C=regCost(it),r=it.rk||0,stage=it.ref?(it.ref===1?'Re
  const pips=it.ref?'':`<div class="rpips">${Array.from({length:10},(_,i)=>`<i class="${i<r?'on':''}"></i>`).join('')}</div>`;
  const cost=C?C.c.map(([k,n])=>`<span class="${regHave(k)>=n?'ok':'no'}">${nf(n)} ${regLab[k]}</span>`).join(''):'';
  return `<div class="enh rpath"><div><b>Regalia path · ${stage}</b><small>${it.ref?`Reforged gear is retempered to tier ${relicT()} at each step and its set bonus grows${it.ref<4?'. Next: +'+it.ref+' stats ×'+REF_MUL[it.ref+1]/REF_MUL[it.ref]:'. Fully reforged.'}`:r<10?'+6% stats per rank. At Rank 10 it can be Reforged with Dynamis gold, Sky orbs and Sea keys.':'Rank 10. Reforge it into Reforged gear: new tier, Mythic, 3 sockets, stronger set bonus.'}</small>${pips}${C?`<div class="rcost">${cost}</div>`:''}</div>${C?`<button class="btn" data-rg="1" ${C.c.every(([k,n])=>regHave(k)>=n)?'':'disabled'}>${C.lab}</button>`:''}</div>`}
+/* ---------- Limbus, Abyssea, Empyrean weapons, endgame tier ---------- */
+const eTier=()=>Math.max(progTier(),S.egBest||0);
+const egMark=d=>{const v=Math.floor(d);if(v>(S.egBest||0))S.egBest=v};
+const LIM_TIME=600,ABY_TIME=600;
+const LIM_H=SETS.push({n:'Homam',b:[['atkP',.12],['crit',.08]]})-1,LIM_N=SETS.push({n:'Nashira',b:[['magP',.12],['cdr',.1]]})-1,LIM_COST=500;
+const LIMZ={tem:{n:'Temenos',d:80,boss:['Proto-Ultima','golem',{g:'#8a8aa0',b:'#3a3a5a',r:'#40ffe0'}],fam:['imp','ghoul','wisp','golem']},apo:{n:'Apollyon',d:84,boss:['Proto-Omega','golem',{g:'#a07a3a',b:'#5a3a1a',r:'#ff4040'}],fam:['behemoth','chimera','lizard','gigas']}};
+const lmS=()=>S.lim=S.lim||{abc:0,best:{},sel:'tem'};
+const limOpen=()=>dynOpen()&&(S.dynClr||0)>=2;
+function genLim(){const L=lmS(),Z=LIMZ[L.sel],cy=S.cycle*NST,st=EV_ST.lim,ents=[],secs=[],R=Math.random;st.name=Z.n;st.foes=Z.fam;let pos=8;
+ for(let f=0;f<4;f++){const d=Z.d+f*2+cy,end=pos+34;secs.push({from:pos,d,fl:f+1});let last=pos-2;
+  for(let p=pos;p<end-5;p++){const r=R();if(r<.36&&p-last>=2){ents.push(makeFoe(pick(Z.fam),p,d-.5,R()<.05?1:0,st));last=p}else if(r<.39)ents.push({type:'chest',pos:p})}
+  if(f<3){const e=makeFoe(pick(Z.fam),end-2,d+.3,1,st);e.name=Z.n+' Guardian '+(f+1);ents.push(e);pos=end+3}
+  else{const [bn,bk,bp]=Z.boss,b=makeFoe(bk,end-2,d+1.5,2,st);b.name=bn;b.pal=Object.assign({},FT[bk].pal,bp);b.limb=1;ents.push(b);pos=end+2}}
+ return{ents,towns:[2],goal:pos,len:pos+1,secs,spawn:[]}}
+function limKill(f){const L=lmS(),n=f.limb?100:f.kind?10:1;L.abc+=n;G.evGain.abc=(G.evGain.abc||0)+n;
+ if(f.limb){L.best[L.sel]=(L.best[L.sel]||0)+1;if(Math.random()<.5){const sl=pick(['armor','acc']),ty=pick(Object.keys(IT).filter(k=>IT[k].slot===sl)),it=mkItem(ty,Math.floor(G.d)+4,4);delete it.rule;it.ev='lim';it.set=L.sel==='apo'?LIM_H:LIM_N;it.name=(L.sel==='apo'?'Homam ':'Nashira ')+IT[ty].n;fixRoll(it,'lim:'+L.sel+':'+ty);S.bag.push(it);G.evLoot.push(it)}}}
+function limCard(){if(!limOpen())return `<div class="pow" style="opacity:.6">Limbus opens after you clear Dynamis - Shadow Keep.</div>`;const L=lmS();
+ return `<div class="tw nyz"><div><b>LIMBUS</b><small>Ten minutes, four floors, then the Proto boss. Every kill gives Ancient Beastcoins, kept even if time runs out. Temenos drops Nashira (magic set), Apollyon drops Homam (melee set).</small><small>Ancient Beastcoins: <b style="color:var(--acc)">${nf(L.abc)}</b></small></div>
+ <div class="list">${Object.entries(LIMZ).map(([k,Z])=>`<div class="it"><div>${Z.n} <small>Level ${Z.d}–${Z.d+8} · boss ${Z.boss[0]}${L.best[k]?' · cleared '+L.best[k]+'×':''}</small></div><button data-lim="${k}">GO</button></div>`).join('')}</div>
+ <details class="pouch" data-k="lshop"><summary>Beastcoin exchange · ${LIM_COST} each, tier ${eTier()+3}</summary><div class="list">
+ ${[['apo','armor','Homam armor'],['apo','acc','Homam accessory'],['tem','armor','Nashira armor'],['tem','acc','Nashira accessory']].map(([z,sl,n])=>`<div class="it"><div>${n} <small>${SETS[z==='apo'?LIM_H:LIM_N].n} set · 2 in party: ${setTxt(z==='apo'?LIM_H:LIM_N).split('· ').slice(1).join('· ')}</small></div><button data-lsh="${z}:${sl}" ${L.abc>=LIM_COST?'':'disabled'}>${LIM_COST}</button></div>`).join('')}</div></details></div>`}
+const ABYZ=[{k:'lath',n:'Abyssea - La Theine',t:1,d:90,boss:['Briareus','gigas',{s:'#6a4a8a',b:'#3a2a5a'}]},{k:'kons',n:'Abyssea - Konschtat',t:1,d:91,boss:['Carabosse','wisp',{g:'#ff9af0',b:'#8a3a7a'}]},{k:'tahr',n:'Abyssea - Tahrongi',t:1,d:92,boss:['Glavoid','scorpion',{g:'#4a8a2a',b:'#2a4a1a'}]},
+ {k:'misa',n:'Abyssea - Misareaux',t:2,d:100,boss:['Alfard','lizard',{g:'#3a6a8a',b:'#1a3a4a'}]},{k:'vunk',n:'Abyssea - Vunkerl',t:2,d:101,boss:['Apademak','chimera',{g:'#c08a30',b:'#6a4a1a'}]},{k:'atto',n:'Abyssea - Attohwa',t:2,d:102,boss:['Kukulkan','dragon',{g:'#3aa070',b:'#1a5a3a'}]},
+ {k:'alte',n:'Abyssea - Altepa',t:3,d:110,boss:['Chloris','treant',{g:'#40c060',b:'#2a6a3a'}]},{k:'uleg',n:'Abyssea - Uleguerand',t:3,d:111,boss:['Isgebind','dragon',{g:'#a0d0ff',b:'#4a7aaa'}]},{k:'grau',n:'Abyssea - Grauberg',t:3,d:112,boss:['Orthrus','wolf',{g:'#3a2a2a',b:'#ff4040'}]},
+ {k:'shin',n:'Abyssea - Empyreal Paradox',t:4,d:120,boss:['Shinryu','dragon',{g:'#202030',b:'#6a40c0',r:'#ffe040'}]}];
+const ABY_ST=['','Pellucid Stone','Fern Stone','Taupe Stone','Shinryu Scale'];
+const abS=()=>S.aby=S.aby||{cr:0,st:[0,0,0,0,0],clr:{},sel:'lath'};
+const abyOpen=()=>dynOpen()&&(S.sky.kirin||0)>0;
+const abyCan=z=>{const A=abS();if(z.t===1)return true;const prev=ABYZ.filter(x=>x.t===z.t-1);return z.t===4?prev.every(x=>A.clr[x.k]):prev.some(x=>A.clr[x.k])};
+function genAby(){const A=abS(),Z=ABYZ.find(x=>x.k===A.sel),cy=S.cycle*NST,d=Z.d+cy,st=EV_ST.aby,ents=[],R=Math.random;st.name=Z.n;let pos=8,last=6;
+ const len=Z.t===4?30:110;for(let p=pos;p<pos+len-8;p++)if(R()<.4&&p-last>=2){ents.push(makeFoe(pick(st.foes),p,d-1,R()<.07?1:0,st));last=p}
+ const [bn,bk,bp]=Z.boss,b=makeFoe(bk,pos+len-3,d+(Z.t===4?2:1),2,st);b.name=bn;b.pal=Object.assign({},FT[bk].pal,bp);b.abyB=Z.t;ents.push(b);
+ return{ents,towns:[2],goal:pos+len+1,len:pos+len+2,secs:[{from:pos,d}],spawn:[]}}
+function abyKill(f){const A=abS(),Z=ABYZ.find(x=>x.k===A.sel),c=Math.round((f.kind===2?1400:f.kind?175:28)*Z.t);A.cr+=c;G.evGain.cr=(G.evGain.cr||0)+c;if(f.kind===1)G.ntime+=20;else if(!f.kind)G.ntime+=2;
+ if(f.abyB){A.clr[Z.k]=(A.clr[Z.k]||0)+1;const n=f.abyB===4?1:1+(Math.random()<.35?1:0);A.st[f.abyB]+=n;G.evGain['ast:'+f.abyB]=(G.evGain['ast:'+f.abyB]||0)+n;
+  if(Math.random()<(f.abyB===4?1:.4)){const it=evItem(pick(SLOTS),Math.floor(G.d)+(f.abyB===4?7:4),(f.abyB===4?"Shinryu's $":Z.boss[0]+"'s $"),null,'aby');S.bag.push(it);G.evLoot.push(it)}}}
+const EMPN={warrior:'Ukonvasara',thief:'Twashtar',monk:'Verethragna',white:'Gambanteinn',black:'Hvergelmir',red:'Almace',paladin:'Burtgang',ninja:'Kannagi',sage:'Khatvanga',dark:'Redemption',beast:'Farsha',bard:'Gjallarhorn',ranger:'Gastraphetes',samurai:'Masamune',dragoon:'Rhongomiant',summoner:'Nirvana',blue:'Tizona',corsair:'Death Penalty',puppet:'Kenkonken',dancer:'Terpsichore',scholar:'Tupsimati',geo:'Idris',rune:'Epeolatry'};
+const EMP_MUL=[1,1,1.3,1.7],EMP_FX=[[0,0,0],[.12,.04,.05],[.2,.07,.1],[.32,.1,.2]];
+const EMP_COST=[null,{cr:20000,s:[1,3]},{cr:50000,s:[2,4]},{cr:100000,s:[3,4],sc:1,fr:20}];
+const empOwned=j=>{for(const h of S.roster)if(h.eq.weapon&&h.eq.weapon.empy===j)return h.eq.weapon;return S.bag.find(it=>it.empy===j)||(S.vault||[]).find(it=>it.empy===j)};
+function empForge(j){const it0=empOwned(j),st=it0?it0.es:0,C=EMP_COST[st+1],A=abS();if(!C||A.cr<C.cr||A.st[C.s[0]]<C.s[1]||(C.sc&&A.st[4]<C.sc)||(C.fr&&woS().frag<C.fr))return;
+ if(C.fr)woS().frag-=C.fr;A.cr-=C.cr;A.st[C.s[0]]-=C.s[1];if(C.sc)A.st[4]-=C.sc;const n=mkItem(CLS[j].ew,relicT(),4);delete n.rule;fixRoll(n,'emp:'+j);
+ if(it0){it0.st=n.st;it0.tier=n.tier;it0.es=st+1;it0.name=EMPN[j]+(st+1>1?' '+['','','(Awakened)','(Mythic)'][st+1]:'')}else{n.empy=j;n.es=1;n.ev='aby';n.name=EMPN[j];S.bag.push(n)}save();sfx('lvl')}
+function abyCard(){if(!abyOpen())return `<div class="pow" style="opacity:.6">Abyssea opens after you defeat Kirin in the Sky.</div>`;const A=abS(),jobs=[...new Set(activeHeroes().map(h=>h.job))];
+ return `<div class="tw dyn"><div><b>ABYSSEA</b><small>A 10-minute visitant run. Elites add 20s and every kill adds 2s. Monsters drop Cruor and the zone's boss drops a stone. Beat a boss in each tier to open the next; beat all three tier-3 bosses to face Shinryu.</small><small>Cruor <b style="color:var(--acc)">${nf(A.cr)}</b> · ${[1,2,3,4].map(i=>ABY_ST[i]+' '+A.st[i]).join(' · ')}</small></div>
+ <div class="list">${ABYZ.map(z=>`<div class="it ${abyCan(z)?'':'lk'}"><div>${z.n.replace('Abyssea - ','')} <small>Level ${z.d} · boss ${z.boss[0]} · drops ${ABY_ST[z.t]}${A.clr[z.k]?' · ✓':''}${abyCan(z)?'':' · locked'}</small></div><button data-aby="${z.k}" ${abyCan(z)?'':'disabled'}>GO</button></div>`).join('')}</div>
+ <h2>Empyrean weapons · forged with Cruor and stones, retempered to tier ${relicT()} at each step</h2><div class="list">${jobs.map(j=>{const it=empOwned(j),st=it?it.es:0,C=EMP_COST[st+1],ok=C&&A.cr>=C.cr&&A.st[C.s[0]]>=C.s[1]&&(!C.sc||A.st[4]>=C.sc)&&(!C.fr||woS().frag>=C.fr);
+  return `<div class="it"><div>${EMPN[j]} <small>${CLS[j].name} ${IT[CLS[j].ew].n} · ${st?'step '+st+'/3':'not forged'}${C?' · next: '+nf(C.cr)+' Cruor, '+C.s[1]+' '+ABY_ST[C.s[0]]+(C.sc?', 1 Shinryu Scale':'')+(C.fr?', '+C.fr+' Echo Fragments':''):' · complete'}</small><small>Wielded by a ${CLS[j].name}: +${Math.round(EMP_FX[Math.max(1,st)][0]*100)}% main stat, +${Math.round(EMP_FX[Math.max(1,st)][1]*100)}% crit, +${Math.round(EMP_FX[Math.max(1,st)][2]*100)}% ability damage</small></div>${C?`<button data-emp="${j}" ${ok?'':'disabled'}>${st?'Upgrade':'Forge'}</button>`:''}</div>`}).join('')}</div></div>`}
+function abyTick(dt){if(!['lim','aby','cmp','woe'].includes(G.ev)||G.state!=='play')return;G.ntime-=dt;if(G.ntime<=0){G.ntime=0;endEv(false,G.ev==='aby'?'VISITANT TIME UP':"TIME'S UP")}}
+/* event levels for the hub: [min,max] before cycle offset */
+const EVLV={dyn:()=>[50,75],nyz:()=>[58,100],asl:()=>[64,100],znm:()=>[64,94],amb:()=>[64,88],hnm:()=>[68,106],ody:()=>[72,111],sky:()=>[77,87],lim:()=>[80,92],cmp:()=>[70,99],woe:()=>[96,125],sea:()=>[89,109],aby:()=>[90,122],ein:()=>[100,126]};
+function evReady(k){const f=EVLV[k];if(!f)return null;const [a]=f(),cy=k==='tower'?0:S.cycle*NST,r=power()/expDps(a+cy);return r>=1.3?['Easy','#8fff8f']:r>=.9?['Ready','#ffe060']:r>=.55?['Tough','#ffa040']:['Too strong','#ff6060']}
+/* ---------- Wings of the Goddess: Campaign and Walk of Echoes ---------- */
+const CMP_TIME=480,WOE_TIME=300;
+const CFRONT=[{k:'jug',n:'Jugner Forest (S)',foe:'Orcish',sp:['ogre','goblin'],d:70,gen:'Orc Warlord'},{k:'pash',n:'Pashhow Marshlands (S)',foe:'Quadav',sp:['lizard','golem'],d:78,gen:'Quadav Warchief'},
+ {k:'meri',n:'Meriphataud Mountains (S)',foe:'Yagudo',sp:['cockatrice','harpy'],d:86,gen:'Yagudo High Priest'},{k:'beau',n:'Beaucedine Glacier (S)',foe:'Shadow',sp:['ghoul','gigas','imp'],d:94,gen:'Shadow General'}];
+const CMEDAL=['Private','Private First Class','Lance Corporal','Corporal','Sergeant','Sergeant Major','Second Lieutenant','First Lieutenant','Captain','Major','Colonel'],CMED_N=[0,800,2500,6000,12000,22000,38000,60000,90000,130000,180000];
+const CMP_SET=SETS.push({n:'Iron Ram',b:[['hpP',.1],['dr',.08]]})-1,CMP_COST=4000;
+const cpS=()=>S.cmp=S.cmp||{an:0,tot:0,sel:'jug',wins:{}};
+const cRank=()=>{const t=cpS().tot;let r=0;while(r<CMED_N.length-1&&t>=CMED_N[r+1])r++;return r};
+const cmpCan=f=>{const i=CFRONT.indexOf(f);return i===0||(cpS().wins[CFRONT[i-1].k]||0)>0};
+function genCmp(){const C=cpS(),F=CFRONT.find(x=>x.k===C.sel),cy=S.cycle*NST,st=EV_ST.cmp,ents=[],secs=[],R=Math.random;st.name='Campaign · '+F.n;st.foes=F.sp;let pos=8;
+ for(let w=0;w<5;w++){const d=F.d+w*.8+cy,end=pos+22;secs.push({from:pos,d,w:w+1});for(let p=pos+2;p<end-3;p+=2+Math.floor(R()*2))ents.push(makeFoe(pick(F.sp),p,d-.5,R()<.08?1:0,st));
+  if(w<4){const e=makeFoe(pick(F.sp),end-2,d+.2,1,st);e.name=F.foe+' Captain';ents.push(e);pos=end+2}else{const b=makeFoe(F.sp[0],end-2,d+1.2,2,st);b.name=F.gen;b.cgen=1;ents.push(b);pos=end+2}}
+ return{ents,towns:[2],goal:pos,len:pos+1,secs,spawn:[]}}
+function cmpKill(f){const C=cpS(),n=f.cgen?180:f.kind?28:4,r0=cRank();C.an+=n;C.tot+=n;G.evGain.an=(G.evGain.an||0)+n;if(cRank()>r0){G.evGain.medal=cRank();pop('PROMOTED: '+CMEDAL[cRank()],W/2,30,'#ffe080')}
+ if(f.cgen){C.wins[C.sel]=(C.wins[C.sel]||0)+1;if(Math.random()<.3){const sl=pick(['armor','acc']),ty=pick(Object.keys(IT).filter(k=>IT[k].slot===sl)),it=mkItem(ty,Math.floor(G.d)+3,4);delete it.rule;it.ev='cmp';it.set=CMP_SET;it.name='Iron Ram '+IT[ty].n;fixRoll(it,'cmp:'+ty);S.bag.push(it);G.evLoot.push(it)}}}
+function cmpCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Campaign opens after you defeat all ${NST} bosses.</div>`;const C=cpS(),r=cRank();
+ return `<div class="tw asl"><div><b>CAMPAIGN · ALLIED FORCES</b><small>Hold the line for eight minutes against five waves of beastmen, then rout their general. Every kill earns Allied Notes. Your total notes raise your medal rank: <b style="color:var(--acc)">${CMEDAL[r]}</b> (+${r}% party stats)${r<10?' · next at '+nf(CMED_N[r+1]):''}.</small><small>Allied Notes: <b style="color:var(--acc)">${nf(C.an)}</b></small></div>
+ <div class="list">${CFRONT.map(f=>`<div class="it ${cmpCan(f)?'':'lk'}"><div>${f.n} <small>Level ${f.d}–${f.d+5} · ${f.foe} forces · general ${f.gen}${C.wins[f.k]?' · won '+C.wins[f.k]+'×':''}${cmpCan(f)?'':' · win the previous front first'}</small></div><button data-cmp="${f.k}" ${cmpCan(f)?'':'disabled'}>GO</button></div>`).join('')}</div>
+ <details class="pouch" data-k="cshop"><summary>Allied quartermaster · Iron Ram gear, ${nf(CMP_COST)} notes, tier ${eTier()+2}</summary><div class="list">
+ ${['armor','acc'].map(sl=>`<div class="it"><div>Iron Ram ${sl==='acc'?'accessory':'armor'} <small>${setTxt(CMP_SET)}</small></div><button data-csh="${sl}" ${C.an>=CMP_COST?'':'disabled'}>${nf(CMP_COST)}</button></div>`).join('')}</div></details></div>`}
+const WOEB=[['Pursuer','wolf'],['Lost Quadav','lizard'],['Orcish Warlord','ogre'],['Yagudo Avatar','cockatrice'],['Shadow Knight','ghoul'],['Sandworm','lizard'],['Gloom Eye','ahriman'],['Lamia Matriarch','harpy'],['Mammet Prime','golem'],['Dark Ixion','behemoth'],['Atomos','wisp'],['Fomor Lord','gigas'],['Bahamut Echo','dragon'],['Lilith Echo','imp'],['Shadow Lord Echo','gigas']];
+const WOE_D=i=>96+2*i;
+const woS=()=>S.woe=S.woe||{best:-1,frag:0,sel:0};
+function genWoe(){const W0=woS(),i=W0.sel,cy=S.cycle*NST,d=WOE_D(i)+cy,st=EV_ST.woe,ents=[];st.name='Veridical Conflux #'+(i+1);
+ for(let k=0;k<3;k++)ents.push(makeFoe(pick(st.foes),10+k*3,d-1,k===2?1:0,st));const [bn,bk]=WOEB[i],b=makeFoe(bk,26,d+1,2,st);b.name=bn;b.woe=i;b.pal=Object.assign({},FT[bk].pal,{g:'#6a5a9a',b:'#2a1a4a'});ents.push(b);
+ return{ents,towns:[2],goal:30,len:31,secs:[{from:8,d}],spawn:[]}}
+function woeKill(f){if(f.woe==null)return;const W0=woS(),i=f.woe,first=i>W0.best,n=2+Math.floor(i/3)+(first?5:0);W0.frag+=n;G.evGain.frag=(G.evGain.frag||0)+n;
+ if(first){W0.best=i;if(i%3===2){const t=pick(Object.keys(AWS)),it=aWeapon(t,Math.floor(G.d)+4);it.ev='woe';it.name="Kupofried's "+IT[t].n+' · '+AWS[t][0];S.bag.push(it);G.evLoot.push(it)}}}
+function woeCard(){if(!dynOpen()||!seaOpen())return `<div class="pow" style="opacity:.6">The Walk of Echoes opens after you defeat Kirin in the Sky.</div>`;const W0=woS();
+ return `<div class="tw dyn"><div><b>WALK OF ECHOES</b><small>Fifteen Veridical Confluxes, each a 5-minute battlefield against an echo from another time. Clear them in order. First clears pay bonus Echo Fragments, and every third conflux gives a Kupofried weapon with a weaponskill. Echo Fragments are needed for Reforged +3 and Mythic Empyreans.</small><small>Echo Fragments: <b style="color:var(--acc)">${nf(W0.frag)}</b> · ${W0.best+1}/15 cleared</small></div>
+ <div class="list">${WOEB.map(([n],i)=>`<div class="it ${i<=W0.best+1?'':'lk'}"><div>Conflux #${i+1}: ${n} <small>Level ${WOE_D(i)}${i<=W0.best?' · ✓':i%3===2?' · first clear: Kupofried weapon':''}</small></div><button data-woe="${i}" ${i<=W0.best+1?'':'disabled'}>GO</button></div>`).join('')}</div></div>`}
 /* ---------- Einherjar ---------- */
 const EIN_TIME=900,EIN_SET=SETS.push({n:'Einherjar',b:[['crit',.08],['hpP',.15]]})-1;
 const ESRC=[['dyn','Dynamis Regalia or a relic',it=>it.jset||it.relic],['sky','Sky Celestial gear',it=>it.ev==='sky'],['sea','Sea Abyssal gear',it=>it.ev==='sea'],['hnm','Land HNM gear',it=>it.ev==='hnm'],
@@ -2289,15 +2396,22 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-csk]',b=>{const h=cosSel&&hero(cosSel)||activeHeroes()[0]||S.roster[0];h.skin=+b.dataset.csk;save();draw()});on('[data-ctt]',b=>{const h=cosSel&&hero(cosSel)||activeHeroes()[0]||S.roster[0];h.title=+b.dataset.ctt;save();draw()});
  if($('elamp'))$('elamp').onclick=()=>{buyLamp();sfx('coin');draw()};
  on('[data-ech]',b=>{const E=eS(),k=b.dataset.ech,t=k==='odin'?4:ECH.find(c=>c.k===k).t;if(E.lamp<1||!eCan(t))return;E.lamp--;E.sel=k;save();lastClaim=null;startRun('ein')});
- on('[data-esh]',b=>{const E=eS();if(E.ich<EIN_SHOP)return;E.ich-=EIN_SHOP;S.bag.push(einItem(b.dataset.esh,progTier()+5,'Valhalla $'));save();sfx('loot');draw()});
+ on('[data-esh]',b=>{const E=eS();if(E.ich<EIN_SHOP)return;E.ich-=EIN_SHOP;S.bag.push(einItem(b.dataset.esh,eTier()+3,'Valhalla $'));save();sfx('loot');draw()});
  on('[data-aa]',b=>{aS().area=b.dataset.aa;save();draw()});
+ on('[data-cmp]',b=>{const f=CFRONT.find(x=>x.k===b.dataset.cmp);if(!f||!cmpCan(f))return;cpS().sel=f.k;save();lastClaim=null;startRun('cmp')});
+ on('[data-csh]',b=>{const C=cpS();if(C.an<CMP_COST)return;const sl=b.dataset.csh,ty=pick(Object.keys(IT).filter(k=>IT[k].slot===sl)),it=mkItem(ty,eTier()+2,4);delete it.rule;it.ev='cmp';it.set=CMP_SET;it.name='Iron Ram '+IT[ty].n;fixRoll(it,'cmp:'+ty);C.an-=CMP_COST;S.bag.push(it);save();sfx('loot');draw()});
+ on('[data-woe]',b=>{const W0=woS(),i=+b.dataset.woe;if(i>W0.best+1||!seaOpen())return;W0.sel=i;save();lastClaim=null;startRun('woe')});
+ on('[data-lim]',b=>{if(!limOpen())return;lmS().sel=b.dataset.lim;save();lastClaim=null;startRun('lim')});
+ on('[data-lsh]',b=>{const L=lmS();if(L.abc<LIM_COST)return;const [z,sl]=b.dataset.lsh.split(':'),ty=pick(Object.keys(IT).filter(k=>IT[k].slot===sl)),it=mkItem(ty,eTier()+3,4);delete it.rule;it.ev='lim';it.set=z==='apo'?LIM_H:LIM_N;it.name=(z==='apo'?'Homam ':'Nashira ')+IT[ty].n;fixRoll(it,'lim:'+z+':'+ty);L.abc-=LIM_COST;S.bag.push(it);save();sfx('loot');draw()});
+ on('[data-aby]',b=>{const z=ABYZ.find(x=>x.k===b.dataset.aby);if(!abyOpen()||!z||!abyCan(z))return;abS().sel=z.k;save();lastClaim=null;startRun('aby')});
+ on('[data-emp]',b=>{empForge(b.dataset.emp);draw()});
  on('[data-amd]',b=>{const A=amS(),i=+b.dataset.amd;if(i>A.best+1)return;A.dif=i;save();startRun('amb')});
  on('[data-ody]',b=>{const O=odS(),i=+b.dataset.ody;if(i>O.best+1)return;O.t=i;save();startRun('ody')});
  on('[data-rg]',()=>{const f=findItem(fsel);if(f&&f.it.jset&&regUp(f.it)){save();sfx('lvl');draw()}});
  on('[data-am]',b=>{const A=aS(),a=AAREA.find(x=>x.k===A.area),i=+b.dataset.am;if(A.tag<1||aRank()+1<a.m[i][2])return;A.tag--;A.mi=i;save();lastClaim=null;startRun('asl')});
  if($('atag'))$('atag').onclick=()=>{const A=aS(),c=aTagCost();if(A.tag>=3||S.gold<c)return;S.gold-=c;A.tag++;dailyN(S,'tbuy').n++;save();draw()};
- on('[data-aw]',b=>{const A=aS();if((A.pt[A.area]||0)<ASL_WPN)return;A.pt[A.area]-=ASL_WPN;S.bag.push(aWeapon(b.dataset.aw,progTier()+3));save();sfx('loot');draw()});
- on('[data-ar]',b=>{const A=aS(),a=AAREA.find(x=>x.k===A.area);if((A.pt[a.k]||0)<ASL_RING)return;A.pt[a.k]-=ASL_RING;S.bag.push(aRing(a,progTier()+3));save();sfx('loot');draw()});
+ on('[data-aw]',b=>{const A=aS();if((A.pt[A.area]||0)<ASL_WPN)return;A.pt[A.area]-=ASL_WPN;S.bag.push(aWeapon(b.dataset.aw,eTier()+2));save();sfx('loot');draw()});
+ on('[data-ar]',b=>{const A=aS(),a=AAREA.find(x=>x.k===A.area);if((A.pt[a.k]||0)<ASL_RING)return;A.pt[a.k]-=ASL_RING;S.bag.push(aRing(a,eTier()+2));save();sfx('loot');draw()});
  on('[data-nst]',b=>{nyS().start=+b.dataset.nst;save();draw()});if($('nyz'))$('nyz').onclick=()=>{lastClaim=null;nyS().runs++;startRun('nyz')};
  on('[data-nyb]',b=>{const Z=nyS();if(Z.tok<NYZ_W)return;Z.tok-=NYZ_W;S.bag.push(nyWeapon(b.dataset.nyb,progTier()+3));save();sfx('loot');draw()});
  O.querySelectorAll('[data-inf]').forEach(el=>el.onchange=()=>{const f=findItem(fsel);if(!f)return;const it=f.it,di=S.bag.findIndex(x=>x.id===+el.value);if(di<0)return;const d=S.bag[di],c=FC.inf(it,d);if(S.shards<c||d.tier<=it.tier||d.slot!==it.slot)return;
