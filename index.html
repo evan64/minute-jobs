@@ -1234,7 +1234,7 @@ function hurtFoe(f,d,cr){if(!f||!f.alive)return;if(cr&&!G.inArea)fxFoe('slash',f
  dmgFeed(d,cr);if(cr)G.shake=Math.max(G.shake,2);
  if(ruleOn('vamp')){const a=alive();for(const m of a)m.hp=Math.min(m.s.hp,m.hp+d*.03/a.length)}
  if(f.hp<=0)killFoe(f)}
-function addLoot(it){if(S.bag.length<bagMax())S.bag.push(it);else S.gold+=val(it)}
+function addLoot(it){if(S.bag.length<bagMax()){S.bag.push(it);if(G){(G.drops=G.drops||[]).push(it.id)}}else S.gold+=val(it)}
 function dropAt(f,bonus,kind){const t=Math.max(1,Math.floor(G.d)+1+(kind===2?1:0)+(G.tower&&kind?2:0)+(Math.random()<.3?-1:0));const r=Math.random();
  let rar=kind===2?(r<.4?1:r<.85?2:3):kind===1?(r<.6?1:r<.95?2:3):(r<(.7-(bonus||0))?0:r<.92?1:r<.99?2:3);
  const nm=f&&f.nm!=null;if(rar>=2&&(nm?Math.random()<.05:(S.cycle>0||(G.tower&&floorAt(G.p)>=50))&&Math.random()<.04))rar=4;
@@ -1338,7 +1338,7 @@ function wipe(){if(G.ev){endEv(false,'PARTY WIPED');return}if(G.dyn){endDyn(fals
   showMsg('PARTY WIPED',`Your party was carried back to ${G.tnames[G.towns.indexOf(G.ckpt)]} and lost ${lost} gold. Monsters have returned.${S.autoC&&!G.tower?' Auto-continue stopped here.':''}`,'TO TOWN',()=>enterTown())},1000)}
 function finish(){if(G.ev==='asl')aWin();if(G.ev==='maat')maatWin();if(G.ev==='amb')ambWin();if(G.ev==='nyz')for(const q of G.secs)if(!q.done)nyClear(q);if(G.ev){endEv(true);return}if(G.dyn){endDyn(true);return}G.state='done';G.auto=false;hold=0;delete S.runs[G.si];sfx('win');
  if(G.tower){const top=G.towerC+10;bump('tower',10);S.tower.best=Math.max(S.tower.best,top);S.tower.ckpt=Math.max(S.tower.ckpt,top);S.tower.at=top;save();{const cg=SIM?-1:CUgen;setTimeout(()=>{if(!SIM&&cg===CUgen)towerResults(top)},700)}return}
- S.cleared=Math.max(S.cleared,G.si+1);save();const r={si:G.si};{const cg=SIM?-1:CUgen;setTimeout(()=>{if(!SIM&&cg===CUgen)results(r)},700)}}
+ S.cleared=Math.max(S.cleared,G.si+1);save();const r={si:G.si,drops:G.drops||[]};{const cg=SIM?-1:CUgen;setTimeout(()=>{if(!SIM&&cg===CUgen)results(r)},700)}}
 
 /* ---------- loop ---------- */
 let hold=0,holdT=0;
@@ -1798,13 +1798,24 @@ function evDrops(f){if(G.ev==='ein'){eDrops(f);return}const g=G.evGain,x=px(f.po
   if(i<3){S.sea.key[i+1]++;add(g,'key:'+(i+1))}else if(i===3&&Math.random()<.15){S.sea.key[4]++;add(g,'key:4');pop('VIRTUE KEY!',W/2,30,'#ff9af0')}
   if(Math.random()<[.4,.4,.45,.5,1][i])loot(evItem(i===4?'acc':pick(SLOTS),t+(i===4?5:4),'Abyssal $',i===4?'e_virtue':null,'sea'))}}
 function endEv(win,why){if(G.state==='done')return;if(win)egMark(G.d);G.state='done';G.auto=false;hold=0;sfx(win?'win':'lose');evRefund();save();
- const r={ev:G.ev,win,why,gain:G.evGain,loot:G.evLoot};setTimeout(()=>evResults(r),800)}
+ const r={ev:G.ev,win,why,gain:G.evGain,loot:G.evLoot,drops:G.drops||[]};setTimeout(()=>evResults(r),800)}
 const gainTxt=g=>Object.entries(g).map(([k,n])=>{const [a,b]=k.split(':');return a==='ich'?nf(n)+' Ichor':a==='hm'?nf(n)+' Hallmarks':a==='abc'?nf(n)+' Ancient Beastcoins':a==='lb'?'Level cap raised to '+n:a==='mj'?'Job Points opened for this job':a==='an'?nf(n)+' Allied Notes':a==='medal'?'Promoted to '+CMEDAL[n]:a==='frag'?nf(n)+' Echo Fragments':a==='cr'?nf(n)+' Cruor':a==='ast'?ABY_ST[+b]+' ×'+n:a==='seg'?nf(n)+' Segments':a==='apt'?nf(n)+' Assault Points':a==='aarea'?'':a==='rank'?'Promoted to '+ARANK[n]:a==='tok'?nf(n)+' Nyzul tokens':a==='fl'?n+' floor'+(n>1?'s':'')+' cleared':a==='tro'?ZNM.find(z=>z.k===b).n+' Trophy':a==='jm'?GEM[b].n+' ×'+n:a==='pop'?cap(b)+' Seal ×'+n:a==='orb'?cap(b)+' Orb ×'+n:a==='key'?'Key to '+JAIL[+b].n+' ×'+n:a==='gold'?n+' Gold coin'+(n>1?'s':''):''}).filter(Boolean).join(' · ');
+function lootPanel(ids){const its=ids.map(id=>S.bag.find(x=>x.id===id)).filter(Boolean);if(!its.length)return ids.length?'<p class="tiny">All drops from this run have been sold or salvaged.</p>':'';
+ const tv=its.reduce((a,it)=>a+val(it),0),ts=its.reduce((a,it)=>a+salv(it),0);
+ return `<h2>Drops this run · ${its.length} in your bag</h2><div class="row2" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn alt" data-rsa="sell">Sell all ${nf(tv)} G</button><button class="btn alt" data-rsa="salv">Salvage all ${nf(ts)}◈</button></div>
+ <div class="list">${its.map(it=>itemRow(it,`<div class="ud"><button data-rs1="${it.id}">Sell ${nf(val(it))} G</button><button data-rs2="${it.id}">Salvage ${salv(it)}◈</button></div>`)).join('')}</div>`}
+function bindLoot(box,ids){if(!box)return;const re=()=>{box.innerHTML=lootPanel(ids);bindLoot(box,ids)};const take=id=>{const i=S.bag.findIndex(x=>x.id===id);return i<0?null:S.bag.splice(i,1)[0]};
+ box.querySelectorAll('[data-rs1]').forEach(b=>b.onclick=()=>{const it=take(+b.dataset.rs1);if(it){S.gold+=val(it);for(const g of it.sock||[])if(g)S.gems.push(g);save();sfx('coin');re()}});
+ box.querySelectorAll('[data-rs2]').forEach(b=>b.onclick=()=>{const it=take(+b.dataset.rs2);if(it){salvage(it);save();sfx('coin');re()}});
+ box.querySelectorAll('[data-rsa]').forEach(b=>b.onclick=()=>{for(const id of ids){const it=take(id);if(!it)continue;if(b.dataset.rsa==='sell'){S.gold+=val(it);for(const g of it.sock||[])if(g)S.gems.push(g)}else salvage(it)}save();sfx('coin');re()})}
+function evAgain(ev){if(ev==='asl'){const A=aS();if(A.tag<1)return false;A.tag--}else if(ev==='ein'){const E=eS();if(E.lamp<1)return false;E.lamp--}save();lastClaim=null;startRun(ev);return true}
+function evAgainLab(ev){if(ev==='asl'){const n=aS().tag;return n>0?`RUN AGAIN ▶<br><small style="font-size:7px">uses 1 ID tag · ${n} left</small>`:null}if(ev==='ein'){const n=eS().lamp;return n>0?`RUN AGAIN ▶<br><small style="font-size:7px">uses 1 lamp · ${n} left</small>`:null}if(ev==='maat')return null;return 'RUN AGAIN ▶'}
 function evResults(r){const O=$('ov');O.hidden=false;
  O.innerHTML=`<div class="pn res"><h1>${r.win?{sky:'ISLES CLEARED!',sea:'JAILER DEFEATED!',znm:'ZNM DEFEATED!',pw:'WARDEN DEFEATED!',nyz:'INVESTIGATION COMPLETE!',asl:'MISSION COMPLETE!',ein:'CHAMBER CLEARED!',amb:'TARGET DEFEATED!',ody:'WARDEN DEFEATED!',lim:'LIMBUS CLEARED!',aby:'NM DEFEATED!',cmp:'VICTORY!',woe:'ECHO DISPELLED!',maat:'MAAT IS IMPRESSED!'}[r.ev]:r.why}</h1><p>${EV_ST[r.ev].name}</p><p>${gainTxt(r.gain)||(r.ev==='ein'?'The lamp was used up.':r.ev==='maat'?'"Come back when you are ready."':r.ev==='cmp'?'The line broke.':r.ev==='woe'?'The echo endures.':r.ev==='lim'?'No Beastcoins this time.':r.ev==='aby'?'No Cruor this time.':r.ev==='amb'?'No Hallmarks this time.':r.ev==='ody'?'No Segments this time.':r.ev==='asl'?'Mission failed. The ID tag was used.':r.ev==='nyz'?'No floors cleared.':r.ev==='znm'||r.ev==='pw'?'Your pop item was returned.':'No seals, orbs or keys this run.')}</p>
- ${r.loot.length?`<h2>${{sky:'Celestial',sea:'Abyssal',znm:'ZNM',pw:'Pandemonium',nyz:'Nyzul',asl:'Imperial',ein:'Valhalla',amb:'Ambuscade',ody:'Odyssey',lim:'Limbus',aby:'Abyssea',cmp:'Campaign',woe:'Echo',maat:'Maat'}[r.ev]} gear</h2><div class="list">${r.loot.map(it=>itemRow(it,'')).join('')}</div>`:''}
- <div class="row"><button id="rm">WORLD MAP</button><button class="go" id="rn2">RUN AGAIN ▶</button></div></div>`;
- $('rm').onclick=()=>{toWorld();tab='events';draw()};$('rn2').onclick=()=>startRun(r.ev);$('rn2').focus()}
+ ${r.loot.length?`<h2 style="display:none">${{sky:'Celestial',sea:'Abyssal',znm:'ZNM',pw:'Pandemonium',nyz:'Nyzul',asl:'Imperial',ein:'Valhalla',amb:'Ambuscade',ody:'Odyssey',lim:'Limbus',aby:'Abyssea',cmp:'Campaign',woe:'Echo',maat:'Maat'}[r.ev]} gear</h2>`:''}<div id="rloot">${lootPanel([...new Set([...(r.loot||[]).map(it=>it.id),...(r.drops||[])])])}</div>
+ <div class="row"><button id="rm">WORLD MAP</button>${evAgainLab(r.ev)?`<button class="go" id="rn2">${evAgainLab(r.ev)}</button>`:r.ev==='maat'?'':`<button class="go" id="rn2" disabled style="opacity:.4">OUT OF ${r.ev==='asl'?'ID TAGS':'LAMPS'}</button>`}</div></div>`;
+ const ids=[...new Set([...(r.loot||[]).map(it=>it.id),...(r.drops||[])])];bindLoot($('rloot'),ids);
+ $('rm').onclick=()=>{toWorld();tab='events';draw()};if($('rn2')&&!$('rn2').disabled){$('rn2').onclick=()=>{if(!evAgain(r.ev)){toWorld();tab='events';draw()}};$('rn2').focus()}else $('rm').focus()}
 /* bounties */
 const BT={kill:{n:'Defeat {n} monsters',d:150,w:1500},elite:{n:'Defeat {n} elites or bosses',d:12,w:90},nm:{n:'Defeat {n} Notorious Monsters',d:2,w:12},
  coin:{n:'Collect {n} Dynamis Bronze coins',d:250,w:2000},dyn:{n:'Defeat {n} Dynamis lords',d:1,w:5},tower:{n:'Climb {n} Tower floors',d:20,w:120,need:()=>S.cleared>=10||S.cycle>0},
@@ -2539,8 +2550,10 @@ function results(r){const nxt=r.si+1<NST,O=$('ov');O.hidden=false;
  O.innerHTML=`<div class="pn res"><h1>${nxt?'STAGE CLEAR!':'WORLD SAVED!'}</h1>
  <p>${STAGES[r.si].bossName} has fallen. Its colors are now a hero skin.</p>
  <p>${nxt?STAGES[r.si+1].name+' is open. '+STAGES[r.si].name+' stays open for farming.':'You toppled the Eclipse King. Begin a new Cycle from the world map for a harder world with better loot.'}</p>
+ <div id="rloot">${lootPanel(r.drops||[])}</div>
  ${S.autoC&&nxt&&r.si+1<=S.cleared?`<p id="acd" style="color:var(--acc)">Auto-continue: next stage in 3…</p><button class="btn alt wide" id="acstop">Stop auto-continue</button>`:S.autoC&&!nxt?'<p style="color:var(--mut)">Auto-continue stopped: no stages left.</p>':''}
  <div class="row"><button id="rm">WORLD MAP</button><button class="go" id="rn2" ${nxt?'':'disabled style="opacity:.4"'}>NEXT ▶</button></div></div>`;
+ bindLoot($('rloot'),r.drops||[]);$('rloot').addEventListener('click',()=>{if(acT){clearInterval(acT);acT=0;const e=$('acd');if(e)e.textContent='Auto-continue paused while you sort loot. Tap NEXT when ready.'}},true);
  const go=()=>{clearInterval(acT);S.stage=r.si+1;startRun(r.si+1);if(S.autoC&&G)G.auto=true};
  $('rm').onclick=()=>{clearInterval(acT);toWorld()};if(nxt)$('rn2').onclick=go;(nxt?$('rn2'):$('rm')).focus();
  clearInterval(acT);if(S.autoC&&nxt&&$('acd')){let n=3;acT=setInterval(()=>{n--;const e=$('acd');if(!e){clearInterval(acT);return}if(n<=0)go();else e.textContent='Auto-continue: next stage in '+n+'…'},1000);
