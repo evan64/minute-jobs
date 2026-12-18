@@ -717,7 +717,7 @@ function migrate(o){// from the previous version, where each job was one fixed h
  if(o.order)S.active=o.order.map(j=>'h_'+j);
  for(const si in o.runs||{}){const r=o.runs[si],hp={};for(const j in r.hp||{})hp['h_'+j]=r.hp[j];r.hp=hp;S.runs[si]=r}
  for(let i=0;i<S.cleared;i++)S.skins.push(i)}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let NOSAVE=false;const save=()=>{if(NOSAVE)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- stats ---------- */
 const need=lv=>Math.round(10+8*Math.pow(lv,1.6));
@@ -1913,7 +1913,7 @@ function alertsHtml(){const a=[];if(dynOpen()){hnmTick();for(const h of HNM){con
  const back=Object.keys(S.exp||{}).filter(id=>S.exp[id].end<=Date.now()).length;if(back)a.push([back+' expedition'+(back>1?'s':'')+' back with loot','more:camp']);
  if(S.mog&&S.caskets&&S.caskets.length)a.push([S.caskets.length+' locked casket'+(S.caskets.length>1?'s':''),'mog:']);
  return a.length?`<div class="alerts">${a.map(([t,g])=>`<button data-go="${g}">● ${t}</button>`).join('')}</div>`:''}
-function moreTab(){return `<div class="seg3"><button data-ms="camp" class="${moreSub==='camp'?'on':''}">CAMP</button><button data-ms="style" class="${moreSub==='style'?'on':''}">STYLE</button><button data-ms="log" class="${moreSub==='log'?'on':''}">BESTIARY</button></div>${moreSub==='log'?logTab():moreSub==='style'?`<div class="it" style="margin-bottom:8px"><div>Boss battle view <small>Swirl into a big front-on boss screen when a boss fight starts.</small></div><button data-bvt="1" class="${S.bview===0?'alt':''}">${S.bview===0?'OFF':'ON'}</button></div><div class="it" style="margin-bottom:8px"><div>Hero sprites <small>Detailed: bigger animated heroes with their own attack moves. Classic: the original small sprites.</small></div><button data-lpt="1" class="${S.lpc===0?'alt':''}">${S.lpc===0?'CLASSIC':'DETAILED'}</button></div>`+styleTab():campTab()}`}
+function moreTab(){return `<div class="seg3"><button data-ms="camp" class="${moreSub==='camp'?'on':''}">CAMP</button><button data-ms="style" class="${moreSub==='style'?'on':''}">STYLE</button><button data-ms="log" class="${moreSub==='log'?'on':''}">BESTIARY</button></div>${moreSub==='log'?logTab():moreSub==='style'?`<div class="it" style="margin-bottom:8px"><div>Boss battle view <small>Swirl into a big front-on boss screen when a boss fight starts.</small></div><button data-bvt="1" class="${S.bview===0?'alt':''}">${S.bview===0?'OFF':'ON'}</button></div><div class="it" style="margin-bottom:8px"><div>Hero sprites <small>Detailed: bigger animated heroes with their own attack moves. Classic: the original small sprites.</small></div><button data-lpt="1" class="${S.lpc===0?'alt':''}">${S.lpc===0?'CLASSIC':'DETAILED'}</button></div><div class="it" style="margin-bottom:8px"><div>Save backup <small>Download your save as a file to keep, move to another device, or send for balance checks. Loading a file replaces this save.</small></div><div class="ud"><button data-svx="dl">SAVE FILE</button><button data-svx="cp">COPY</button><button data-svx="ld" class="alt">LOAD</button></div></div><input type="file" id="svin" accept=".json,.txt,application/json,text/plain" hidden>`+styleTab():campTab()}`}
 function forgeHub(){return `<div class="seg3 two"><button data-fh="bench" class="${forgeSub==='bench'?'on':''}">WORKBENCH</button><button data-fh="relics" class="${forgeSub==='relics'?'on':''}">RELICS</button></div>${forgeSub==='relics'?relicsTab():forgeTab()}`}
 /* ---------- gil sinks ---------- */
 const bagMax=()=>99+20*(S.mog.bag||0),vaultMax=()=>30*(S.mog.vault||0);
@@ -2449,7 +2449,14 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-t]',b=>{tab=b.dataset.t;evSub=null;O.scrollTop=0;draw();O.scrollTop=0});
  on('[data-ev]',b=>{evSub=b.dataset.ev||null;lastClaim=null;O.scrollTop=0;draw();O.scrollTop=0});
  on('[data-go]',b=>{const [t,sb]=b.dataset.go.split(':');tab=t;if(t==='events')evSub=sb||null;if(t==='more')moreSub=sb||'camp';O.scrollTop=0;draw();O.scrollTop=0});
- on('[data-ms]',b=>{moreSub=b.dataset.ms;draw()});on('[data-bvt]',()=>{S.bview=S.bview===0?1:0;save();draw()});on('[data-lpt]',()=>{S.lpc=S.lpc===0?1:0;save();draw()});on('[data-ws]',b=>{wSub=b.dataset.ws;draw()});on('[data-fh]',b=>{forgeSub=b.dataset.fh;draw()});
+ on('[data-ms]',b=>{moreSub=b.dataset.ms;draw()});on('[data-bvt]',()=>{S.bview=S.bview===0?1:0;save();draw()});on('[data-lpt]',()=>{S.lpc=S.lpc===0?1:0;save();draw()});
+ on('[data-svx]',b=>{const k=b.dataset.svx;save();const txt=JSON.stringify(S);
+  if(k==='dl'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='minute-jobs-save-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+  else if(k==='cp'){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>showMsg('SAVE COPIED','Your save is on the clipboard ('+Math.round(txt.length/1024)+' KB). Paste it into a text file or message.','OK',()=>{$('ov').hidden=false;draw()}),()=>showMsg('COPY FAILED','This browser blocked the clipboard. Use SAVE FILE instead.','OK',()=>{$('ov').hidden=false;draw()}))}
+  else{const inp=$('svin');inp.onchange=()=>{const f=inp.files[0];if(!f)return;f.text().then(t=>{let o;try{o=JSON.parse(t)}catch(e){o=null}
+   if(!o||typeof o!=='object'||!o.v||!Array.isArray(o.roster)){showMsg('NOT A SAVE','That file is not a Minute Jobs save.','OK',()=>{$('ov').hidden=false;draw()});return}
+   if(!confirm('Replace your current save with this file? Your current progress will be lost unless you saved a copy first.'))return;
+   NOSAVE=true;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){NOSAVE=false;showMsg('LOAD FAILED','Could not write the save.','OK',()=>{$('ov').hidden=false;draw()});return}location.reload()})};inp.click()}});on('[data-ws]',b=>{wSub=b.dataset.ws;draw()});on('[data-fh]',b=>{forgeSub=b.dataset.fh;draw()});
  $('mute').onclick=()=>{S.mute=!S.mute;save();draw()};if($('musb'))$('musb').onclick=()=>{S.music=S.music===0?1:0;save();musTick();draw()};
  if($('leave'))$('leave').onclick=resume;
  if($('wmap'))$('wmap').onclick=toWorld;
