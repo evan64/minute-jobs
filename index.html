@@ -1339,6 +1339,8 @@ function enemyStrike(f){f.swing=.15;f.hits++;let a=f.atk*(ruleOn('greed')?1.25:1
  if(f.roar>0){f.roar--;a*=1.6}
  if(f.kind===2&&bossMove(f,a))return;
  dmgMember(f.fly?pick(alive()):front(),a,f)}
+/* endgame hit smoothing: big hits grow slowly past 40% max HP; within 8 levels of the party's power one hit never takes more than 80% */
+function plvG(){if(G._plvT==null||G.t-G._plvT>10){G._plv=powLv();G._plvT=G.t}return G._plv}
 function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass')a*=1.5;
  const ev=m.fx.evade+(m.job==='ninja'?.15:0)+(G.buf.evade>0?.5:0);if(Math.random()<ev){popW('Miss',memX(m),GY-40,'#9fd0ff');if(pr(m,'p_ncr'))addStk(m,'p_ncr',5);if(pr(m,'p_dfd')){G.healBy=m;for(const q of alive())healOne(q,q.s.hp*.01*pr(m,'p_dfd'),true);G.healBy=null}return}
  if(m.shad){m.shad=0;m.shT=0;pop('Shadow',memX(m),GY-34,'#9fd0ff');return}
@@ -1353,6 +1355,7 @@ function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass
   if(f&&r('p_bhp')&&f.kind)d*=1-.04*r('p_bhp');if(f&&r('p_dsc')&&isDrag(f))d*=1-.06*r('p_dsc');if(r('p_pdef')){d*=1-.02*r('p_pdef')*stk(m,'p_pdef');addStk(m,'p_pdef',5)}
   if(G.buf.vall>0)d*=1-(G.vallV||0);if(nyMod('frail'))d*=1.2;if(f)d*=1-Math.min(.6,kfMul(m,f,'res'))}
  d=Math.max(1,Math.round(d));
+ if((G.ev||G.dyn||G.tower||(f&&f.hnm))&&G.ev!=='maat'){const hp=m.s.hp,x=d/hp;if(x>.4){let y=.4*Math.pow(x/.4,.45);if((f?f.d:G.d||0)<=plvG()+8)y=Math.min(y,.8);d=Math.max(1,Math.round(y*hp))}}
  if(m.hp-d<=0&&pr(m,'p_php')&&Math.random()<.3+.14*pr(m,'p_php')&&once(m,'p_php')){d=Math.max(0,m.hp-1);pop('Fealty!',memX(m),GY-44,'#ffe080')}
  m.hp-=d;m.tk=(m.tk||0)+d;if(m.st)delete m.st.p_atk;
  if(f&&pr(m,'p_hp')&&Math.random()<.08+.04*pr(m,'p_hp'))hurtFoe(f,Math.round(m.s.atk*1.5),false);
