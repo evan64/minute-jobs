@@ -1163,7 +1163,7 @@ const jobOpen=(h,j)=>!CLS[j].adv||CLS[j].adv.every(b=>h.jobs[b]&&h.jobs[b].lv>=M
 function fillAbilities(h){if(typeof fillPassives==='function'&&S&&S.roster)fillPassives(h);const n=slotsFor(jl(h)),av=avail(h);let ab=[...new Set(h.jab[h.job]||[])].filter(a=>av.includes(a)).slice(0,n);
  for(const a of av)if(ab.length<n&&!ab.includes(a))ab.push(a);h.jab[h.job]=ab;
  if(h.cross&&!crossAvail(h).includes(h.cross))h.cross=null}
-const eqAbs=h=>[...(h.jab[h.job]||[]),...(h.cross?[h.cross]:[])];
+const eqAbs=h=>[...new Set([...(h.jab[h.job]||[]),...(h.cross?[h.cross]:[]),...wmEq(h)])];
 function setJob(h,j){if(!jobOpen(h,j))return;h.job=j;h.jobs[j]=h.jobs[j]||{lv:1,xp:0};
  for(const k of SLOTS){const it=h.eq[k];if(it&&!canUse(j,it)){S.bag.push(it);h.eq[k]=null}}fillAbilities(h);save()}
 
@@ -1295,7 +1295,7 @@ function killFoe(f){f.alive=false;f.deadAt=G.t;if(G.ev==='ody')odyKill(f);if(G.e
  const ch=.05*(hasJob('thief')?2:1)*(1+.25*pasMax('sense'))*(1+.02*mr('drop'));
  const n=f.kind===2?2+(hasJob('thief')?1:0):f.kind===1?1+(hasJob('thief')?1:0):(Math.random()<ch?1:0);
  for(let i=0;i<n;i++)dropAt(f,0,f.kind);
- gainXp(f.xp);cpKill(f);saveRun()}
+ gainXp(f.xp);cpKill(f);wmKill(f);saveRun()}
 function collect(p){for(const e of G.ents){if(e.pos!==p||e.taken||e.type==='foe')continue;const x=px(p)+12;
  if(e.type==='coin'){e.taken=1;const g=Math.round(gs(e.d)*gm());if(g){S.gold+=g;G.gold+=g;goldFeed(g);sfx('coin')}}
  else if(e.lamp){e.taken=1;pop('Lamp activated',x,GY-40,'#7fe0ff');sfx('magic')}
@@ -1339,6 +1339,28 @@ function enemyStrike(f){f.swing=.15;f.hits++;let a=f.atk*(ruleOn('greed')?1.25:1
  if(f.roar>0){f.roar--;a*=1.6}
  if(f.kind===2&&bossMove(f,a))return;
  dmgMember(f.fly?pick(alive()):front(),a,f)}
+/* ---------- weapon mastery: gear abilities become permanent per job ---------- */
+function wmNeed(id){const a=ABI[id];return !a?1e9:a.ev?600:a.leg?300:150}
+function wmOk(id){return !!(ABI[id]&&ABI[id].c==='gear'&&!/^sig_/.test(id))}
+function wmS(h,j){h.wm=h.wm||{};return h.wm[j]=h.wm[j]||{p:{},l:[],s:[]}}
+function wmSlots(h,j){return 1+(S.maatJ&&S.maatJ[j]?1:0)}
+function wmUse(h,id){return !id.startsWith('aws_')||!!(h.eq.weapon&&h.eq.weapon.type===id.slice(4))}
+function wmEq(h){const M=h.wm&&h.wm[h.job];if(!M)return[];return M.s.slice(0,wmSlots(h,h.job)).filter(id=>id&&ABI[id]&&M.l.includes(id)&&wmUse(h,id))}
+function wmKill(f){if(!G||!G.mem)return;if((f.d||0)<plvG()-25)return;const w=f.kind===2?10:f.kind===1?3:1;
+ for(const m of G.mem){if(m.ko)continue;const h=m.h,M=wmS(h,h.job);
+  for(const k of SLOTS){const it=h.eq[k];if(!it||!it.ab||!wmOk(it.ab)||M.l.includes(it.ab))continue;const id=it.ab;M.p[id]=(M.p[id]||0)+w;
+   if(M.p[id]>=wmNeed(id)){M.l.push(id);delete M.p[id];if(M.s.filter(Boolean).length<wmSlots(h,h.job)){M.s=M.s.filter(Boolean);M.s.push(id)}
+    pop(ABI[id].n.toUpperCase()+' MASTERED · '+CLS[h.job].sh,W/2,30,'#ffe080');sfx('lvl');save()}}}}
+function wmProg(h,id){if(!wmOk(id))return '';const M=wmS(h,h.job);if(M.l.includes(id))return `<small style="color:#ffe080">★ Mastered by ${CLS[h.job].name}</small>`;
+ const p=M.p[id]||0,n=wmNeed(id);return `<small class="hint">Mastery ${nf(p)}/${nf(n)} for ${CLS[h.job].name}</small>`}
+function wmHtml(h){const M=wmS(h,h.job),n=wmSlots(h,h.job),sl=[];for(let i=0;i<n;i++)sl.push(M.s[i]||null);
+ const used=new Set(sl.filter(Boolean));
+ const slots=sl.map((id,i)=>id&&ABI[id]?`<div class="sk"><div class="skt"><b>${ABI[id].n}</b><span class="hint">★${wmUse(h,id)?'':' needs a '+IT[id.slice(4)].n.toLowerCase()}</span><span class="ud"><button class="alt" data-wmx="${i}" aria-label="Remove">✕</button></span></div><p class="hint">${ABI[id].d}</p>${condSel(h,id,ABI[id])}</div>`:'<div class="sk empty">Empty mastered slot</div>').join('');
+ const learned=M.l.filter(id=>ABI[id]&&!used.has(id)).map(id=>{const a=ABI[id];return `<button class="pk" data-wme="${id}"><b>${a.n}</b><small>★ ${a.cd}s · ${a.d}</small></button>`}).join('');
+ const prog=SLOTS.map(k=>h.eq[k]).filter(it=>it&&it.ab&&wmOk(it.ab)&&!M.l.includes(it.ab)).map(it=>{const p=M.p[it.ab]||0,q=wmNeed(it.ab);return `<div class="sk"><div class="skt"><b>${ABI[it.ab].n}</b><span class="hint">${nf(p)}/${nf(q)}</span></div><div class="bar"><i style="width:${Math.min(100,p/q*100)}%"></i></div><p class="hint">from ${esc(iname(it))}</p></div>`}).join('');
+ return `<div class="lab">Weapon mastery · ${n} slot${n>1?'s':''}${n<2?' (2nd after Maat\'s test)':''}</div>
+ <p class="hint">Gear abilities earn mastery on kills while worn (elites ×3, bosses ×10). When full, this job keeps the ability for good. Weapon skills still need that weapon type. Relic moves can't be mastered.</p>
+ ${slots}${learned?`<div class="picks">${learned}</div>`:''}${prog?`<div class="lab">Learning</div>${prog}`:''}`}
 /* endgame hit smoothing: big hits grow slowly past 40% max HP; within 8 levels of the party's power one hit never takes more than 80% */
 function plvG(){if(G._plvT==null||G.t-G._plvT>10){G._plv=powLv();G._plvT=G.t}return G._plv}
 function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass')a*=1.5;
@@ -1618,12 +1640,12 @@ function partyTab(){
    <div class="picks">${cav.filter(id=>id!==h.cross).map(id=>{const a=ABI[id];return `<button class="pk" data-ce="${id}"><b>${a.n}</b><small>${CLS[a.c].sh} · ${a.pas?'passive':a.cd+'s'} · ${a.d}</small></button>`}).join('')}</div>`
    :`<p class="hint">Master another job (Lv ${MASTER}) to unlock a cross-class slot.</p>`;
   body=`<div class="seg2" style="margin-bottom:8px"><button data-sv2="ab" class="on">ABILITIES</button><button data-sv2="pa">PASSIVES</button></div><div class="skhint${skSel?' on':''}">${skHint}${skSel?'<button class="alt" data-skc="1">Cancel</button>':''}</div><div class="sklist">${slotsHtml}</div>${n<5?`<p class="hint" style="text-align:center">Next slot at Lv ${n===2?6:n===3?12:30}</p>`:''}
-  <div class="lab">Available · ${eq.length<n?'tap to add':'tap, then pick a slot'}</div><div class="picks">${pool||'<p class="hint">Everything is equipped.</p>'}</div>${cross}`}
+  <div class="lab">Available · ${eq.length<n?'tap to add':'tap, then pick a slot'}</div><div class="picks">${pool||'<p class="hint">Everything is equipped.</p>'}</div>${cross}${wmHtml(h)}`}
  else{
   const cur=h.eq[gslot],bag=S.bag.filter(it=>it.slot===gslot&&canUse(h.job,it)).sort((a,b)=>score(h.job,b)-score(h.job,a));
   const slotBtn=k=>{const it=h.eq[k];return `<button class="gs ${gslot===k?'on':''}" data-gs="${k}"><small>${k.toUpperCase()}</small>${it?`<b style="color:${RAR[it.rar].c}">${iname(it)}</b><small>${fmt(it.st)}${(it.sock||[]).map(g=>g?' <span style="color:'+GEM[g.gem].c+'">◆</span>':' ◇').join('')}</small>`:'<b style="color:var(--mut)">Empty</b>'}</button>`};
   body=`<div class="gslots">${SLOTS.map(slotBtn).join('')}</div>
-  ${cur&&(cur.ab||cur.rule)?`<div class="card">${cur.ab?`<p class="txt" style="color:${RAR[cur.rar].c}">✦ ${ABI[cur.ab].n}: ${ABI[cur.ab].d}</p>`:''}${cur.rule?`<p class="txt" style="color:#ff9af0">⚑ ${RULES[cur.rule].n}: ${RULES[cur.rule].d}</p>`:''}</div>`:''}
+  ${cur&&(cur.ab||cur.rule)?`<div class="card">${cur.ab?`<p class="txt" style="color:${RAR[cur.rar].c}">✦ ${ABI[cur.ab].n}: ${ABI[cur.ab].d}</p>${wmProg(h,cur.ab)}`:''}${cur.rule?`<p class="txt" style="color:#ff9af0">⚑ ${RULES[cur.rule].n}: ${RULES[cur.rule].d}</p>`:''}</div>`:''}
   <div class="row2 tight"><span class="lab" style="margin:0">${bag.length} ${gslot} option${bag.length===1?'':'s'} for a ${c.name}</span><button class="btn alt" id="auto">Auto-equip party</button></div>
   <div class="list">${bag.map(it=>`<div class="it"><div><span style="color:${RAR[it.rar].c}">${iname(it)}</span> <span class="hint">T${it.tier}</span><small>${diffTxt(it,cur)}</small>${it.ab&&ABI[it.ab]?`<small style="color:${RAR[it.rar].c}">✦ ${ABI[it.ab].n}</small>`:''}${it.rule?`<small style="color:#ff9af0">⚑ ${RULES[it.rule].n}: ${RULES[it.rule].d}</small>`:''}</div><button data-eq="${it.id}">Equip</button></div>`).join('')||'<p class="hint">Nothing in your bag fits this slot. Fight, open chests or visit a town.</p>'}</div>`}
  return strip+head+`<div class="pbody">${body}</div>`}
@@ -2525,7 +2547,9 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
   if(skSel&&skSel.s!=null){const k=skSel.s;if(i<a.length){[a[k],a[i]]=[a[i],a[k]]}else{a.push(a.splice(k,1)[0])}skSel=null;save();sfx('step');draw();return}
   if(i<a.length){skSel={s:i};draw()}});
  on('[data-ar]',b=>{const h=H();h.jab[h.job]=h.jab[h.job].filter(x=>x!==b.dataset.ar);skSel=null;save();draw()});
- on('[data-ce]',b=>{H().cross=b.dataset.ce;save();draw()});on('[data-cx]',()=>{H().cross=null;save();draw()});
+ on('[data-ce]',b=>{H().cross=b.dataset.ce;save();draw()});
+ on('[data-wme]',b=>{const h=H(),M=wmS(h,h.job),n=wmSlots(h,h.job),id=b.dataset.wme;if(!M.l.includes(id))return;const sl=[];for(let i=0;i<n;i++)sl.push(M.s[i]||null);const e=sl.indexOf(null);sl[e>=0?e:n-1]=id;M.s=sl;save();draw()});
+ on('[data-wmx]',b=>{const h=H(),M=wmS(h,h.job);M.s[+b.dataset.wmx]=null;save();draw()});on('[data-cx]',()=>{H().cross=null;save();draw()});
  on('[data-eq]',b=>{equip(H(),+b.dataset.eq);sfx('coin');draw()});
  if($('auto'))$('auto').onclick=()=>{autoEquip();sfx('coin');draw()};
  if($('rest'))$('rest').onclick=()=>{const c=Math.round(10*priceMul());if(S.gold<c)return;S.gold-=c;for(const m of G.mem){m.ko=false;m.hp=m.s.hp}delete G.stocks[G.towns.indexOf(G.p)];G.ckpt=G.p;saveRun();sfx('lvl');draw()};
