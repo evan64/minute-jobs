@@ -379,13 +379,13 @@ const CLS={
  black:{name:'Black Mage',sh:'BLM',hp:18,atk:1,def:0,mag:6,spd:1.3,cd:.55,g:{hp:3,atk:.3,def:.2,mag:1.3},ew:'rod',ea:'robe',wt:['rod','robe'],main:['p','y'],pas:'Abilities recharge 30% faster.'},
  red:{name:'Red Mage',sh:'RDM',hp:26,atk:3,def:2,mag:4,spd:1.1,cd:.3,g:{hp:4,atk:.7,def:.4,mag:.8},ew:'sword',ea:'light',wt:['sword','dagger','light','robe'],main:['r','w'],pas:'Wears swords, daggers, vests and robes.'},
  paladin:{name:'Paladin',sh:'PLD',adv:['warrior','white'],hp:46,atk:6,def:5,mag:3,spd:.95,cd:.38,g:{hp:7,atk:1.2,def:.7,mag:.6},ew:'sword',ea:'heavy',wt:['sword','staff','heavy'],main:['b','w'],pas:'Holy guard: takes 30% less damage while in front.'},
- ninja:{name:'Ninja',sh:'NIN',adv:['thief','monk'],hp:32,atk:5,def:1,mag:2,spd:1.4,cd:.16,g:{hp:4.5,atk:1.2,def:.3,mag:.3},ew:'dagger',ea:'light',wt:['dagger','claw','light'],main:['d','r'],pas:'Dodges 15% of attacks.'},
+ ninja:{name:'Ninja',sh:'NIN',adv:['thief','monk'],hp:32,atk:5,def:1,mag:2,spd:1.4,cd:.16,g:{hp:4.5,atk:1.2,def:.3,mag:.3},ew:'dagger',ea:'light',wt:['katana','dagger','claw','light'],main:['d','r'],pas:'Dodges 15% of attacks.'},
  sage:{name:'Sage',sh:'SGE',adv:['white','black'],hp:26,atk:1,def:1,mag:7,spd:1.2,cd:.55,g:{hp:3.8,atk:.3,def:.3,mag:1.5},ew:'staff',ea:'robe',wt:['staff','rod','robe'],main:['G','y'],pas:'Heals and spells are 20% stronger.'},
  dark:{name:'Dark Knight',sh:'DRK',adv:['warrior','black'],hp:42,atk:7,def:3,mag:2,spd:.9,cd:.42,g:{hp:6,atk:1.35,def:.5,mag:.4},ew:'scythe',ea:'heavy',wt:['scythe','sword','heavy'],main:['d','v'],fx:{ls:.05},pas:'Dark blade: basic hits drain 5% of damage as HP.'},
  beast:{name:'Beastmaster',sh:'BST',adv:['warrior','thief'],hp:40,atk:6,def:3,mag:0,spd:1,cd:.35,g:{hp:5.5,atk:1.2,def:.5,mag:0},ew:'axe',ea:'light',wt:['axe','claw','light'],main:['h','c'],pas:'Pet wolf: bites the front foe for 1x attack every 2s.'},
  bard:{name:'Bard',sh:'BRD',adv:['white','red'],hp:26,atk:2,def:1,mag:5,spd:1.1,cd:.5,g:{hp:3.8,atk:.5,def:.3,mag:1},ew:'staff',ea:'robe',wt:['staff','dagger','robe','light'],main:['r','G'],pas:'Ever-playing tune: party deals 10% more damage while the Bard stands.'},
  ranger:{name:'Ranger',sh:'RNG',adv:['thief','red'],hp:28,atk:6,def:1,mag:0,spd:1.1,cd:.3,g:{hp:4,atk:1.3,def:.3,mag:0},ew:'bow',ea:'light',wt:['bow','dagger','light'],main:['c','h'],fx:{crit:.1},pas:'Marksman: +10% crit, and shoots at full power from the back row.'},
- samurai:{name:'Samurai',sh:'SAM',adv:['warrior','monk'],hp:38,atk:7,def:2,mag:0,spd:1.1,cd:.32,g:{hp:5.5,atk:1.3,def:.4,mag:0},ew:'katana',ea:'light',wt:['katana','light'],main:['r','y'],pas:'Zanshin: 10% chance for a basic hit to strike twice.'},
+ samurai:{name:'Samurai',sh:'SAM',adv:['warrior','monk'],hp:38,atk:7,def:2,mag:0,spd:1.1,cd:.32,g:{hp:5.5,atk:1.3,def:.4,mag:0},ew:'gkatana',ea:'light',wt:['gkatana','light'],main:['r','y'],pas:'Zanshin: 10% chance for a basic hit to strike twice.'},
  dragoon:{name:'Dragoon',sh:'DRG',adv:['monk','red'],hp:40,atk:7,def:3,mag:1,spd:1,cd:.36,g:{hp:6,atk:1.3,def:.5,mag:.2},ew:'spear',ea:'heavy',wt:['spear','heavy'],main:['b','g'],fx:{abil:.15},pas:'Lancer: abilities deal 15% more damage.'},
  summoner:{name:'Summoner',sh:'SMN',adv:['black','red'],hp:22,atk:1,def:1,mag:7,spd:1.2,cd:.55,g:{hp:3.3,atk:.3,def:.2,mag:1.5},ew:'staff',ea:'robe',wt:['staff','robe'],main:['v','a'],pas:'Avatar: strikes the front foe for 2.2x magic every 3s.'},
  blue:{name:'Blue Mage',sh:'BLU',adv:['black','monk'],hp:32,atk:5,def:2,mag:4,spd:1.1,cd:.3,g:{hp:4.5,atk:1,def:.4,mag:.8},ew:'sword',ea:'light',wt:['sword','light','robe'],main:['a','b'],fx:{abil:.1,heal:.1},pas:'Learned monster magic: abilities and heals 10% stronger.'},
@@ -464,7 +464,7 @@ const RULES={blood:{n:'Blood Pact',d:"Wearer's abilities recharge twice as fast,
 /* ---------- gear ---------- */
 const TN=['Bronze','Iron','Steel','Mythril','Silver','Rune','Crystal','Dragon','Star','Eclipse'];
 const tname=t=>{const b=Math.min(9,Math.floor((t-1)/5)),r=t-1-b*5;return TN[b]+(r?' +'+r:'')};
-const IT={sword:{n:'Sword',slot:'weapon',st:{atk:4}},scythe:{n:'Scythe',slot:'weapon',st:{atk:4.5}},spear:{n:'Spear',slot:'weapon',st:{atk:4.2}},katana:{n:'Katana',slot:'weapon',st:{atk:4,spd:.02}},bow:{n:'Bow',slot:'weapon',st:{atk:3.8}},axe:{n:'Axe',slot:'weapon',st:{atk:4.3}},dagger:{n:'Dagger',slot:'weapon',st:{atk:3,spd:.02}},claw:{n:'Claws',slot:'weapon',st:{atk:3.5}},staff:{n:'Staff',slot:'weapon',st:{mag:3,atk:1}},rod:{n:'Rod',slot:'weapon',st:{mag:4}},
+const IT={sword:{n:'Sword',slot:'weapon',st:{atk:4}},scythe:{n:'Scythe',slot:'weapon',st:{atk:4.5}},spear:{n:'Spear',slot:'weapon',st:{atk:4.2}},katana:{n:'Katana',slot:'weapon',st:{atk:4,spd:.02}},gkatana:{n:'Great Katana',slot:'weapon',st:{atk:4,spd:.02}},bow:{n:'Bow',slot:'weapon',st:{atk:3.8}},axe:{n:'Axe',slot:'weapon',st:{atk:4.3}},dagger:{n:'Dagger',slot:'weapon',st:{atk:3,spd:.02}},claw:{n:'Claws',slot:'weapon',st:{atk:3.5}},staff:{n:'Staff',slot:'weapon',st:{mag:3,atk:1}},rod:{n:'Rod',slot:'weapon',st:{mag:4}},
  heavy:{n:'Mail',slot:'armor',st:{def:3,hp:6}},light:{n:'Vest',slot:'armor',st:{def:2,hp:4}},robe:{n:'Robe',slot:'armor',st:{def:1,hp:3,mag:1}},
  ring:{n:'Ring',slot:'acc',st:{atk:2}},amulet:{n:'Amulet',slot:'acc',st:{mag:2}},bracer:{n:'Bracer',slot:'acc',st:{def:2}},charm:{n:'Charm',slot:'acc',st:{hp:6}},boots:{n:'Boots',slot:'acc',st:{spd:.03}}};
 const RAR=[{n:'Common',c:'#e8e0d0',m:1,b:0},{n:'Magic',c:'#6fe08a',m:1.2,b:1},{n:'Rare',c:'#6fb8ff',m:1.45,b:2},{n:'Legendary',c:'#ffa53f',m:1.8,b:3}];
@@ -2136,6 +2136,7 @@ const AWS={sword:['Savage Blade','2 hits of 6.5x power, critical',13,m=>{for(let
  scythe:['Entropy','8x power to every foe on screen and heals this hero 8%',17,m=>{area(pw(m)*8,8,'#a040ff');healOne(m,m.s.hp*.08,true)}],
  spear:['Impulse Drive','11x power to the front foe and stuns it',14,m=>{const f=hitF(pw(m)*11);stun(f,1)}],
  katana:['Blade: Shun','5 hits of 2.6x power',13,m=>{for(let i=0;i<5;i++)hitF(pw(m)*2.6)}],
+ gkatana:['Tachi: Fudo','12x power to the front foe, critical',14,m=>{hitF(pw(m)*12,true);G.shake=4}],
  bow:["Jishnu's Radiance",'3 shots of 4.5x power, all critical',14,m=>{for(let i=0;i<3;i++)hitF(pw(m)*4.5,true)}],
  axe:['Decimation','3 hits of 4x power and makes the foe take 30% more damage for 5s',14,m=>{let f;for(let i=0;i<3;i++)f=hitF(pw(m)*4);if(f)f.frail=Math.max(f.frail||0,5)}],
  dagger:['Evisceration','5 hits of 2.4x power, all critical',13,m=>{for(let i=0;i<5;i++)hitF(pw(m)*2.4,true)}],
@@ -2661,6 +2662,14 @@ S.sky=S.sky||{pop:{genbu:0,seiryu:0,byakko:0,suzaku:0},orb:{genbu:0,seiryu:0,bya
 {const fx1=it=>{if(!it||it.fixed||it.relic)return;const k=fixKey(it);if(k)fixRoll(it,k)};S.bag.forEach(fx1);(S.vault||[]).forEach(fx1);for(const h of S.roster||[])for(const k of SLOTS)fx1(h.eq[k])}S.vault=S.vault||[];S.caskets=S.caskets||[];S.titles=S.titles||[];
 for(const h of S.roster)fillAbilities(h);
 save();
+/* samurai katanas became Great Katanas; plain katanas are now Ninja weapons */
+function gkFix(){if(!S||S.gkFix1)return;S.gkFix1=1;const seen=new Set();
+ const walk=o=>{if(!o||typeof o!=='object'||seen.has(o))return;seen.add(o);if(Array.isArray(o)){o.forEach(walk);return}
+  if(o.slot==='weapon'&&o.type==='katana'){o.type='gkatana';if(o.ab==='aws_katana'){o.ab='aws_gkatana';o.name='Imperial Great Katana · Tachi: Fudo'}else if(typeof o.name==='string')o.name=o.name.replace(/Katana/,'Great Katana')}
+  for(const k in o)if(o[k]&&typeof o[k]==='object')walk(o[k])};walk(S);
+ const ren=a=>a==='aws_katana'?'aws_gkatana':a;
+ for(const h of S.roster||[]){const j='samurai';if(h.jab&&h.jab[j])h.jab[j]=h.jab[j].map(ren);if(h.gam&&h.gam.aws_katana!=null&&h.jab&&h.jab[j]){h.gam.aws_gkatana=h.gam.aws_katana}
+  const M=h.wm&&h.wm[j];if(M){M.l=M.l.map(ren);M.s=M.s.map(x=>x&&ren(x));if(M.p.aws_katana!=null){M.p.aws_gkatana=M.p.aws_katana;delete M.p.aws_katana}}}save()}
 function ascFix(){if(!S||S.ascFix1)return;S.ascFix1=1;const ex=mr('asc')-ascCap();if(ex>0){S.merits.r.asc=ascCap();const jp=Math.round(ex*ASC_COST/5);S.cpRes=(S.cpRes||0)+jp;save();
  setTimeout(()=>{if(mode==='world')showMsg('ASCENSION REBALANCED',`Ascension had no cap, so it was multiplying stats far past the endgame curve. It is now capped at ${ascCap()} ranks (5, plus 5 per Cycle). Your ${ex} extra rank${ex===1?'':'s'} (${nf(ex*ASC_COST)} merits) became <b>${nf(jp)} Job Points</b> in your Capacity reserve. Hand them to any job that has passed Maat's test.`,'OK',toWorld)},900)}else save()}
 function tierFix(){if(!S||S.tierFix1)return;const cap=Math.min(S.cleared,NST-1)+1+S.cycle*NST+8;let n=0,g=0;
@@ -2670,7 +2679,7 @@ function tierFix(){if(!S||S.tierFix1)return;const cap=Math.min(S.cleared,NST-1)+
   const on=tname(o);if(it.name&&it.name.includes(on))it.name=it.name.replace(on,tname(cap));it.tier=cap;n++};
  S.bag.forEach(fixI);(S.vault||[]).forEach(fixI);for(const h of S.roster)for(const k of SLOTS)fixI(h.eq[k]);if(S.ah&&S.ah.items)S.ah.items.forEach(fixI);
  (S.gems||[]).forEach(fixG);S.tierFix1=1;save();if(n||g)setTimeout(()=>{if(mode==='world')showMsg('GEAR RESCALED',`A level sync bug let some gear climb far past its intended level. ${n} item${n===1?'':'s'} and ${g} materia were brought back to tier ${cap}, the most your progress allows. Everything else is unchanged.`,'OK',toWorld)},400)}
-window.__mj={G:()=>G,nf,CLS};lbInit();tierFix();ascFix();toWorld();setTimeout(resumeAway,600);
+window.__mj={G:()=>G,nf,CLS};lbInit();tierFix();ascFix();gkFix();toWorld();setTimeout(resumeAway,600);
 }
 </script>
 <style>
