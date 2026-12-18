@@ -738,7 +738,7 @@ function calc(h){const j=h.job,s=base(j,jl(h)-1),fx=FX0();
  const tr=h.tal[j]||{};TAL[j].forEach((br,bi)=>br[1].forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[bi*3+ni]||0)}));MAST.forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[6+ni]||0)});
  {const J=h.jpx&&h.jpx[j];if(J&&J.g){const G2=jpGifts(j);for(const i in J.g)if(G2[i])fx[G2[i][0]]+=G2[i][2]*J.g[i]}}
  s.hp*=1+fx.hpP;s.atk*=1+fx.atkP;s.def*=1+fx.defP;s.mag*=1+fx.magP;
- {const pg=(1+.01*paraTot(h))*(1+.01*(S.asl?aRank():0))*(1+.01*(S.cmp?cRank():0))*(1+.01*mlOf(h,j)),as=Math.pow(1.06,mr('asc'));for(const k of ['hp','atk','def','mag'])s[k]*=pg*as}
+ {const pg=(1+.01*paraTot(h))*(1+.01*(S.asl?aRank():0))*(1+.01*(S.cmp?cRank():0))*(1+.01*mlOf(h,j)),as=Math.pow(1.06,ascR());for(const k of ['hp','atk','def','mag'])s[k]*=pg*as}
  for(const k of ['hp','atk','def','mag'])s[k]=Math.round(s[k]);s.spd=+s.spd.toFixed(2);s.fx=fx;return s}
 // talent board: nodes 0-5 are the job's two branches (5 ranks, 10 from Lv 50), 6-8 Mastery (Lv 60, 5 ranks), 9 Paragon (Lv 80, no cap)
 const MAST=[['Overflow','free',.01],['Fortitude','hpP',.03],['Devastation','abil',.04]];
@@ -986,6 +986,7 @@ const MER=[['hp','Vitality','+1% HP',30,'hpP',.01],['atk','Strength','+1% attack
 const merMax=m=>m[0]==='cdr'?m[3]+5*S.cycle:m[3]+10*S.cycle;
 const ASC_COST=18;
 const mr=k=>(S.merits&&S.merits.r[k])||0;
+const ascCap=()=>5+5*(S.cycle||0),ascR=()=>Math.min(mr('asc'),ascCap());
 const merCost=k=>k==='asc'?ASC_COST:1+Math.floor(mr(k)/5);
 const MXP=()=>Math.round(need(CAP)/3);
 const BEST=[50,500,5000],btier=k=>BEST.filter(x=>(S.kills[k]||0)>=x).length;
@@ -1682,7 +1683,7 @@ function forgeTab(){
 
 const genLen=i=>{let n=8;for(let k=0;k<SECS;k++)n+=secLen(i)+(k<SECS-1?8:2);return n};
 function campTab(){const now=Date.now(),M=S.merits;
- const ar=mr('asc'),asc=`<div class="it on"><div>Ascension <span style="color:#ff9af0">${ar}</span><small>×1.06 HP, attack, defense and magic per rank for every hero, like a level past 99. No cap. Now ×${Math.pow(1.06,ar)<100?Math.pow(1.06,ar).toFixed(2):nf(Math.pow(1.06,ar))}.</small></div><button data-mer="asc" ${M.pts<ASC_COST?'disabled':''}>${ASC_COST} pt</button></div>`;
+ const ar=ascR(),ac=ascCap(),asc=`<div class="it on"><div>Ascension <span style="color:#ff9af0">${ar}/${ac}</span><small>×1.06 HP, attack, defense and magic per rank for every hero. Up to 5 ranks, plus 5 more for each Cycle you complete. Now ×${Math.pow(1.06,ar).toFixed(2)}.</small></div><button data-mer="asc" ${M.pts<ASC_COST||mr('asc')>=ac?'disabled':''}>${mr('asc')>=ac?'MAX':ASC_COST+' pt'}</button></div>`;
  const mer=MER.map(m=>{const [k,n,d]=m,mx=merMax(m),r=mr(k),c=merCost(k);return `<div class="it"><div>${n} <span style="color:var(--acc)">${r}/${mx}</span><small>${d} per rank · now +${k==='gold'||k==='drop'||k==='xp'?r*2:r}%</small></div><button data-mer="${k}" ${M.pts<c||r>=mx?'disabled':''}>${r>=mx?'MAX':c+' pt'}</button></div>`}).join('');
  const capped=S.roster.filter(h=>jl(h)>=CAP).length;
  const away=Object.keys(S.exp).map(id=>{const h=hero(id),e=S.exp[id];if(!h)return '';const left=Math.max(0,e.end-now),done=left<=0;
@@ -1907,7 +1908,7 @@ function eventsTab(){
  if(evSub){const e=EVH.find(x=>x.k===evSub);if(e)return `<div class="phead"><button class="back" data-ev="">◀ EVENTS</button><div><b>${e.n}</b><small>${e.d}</small></div></div>${e.card()}`}
  const cy=S.cycle*NST,lvOf=e=>EVLV[e.k]?EVLV[e.k]():null,ord=[...EVH].sort((a,b)=>{const x=lvOf(a),y=lvOf(b);return (x?x[0]:-1)-(y?y[0]:-1)});
  const tiles=ord.map(e=>{const html=e.card(),lk=isLocked(html),hot=!lk&&e.hot&&e.hot(),lv=lvOf(e),rd=lk?null:evReady(e.k),off=e.k==='tower'?0:cy;return `<button class="evt${lk?' lk':''}${hot?' hot':''}" data-ev="${e.k}"><canvas data-s="${e.ico}" width="16" height="16"></canvas><span><b>${e.n}</b>${lv?`<small class="evlv">Lv ${lv[0]+off}–${lv[1]+off}${rd?` · <i style="color:${rd[1]}">● ${rd[0]}</i>`:''}</small>`:''}<small>${lk?'🔒 '+lockMsg(html):e.st()}</small></span></button>`}).join('');
- return `<div class="phead"><div><b>Events</b><small>Endgame content, sorted from easiest to hardest. ● compares your party's power to each event's entry level. Gear from each event is built to carry you into the next.</small></div></div><div class="evg">${tiles}</div>`}
+ return `<div class="phead"><div><b>Events</b><small>Endgame content, sorted from easiest to hardest. ● shows where your party's power sits in each event's level range: Outgrown, your level inside the range, Tough (just below it) or Too strong. Gear from each event is built to carry you into the next.</small></div></div><div class="evg">${tiles}</div>`}
 function alertsHtml(){const a=[];if(dynOpen()){hnmTick();for(const h of HNM){const s=S.hnm[h.k];if(s&&s.up)a.push([`${hnmName(h,s)} is UP in stage ${s.si+1}`,'events:hnm'])}
  ensureBnt();const rd=[...S.bnt.d,...S.bnt.w].filter(x=>x.p>=x.n&&!x.claimed).length;if(rd)a.push([rd+' bount'+(rd>1?'ies':'y')+' ready to claim','events:bounty'])}
  const back=Object.keys(S.exp||{}).filter(id=>S.exp[id].end<=Date.now()).length;if(back)a.push([back+' expedition'+(back>1?'s':'')+' back with loot','more:camp']);
@@ -2243,7 +2244,10 @@ function abyTick(dt){if(!['lim','aby','cmp','woe','maat'].includes(G.ev)||G.stat
   else if(b&&b.cal===1&&b.eng>=16){const dealt=b.max-b.hp,obs=(dealt-b.c6)/10,T=S.maatQ&&S.maatQ.k==='job'?50:45;if(obs>0){b.max=Math.max(Math.round(dealt*1.15)+1,Math.round(dealt+obs*(T-16)));b.hp=Math.max(1,b.max-dealt)}maatTune(b,16,(b.h6-G.mem[0].hp)/10,T);b.cal=2}}G.ntime-=dt;if(G.ntime<=0){G.ntime=0;endEv(false,G.ev==='aby'?'VISITANT TIME UP':"TIME'S UP")}}
 /* event levels for the hub: [min,max] before cycle offset */
 const EVLV={dyn:()=>[50,75],nyz:()=>[58,100],asl:()=>[64,100],znm:()=>[64,94],amb:()=>[64,88],hnm:()=>[68,106],ody:()=>[72,111],sky:()=>[77,87],lim:()=>[80,92],cmp:()=>[70,99],woe:()=>[96,125],sea:()=>[89,109],aby:()=>[90,122],ein:()=>[100,126]};
-function evReady(k){const f=EVLV[k];if(!f)return null;const [a]=f(),cy=k==='tower'?0:S.cycle*NST,r=power()/expDps(a+cy);return r>=1.3?['Easy','#8fff8f']:r>=.9?['Ready','#ffe060']:r>=.55?['Tough','#ffa040']:['Too strong','#ff6060']}
+function powLv(){const P=power();let lo=1,hi=400;while(hi-lo>1){const m=(lo+hi)>>1;if(expDps(m)<=P)lo=m;else hi=m}return lo}
+function evReady(k){const f=EVLV[k];if(!f)return null;const [a,z]=f(),cy=k==='tower'?0:S.cycle*NST,L=powLv()-cy,r=power()/expDps(a+cy);
+ if(L>=z)return ['Outgrown','#a0a0a0'];if(L>=a){const q=(L-a)/Math.max(1,z-a);return ['You ~Lv '+(L+cy),q>=.66?'#8fff8f':q>=.33?'#c8ff70':'#ffe060']}
+ return r>=.55?['Tough','#ffa040']:['Too strong','#ff6060']}
 /* ---------- Wings of the Goddess: Campaign and Walk of Echoes ---------- */
 const CMP_TIME=480,WOE_TIME=300;
 const CFRONT=[{k:'jug',n:'Jugner Forest (S)',foe:'Orcish',sp:['ogre','goblin'],d:70,gen:'Orc Warlord'},{k:'pash',n:'Pashhow Marshlands (S)',foe:'Quadav',sp:['lizard','golem'],d:78,gen:'Quadav Warchief'},
@@ -2471,7 +2475,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-bc]',b=>{const id=b.dataset.bc,x=S.bnt[id[0]][+id.slice(1)];claimB(x);draw();O.scrollTop=0});
  on('[data-br]',b=>{const i=+b.dataset.br,d=S.bnt.d;if(S.bnt.rr===dayKey()||d[i].claimed)return;d[i]=genB(1,false,d.map(x=>x.t))[0]||d[i];S.bnt.rr=dayKey();save();draw()});
  on('[data-tw]',b=>{S.tower.at=+b.dataset.tw;save();draw()});
- on('[data-mer]',b=>{const k=b.dataset.mer,c=merCost(k),mx=k==='asc'?1e9:merMax(MER.find(m=>m[0]===k));if(S.merits.pts>=c&&mr(k)<mx){S.merits.pts-=c;S.merits.r[k]=mr(k)+1;save();sfx('lvl');draw()}});
+ on('[data-mer]',b=>{const k=b.dataset.mer,c=merCost(k),mx=k==='asc'?ascCap():merMax(MER.find(m=>m[0]===k));if(S.merits.pts>=c&&mr(k)<mx){S.merits.pts-=c;S.merits.r[k]=mr(k)+1;save();sfx('lvl');draw()}});
  on('[data-exp]',b=>{const [id,hr]=b.dataset.exp.split(':');if(S.active.includes(id))return;S.exp[id]={start:Date.now(),end:Date.now()+(+hr)*3600e3,hours:+hr};save();sfx('go');draw()});
  on('[data-rec]',b=>{delete S.exp[b.dataset.rec];save();draw()});
  on('[data-col]',b=>{const id=b.dataset.col,e=S.exp[id],h=hero(id);if(!e||Date.now()<e.end||!h)return;const r=expReward(h,e.hours);delete S.exp[id];S.gold+=r.gold;S.shards+=r.shards;for(const k in r.mats)S.mats[k]+=r.mats[k];S.gems.push(...r.gems);r.items.forEach(it=>{if(S.bag.length<bagMax())S.bag.push(it)});save();sfx('loot');
@@ -2630,6 +2634,8 @@ S.sky=S.sky||{pop:{genbu:0,seiryu:0,byakko:0,suzaku:0},orb:{genbu:0,seiryu:0,bya
 {const fx1=it=>{if(!it||it.fixed||it.relic)return;const k=fixKey(it);if(k)fixRoll(it,k)};S.bag.forEach(fx1);(S.vault||[]).forEach(fx1);for(const h of S.roster||[])for(const k of SLOTS)fx1(h.eq[k])}S.vault=S.vault||[];S.caskets=S.caskets||[];S.titles=S.titles||[];
 for(const h of S.roster)fillAbilities(h);
 save();
+function ascFix(){if(!S||S.ascFix1)return;S.ascFix1=1;const ex=mr('asc')-ascCap();if(ex>0){S.merits.r.asc=ascCap();const jp=Math.round(ex*ASC_COST/5);S.cpRes=(S.cpRes||0)+jp;save();
+ setTimeout(()=>{if(mode==='world')showMsg('ASCENSION REBALANCED',`Ascension had no cap, so it was multiplying stats far past the endgame curve. It is now capped at ${ascCap()} ranks (5, plus 5 per Cycle). Your ${ex} extra rank${ex===1?'':'s'} (${nf(ex*ASC_COST)} merits) became <b>${nf(jp)} Job Points</b> in your Capacity reserve. Hand them to any job that has passed Maat's test.`,'OK',toWorld)},900)}else save()}
 function tierFix(){if(!S||S.tierFix1)return;const cap=Math.min(S.cleared,NST-1)+1+S.cycle*NST+8;let n=0,g=0;
  const fixG=x=>{if(x&&x.tier>cap){x.tier=cap;g++}};
  const fixI=it=>{if(!it)return;(it.sock||[]).forEach(fixG);if(!(it.tier>cap))return;const o=it.tier,r=TM(cap)/TM(o),rs=cap/o;
@@ -2637,7 +2643,7 @@ function tierFix(){if(!S||S.tierFix1)return;const cap=Math.min(S.cleared,NST-1)+
   const on=tname(o);if(it.name&&it.name.includes(on))it.name=it.name.replace(on,tname(cap));it.tier=cap;n++};
  S.bag.forEach(fixI);(S.vault||[]).forEach(fixI);for(const h of S.roster)for(const k of SLOTS)fixI(h.eq[k]);if(S.ah&&S.ah.items)S.ah.items.forEach(fixI);
  (S.gems||[]).forEach(fixG);S.tierFix1=1;save();if(n||g)setTimeout(()=>{if(mode==='world')showMsg('GEAR RESCALED',`A level sync bug let some gear climb far past its intended level. ${n} item${n===1?'':'s'} and ${g} materia were brought back to tier ${cap}, the most your progress allows. Everything else is unchanged.`,'OK',toWorld)},400)}
-window.__mj={G:()=>G,nf,CLS};lbInit();tierFix();toWorld();setTimeout(resumeAway,600);
+window.__mj={G:()=>G,nf,CLS};lbInit();tierFix();ascFix();toWorld();setTimeout(resumeAway,600);
 }
 </script>
 <style>
