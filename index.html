@@ -721,9 +721,23 @@ function fixRoll(it,key){const d=IT[it.type],r=RAR[it.rar],R=rng(hashS(key+':'+i
  for(const k in st)st[k]=k==='spd'?+st[k].toFixed(2):Math.max(1,Math.round(st[k]));it.st=st;it.fixed=key}
 const fixKey=it=>it.jset?'reg:'+it.jset+':'+it.slot:it.ev==='sea'?'aby:'+it.slot:it.ev==='sky'?'cel:'+it.name.split("'")[0]+':'+it.slot:null;
 let EVB=1;
-function makeFoe(k,pos,d,kind,st){const f=FT[k],dps=expDps(d),hit=expHit(d);
- const rd=realDps(d),hp=Math.round(kind===2?rd*BOSS_SECS*EVB:kind===1?rd*ELITE_SECS:rd*FOE_SECS*f.h);
- return{type:'foe',k,pos,kind,d,name:kind===2?st.bossName:kind===1?'Elite '+cap(k):k,hp,max:hp,
+/* Hard Mode: foes get at least enough HP for this party's damage and hit hard enough for this party's toughness.
+   Only foe HP and attack change. Foe level (and so gear tier, gold, XP) stays the content's own, so gear can't snowball. */
+const HM_HP=1.1,HM_HIT=1.15;let HM=null;
+/* per line-up tuning learned from results: h = foe HP, a = foe attack */
+const hmJobs=()=>activeHeroes().map(h=>h.job).sort().join(),hmKey=si=>(typeof si==='number'?'st':si)+':'+hmJobs(),hmK=si=>{const T=S.hardK||{};return T[hmKey(si)]||typeof si!=='number'&&T['ev:'+hmJobs()]||{h:1,a:1}};
+const hmTough=a=>a.length/a.reduce((q,s)=>q+1/Math.max(1,s.hp*(20+s.def)/20),0);
+function hardCalc(si){if(!S.hard||si==='tower'||si==='maat')return null;const hs=activeHeroes();if(!hs.length)return null;
+ const K=hmK(si),P=power(),L=powLv(),w=expStats('warrior',L),c=hmTough(BASE.map(j=>expStats(j,L)))/hmTough([w]);
+ return{P,L,key:hmKey(si),r:P*ratio(L)*HM_HP*K.h,hit:.09*hmTough(hs.map(h=>calc(h)))/c*HM_HIT*K.a}}
+function hardRescale(){if(!G||!G.hard)return;const n=hardCalc(G.si),o=G.hard;if(!n)return;const a=n.r/o.r,b=n.hit/o.hit;if(a<=1.02&&b<=1.02)return;
+ const r=o.r*Math.max(1,a),hit=o.hit*Math.max(1,b);
+ for(const f of G.ents)if(f.type==='foe'&&f.hn){const A=Math.max(r,f.hn[0])/Math.max(o.r,f.hn[0]),B=Math.max(hit,f.hn[1])/Math.max(o.hit,f.hn[1]),h=f.hp/f.max,up=q=>{q.max=Math.round(q.max*A);q.atk=Math.round(q.atk*B)};
+  up(f);f.hp=Math.round(f.max*h);if(f.base)up(f.base);f.hmS=r>f.hn[0]?1:0}
+ HM=G.hard=Object.assign({},n,{r,hit})}
+function makeFoe(k,pos,d,kind,st){const f=FT[k],dps=expDps(d),hit=HM?Math.max(HM.hit,expHit(d)):expHit(d);
+ const rd=HM?Math.max(HM.r,realDps(d)):realDps(d),hp=Math.round(kind===2?rd*BOSS_SECS*EVB:kind===1?rd*ELITE_SECS:rd*FOE_SECS*f.h);
+ return{type:'foe',k,pos,kind,d,hmS:HM&&HM.r>realDps(d)?1:0,hn:HM?[realDps(d),expHit(d)]:null,name:kind===2?st.bossName:kind===1?'Elite '+cap(k):k,hp,max:hp,
   atk:Math.max(1,Math.round(hit*(kind===2?1.5:kind===1?1.2:f.a))),int:f.int*(kind?1.15:1),
   gold:Math.round((2+f.h)*gs(d)*(kind===2?20:kind===1?8:1)),xp:Math.max(1,Math.round(xpUnit(d)*(kind===2?20:kind===1?8:f.h))),
   undead:f.undead,fly:kind?0:f.fly,pal:kind===2?Object.assign({},f.pal,st.bossPal):f.pal,sc:kind===2?4:kind===1?3:2,
@@ -731,7 +745,7 @@ function makeFoe(k,pos,d,kind,st){const f=FT[k],dps=expDps(d),hit=expHit(d);
 function nmify(f,r){f.base=f.base||{k:f.k,max:f.max,atk:f.atk,name:f.name,pal:f.pal,sc:f.sc,gold:f.gold,xp:f.xp,fly:f.fly,undead:f.undead,int:f.int};const N=NMS[r],T2=FT[N[1]];
  Object.assign(f,{nm:r,k:N[1],pal:N[2],name:N[0],sc:3,max:Math.round(f.base.max*14),atk:Math.round(f.base.atk*1.5),gold:f.base.gold*15,xp:f.base.xp*10,fly:0,undead:T2.undead,int:T2.int});f.hp=f.max}
 function unNM(f){if(!f.base)return;Object.assign(f,f.base);f.nm=null;f.hp=f.max}
-function syncOff(se){if(S.lvSync===0)return 0;const pw=power()*.85;if(pw<=expDps(se+1))return 0;let lo=se+1,hi=se+2;while(expDps(hi)<pw&&hi<se+600)hi=se+1+(hi-se-1)*2;
+function syncOff(se){if(S.lvSync===0&&!S.hard)return 0;const pw=power()*.85;if(pw<=expDps(se+1))return 0;let lo=se+1,hi=se+2;while(expDps(hi)<pw&&hi<se+600)hi=se+1+(hi-se-1)*2;
  for(let i=0;i<18;i++){const md=(lo+hi)/2;if(expDps(md)<pw)lo=md;else hi=md}return Math.max(0,Math.round((lo-se-1)*100)/100)}
 function genStage(si){const st=STAGES[si],R=rng(si*7919+S.cycle*104729+13),so=si<=S.cleared?syncOff(si+S.cycle*NST):0,se=si+S.cycle*NST+so,Ls=secLen(si),ents=[],towns=[2];let pos=8;
  for(let k=0;k<SECS;k++){const d=se+k/SECS,end=pos+Ls;let last=pos-2;
@@ -1276,12 +1290,12 @@ function genTower(c){const R=rng(c*31+7),ents=[],towns=[2],st=TOWER_ST;let pos=8
   const e=makeFoe(k===9?'ogre':st.foes[Math.floor(R()*6)],pos+FL-2,d+.25,k===9?2:1,st);e.name=k===9?'Warden of Floor '+fl:'Floor '+fl+' Guardian';e.floor=fl;ents.push(e);pos+=FL+2}
  return{ents,towns,goal:pos,len:pos+1}}
 const floorAt=p=>G.towerC+Math.min(10,Math.max(1,Math.floor((p-8)/(FL+2))+1));
-function startRun(si){EVB=(typeof si==='string'&&si!=='tower')?.85:1;const ev=['sky','sea','znm','pw','nyz','asl','ein','amb','ody','lim','aby','cmp','woe','maat'].includes(si)?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):(()=>{const g0=genStage(si);placeHNM(g0,si);return g0})(),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
+function startRun(si){HM=hardCalc(si);EVB=(typeof si==='string'&&si!=='tower')?.85:1;const ev=['sky','sea','znm','pw','nyz','asl','ein','amb','ody','lim','aby','cmp','woe','maat'].includes(si)?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):(()=>{const g0=genStage(si);placeHNM(g0,si);return g0})(),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
  G=Object.assign(gen,{st,si,ev,evGain:{},evLoot:[],dyn:dy,dz,dtime:DYN_TIME+(dy&&S.dynBuy?(S.dynBuy=0,120):0),dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,ntime:ev==='ein'?EIN_TIME:ev==='asl'?ASL_TIME:ev==='amb'?AMB_TIME:ev==='ody'?ODY_TIME:ev==='lim'?LIM_TIME:ev==='aby'?ABY_TIME:ev==='cmp'?CMP_TIME:ev==='woe'?WOE_TIME:ev==='maat'?MAAT_TIME:NYZ_TIME,se:ev?gen.secs[0].d:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:ev?[{sky:'Sky camp',sea:'Sea camp',znm:'Arena camp',pw:'Arena camp',nyz:'Runic portal',asl:'Staging point',ein:'Hazhalm entrance',amb:'Ambuscade camp',ody:'Sheol entrance',lim:'Limbus gate',aby:'Abyssea cavernous maw',cmp:'Allied camp',woe:'Veridical Conflux',maat:"Maat's dojo"}[ev]]:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
   p:r.p!=null?r.p:2,dir:r.dir||1,ckpt:r.ckpt!=null?r.ckpt:2,opened:new Set(r.opened||[]),beaten:new Set(r.beaten||[]),
   mem:activeHeroes().map(h=>mkMem(h,r.hp&&r.hp[h.id]?r.hp[h.id][0]:null,r.hp&&r.hp[h.id]?r.hp[h.id][1]:0)),
   cam:0,gold:0,kills:0,state:'play',paused:false,gcd:0,hop:0,buf:{},shake:0,flash:0,parts:[],texts:[],t:0,saveT:0,regT:0,rotT:0,stocks:{},auto:false,resume:0,caster:null});
- G.d=curD();G.cam=camT();
+ G.d=curD();G.cam=camT();G.hard=HM;
  for(const e of G.ents){if(e.type==='chest'&&G.opened.has(e.pos))e.taken=1;if(e.type==='foe'&&e.kind&&G.beaten.has(e.pos))e.alive=false}
  if(!alive().length)for(const m of G.mem){m.ko=false;m.hp=m.s.hp}
  if(!tw&&!dy&&!ev)S.stage=si;modFire('runStart',si);saveRun();$('ov').hidden=true;buildCards();hud();sfx('go')}
@@ -1291,7 +1305,7 @@ function refreshMem(m,full){const r=pct(m);m.s=calc(m.h);m.fx=m.s.fx;m.job=m.h.j
  for(const a of eqAbs(m.h))if(ABI[a]&&!ABI[a].pas&&m.cds[a]==null)m.cds[a]=ABI[a].cd*.5}
 function rebuildParty(){const old={};for(const m of G.mem)old[m.id]=m;
  let hs=activeHeroes();if(G.ev==='maat'&&S.maatQ){const h1=hero(S.maatQ.h);hs=h1?[h1]:hs.slice(0,1)}
- G.mem=hs.map(h=>{const o=old[h.id];if(!o)return mkMem(h);refreshMem(o);return o});buildCards()}
+ G.mem=hs.map(h=>{const o=old[h.id];if(!o)return mkMem(h);refreshMem(o);return o});hardRescale();buildCards()}
 
 function step(dir){if(!G||G.state!=='play'||G.paused||G.gcd>0)return;
  if(dir!==G.dir){G.dir=dir;G.gcd=.1;return}
@@ -1436,7 +1450,7 @@ function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass
   if(f&&r('p_bhp')&&f.kind)d*=1-.04*r('p_bhp');if(f&&r('p_dsc')&&isDrag(f))d*=1-.06*r('p_dsc');if(r('p_pdef')){d*=1-.02*r('p_pdef')*stk(m,'p_pdef');addStk(m,'p_pdef',5)}
   if(G.buf.vall>0)d*=1-(G.vallV||0);if(nyMod('frail'))d*=1.2;if(f)d*=1-Math.min(.6,kfMul(m,f,'res'))}
  d=Math.max(1,Math.round(d));
- if((G.ev||G.dyn||G.tower||G.hnmRun||(f&&f.hnm))&&G.ev!=='maat'){const hp=m.s.hp,x=d/hp;if(x>.4){let y=.4*Math.pow(x/.4,.45);if((f?f.d:G.d||0)<=plvG()+8)y=Math.min(y,.8);d=Math.max(1,Math.round(y*hp))}}
+ if((G.ev||G.dyn||G.tower||G.hnmRun||(f&&f.hnm))&&G.ev!=='maat'){const hp=m.s.hp,x=d/hp;if(x>.4){let y=.4*Math.pow(x/.4,.45);if((f?f.d:G.d||0)<=plvG()+8)y=Math.min(y,(f?f.hmS:G.hard)?1.05:.8);d=Math.max(1,Math.round(y*hp))}}
  if(m.hp-d<=0&&pr(m,'p_php')&&Math.random()<.3+.14*pr(m,'p_php')&&once(m,'p_php')){d=Math.max(0,m.hp-1);pop('Fealty!',memX(m),GY-44,'#ffe080')}
  m.hp-=d;m.tk=(m.tk||0)+d;if(m.st)delete m.st.p_atk;
  if(f&&pr(m,'p_hp')&&Math.random()<.08+.04*pr(m,'p_hp'))hurtFoe(f,Math.round(m.s.atk*1.5),false);
@@ -1446,7 +1460,7 @@ function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass
  if(m.hp>0&&pct(m)<.25){const w=alive().find(q=>pr(q,'p_mdef'));if(w&&once(w,'p_mdef')){for(const q of alive())healOne(q,q.s.hp*(.2+.05*pr(w,'p_mdef')),true);pop('Benediction',W/2,44,'#fff8a0')}}m.hurt=.25;G.shake=Math.max(G.shake,3);popN(d,'-',memX(m),GY-34,'#ff5a5a');sfx('hurt');
  if(f&&m===front()){const mk=alive().find(q=>pr(q,'counter'));if(mk&&Math.random()<.2+.05*pr(mk,'counter')){pop('Counter',memX(mk),GY-44,'#ffcf3f');hurtFoe(f,Math.round(mk.s.atk*2),false)}}
  if(m.hp<=0){m.hp=0;m.ko=true;pop(m.h.name.slice(0,8)+' down!',W/2,52,'#ff5a5a');if(!alive().length)wipe()}}
-function wipe(){if(G.ev){endEv(false,'PARTY WIPED');return}if(G.dyn){endDyn(false,'PARTY WIPED');return}G.state='wiped';G.auto=false;hold=0;const lost=Math.round(S.gold*.2);S.gold-=lost;sfx('lose');
+function wipe(){if(G.ev){endEv(false,'PARTY WIPED');return}if(G.dyn){endDyn(false,'PARTY WIPED');return}G.state='wiped';G.auto=false;hold=0;modFire('lose');const lost=Math.round(S.gold*.2);S.gold-=lost;sfx('lose');
  setTimeout(()=>{for(const m of G.mem){m.ko=false;m.hp=m.s.hp;for(const k in m.cds)m.cds[k]=ABI[k].cd*.5}
   G.p=G.ckpt;G.dir=1;G.cam=camT();G.buf={};G.d=curD();
   for(const e of G.ents)if(e.type==='foe'){if(!e.kind){e.alive=true;e.hp=e.max}else if(!G.beaten.has(e.pos)){e.hp=e.max;e.eng=0}e.t=0}
@@ -1454,7 +1468,7 @@ function wipe(){if(G.ev){endEv(false,'PARTY WIPED');return}if(G.dyn){endDyn(fals
   showMsg('PARTY WIPED',`Your party was carried back to ${G.tnames[G.towns.indexOf(G.ckpt)]} and lost ${lost} gold. Monsters have returned.${S.autoC&&!G.tower?' Auto-continue stopped here.':''}`,'TO TOWN',()=>enterTown())},1000)}
 function finish(){modFire('finish');if(G.ev==='asl')aWin();if(G.ev==='maat')maatWin();if(G.ev==='amb')ambWin();if(G.ev==='nyz')for(const q of G.secs)if(!q.done)nyClear(q);if(G.ev){endEv(true);return}if(G.dyn){endDyn(true);return}G.state='done';G.auto=false;hold=0;delete S.runs[G.si];sfx('win');
  if(G.tower){const top=G.towerC+10;bump('tower',10);S.tower.best=Math.max(S.tower.best,top);S.tower.ckpt=Math.max(S.tower.ckpt,top);S.tower.at=top;save();{const cg=SIM?-1:CUgen;setTimeout(()=>{if(!SIM&&cg===CUgen)towerResults(top)},700)}return}
- S.cleared=Math.max(S.cleared,G.si+1);save();const r={si:G.si,drops:G.drops||[],log:rlogOut()};{const cg=SIM?-1:CUgen;setTimeout(()=>{if(!SIM&&cg===CUgen)results(r)},700)}}
+ modFire('win');S.cleared=Math.max(S.cleared,G.si+1);save();const r={si:G.si,drops:G.drops||[],log:rlogOut()};{const cg=SIM?-1:CUgen;setTimeout(()=>{if(!SIM&&cg===CUgen)results(r)},700)}}
 
 /* ---------- loop ---------- */
 let hold=0,holdT=0;
@@ -1839,7 +1853,7 @@ function dynCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Dyn
  return `<div class="tw dyn"><div><b>DYNAMIS</b><small>A ${DYN_TIME/60}-minute raid. Hourglass fiends add a minute when defeated. Monsters drop Bronze, Silver and Gold coins for Relics, and job Regalia armor.</small><small>Beat a zone's lord to open the next.</small></div>
   <div class="row2 tight">${DYN.map((D,i)=>`<button class="btn ${i===z?'':'alt'}" data-dz="${i}" ${i>(S.dynClr||0)?'disabled':''}>${D.n.replace('Dynamis - ','')}</button>`).join('')}<button class="btn" id="dyn">ENTER ▶</button></div></div>`}
 function dynResults(r){const O=$('ov');O.hidden=false;
- O.innerHTML=`<div class="pn res"><h1>${r.win?'LORD DEFEATED!':r.why}</h1><p>${DYN[r.z].n}</p><p>Coins: ${coinTxt(r.gain)||'none'}</p>
+ O.innerHTML=`<div class="pn res"><h1>${r.win?'LORD DEFEATED!':r.why}</h1>${rbanHtml(r.log)}<p>${DYN[r.z].n}</p><p>Coins: ${coinTxt(r.gain)||'none'}</p>
  ${r.pieces.length?`<h2>Regalia</h2><div class="list">${r.pieces.map(it=>itemRow(it,'')).join('')}</div>`:'<p style="color:var(--mut)">No Regalia this run.</p>'}
  ${r.win&&r.z+1<DYN.length&&r.opened?`<p style="color:#ff9af0">${DYN[r.z+1].n} is open.</p>`:''}
  <div class="row"><button id="rm">WORLD MAP</button><button class="go" id="rn2">RUN AGAIN ▶</button></div></div>`;
@@ -1853,7 +1867,7 @@ function genDyn(z){const D=DYN[z],R=Math.random,ents=[],towns=[2],st=DYN_ST(z),d
 const DYN_ST=z=>{const g=REG[DYN[z].reg];return Object.assign({},g,{name:DYN[z].n,sky:['#14000c','#4a103a'],far:'#2a0820',near:'#3a1030',reg:DYN[z].reg,foes:g.foes,boss:'behemoth',bossName:DYN[z].lord,bossPal:{g:'#3a1040',b:'#200820',y:'#ff40a0',r:'#ffe040',k:'#000000'}})};
 function endDyn(win,why){if(G.state==='done')return;G.state='done';G.auto=false;hold=0;sfx(win?'win':'lose');let opened=false;
  if(win&&G.dz>=(S.dynClr||0)&&G.dz+1<DYN.length){S.dynClr=G.dz+1;opened=true}
- if(win)bump('dyn');if(win&&G.dz===DYN.length-1)S.dynVoid=1;if(win){S.dcoin.s+=10;G.dgain.s=(G.dgain.s||0)+10}save();const r={win,why,z:G.dz,gain:G.dgain,pieces:G.dpieces,opened};setTimeout(()=>dynResults(r),800)}
+ if(win)bump('dyn');modFire(win?'win':'lose');if(win&&G.dz===DYN.length-1)S.dynVoid=1;if(win){S.dcoin.s+=10;G.dgain.s=(G.dgain.s||0)+10}save();const r={win,why,z:G.dz,gain:G.dgain,pieces:G.dpieces,opened,log:rlogOut()};setTimeout(()=>dynResults(r),800)}
 function dynDrops(f){const add=(k,n)=>{if(!n)return;if(k==='b')bump('coin',n);S.dcoin[k]+=n;G.dgain[k]=(G.dgain[k]||0)+n};const x=px(f.pos)+12,b=f.kind===2,e=f.kind===1;
  add('b',b?40:e?15:(Math.random()<.6?1+Math.floor(Math.random()*3):0));
  const sv=b?5:e?(Math.random()<.5?1+Math.floor(Math.random()*2):0):(Math.random()<.03?1:0);add('s',sv);if(sv)pop('+'+sv+' Silver',x,GY-58,'#d0d8e8');
@@ -1918,7 +1932,7 @@ function evDrops(f){if(G.ev==='ein'){eDrops(f);return}const g=G.evGain,x=px(f.po
  else if(f.jail!=null){const i=f.jail;if(i===4)S.sea.av=(S.sea.av||0)+1;S.dcoin.g+=[1,1,2,2,4][i];add(g,'gold',[1,1,2,2,4][i]);bump('jail');
   if(i<3){S.sea.key[i+1]++;add(g,'key:'+(i+1))}else if(i===3&&Math.random()<.15){S.sea.key[4]++;add(g,'key:4');pop('VIRTUE KEY!',W/2,30,'#ff9af0')}
   if(Math.random()<[.4,.4,.45,.5,1][i])loot(evItem(i===4?'acc':pick(SLOTS),t+(i===4?5:4),'Abyssal $',i===4?'e_virtue':null,'sea'))}}
-function endEv(win,why){if(G.state==='done')return;if(win)egMark(G.d);G.state='done';G.auto=false;hold=0;sfx(win?'win':'lose');evRefund();save();
+function endEv(win,why){if(G.state==='done')return;if(win)egMark(G.d);modFire(win?'win':'lose');G.state='done';G.auto=false;hold=0;sfx(win?'win':'lose');evRefund();save();
  const r={ev:G.ev,win,why,gain:G.evGain,loot:G.evLoot,drops:G.drops||[],log:rlogOut()};setTimeout(()=>evResults(r),800)}
 const gainTxt=g=>Object.entries(g).map(([k,n])=>{const [a,b]=k.split(':');return a==='ich'?nf(n)+' Ichor':a==='hm'?nf(n)+' Hallmarks':a==='abc'?nf(n)+' Ancient Beastcoins':a==='lb'?'Level cap raised to '+n:a==='mj'?'Job Points opened for this job':a==='an'?nf(n)+' Allied Notes':a==='medal'?'Promoted to '+CMEDAL[n]:a==='frag'?nf(n)+' Echo Fragments':a==='cr'?nf(n)+' Cruor':a==='ast'?ABY_ST[+b]+' ×'+n:a==='seg'?nf(n)+' Segments':a==='apt'?nf(n)+' Assault Points':a==='aarea'?'':a==='rank'?'Promoted to '+ARANK[n]:a==='tok'?nf(n)+' Nyzul tokens':a==='fl'?n+' floor'+(n>1?'s':'')+' cleared':a==='tro'?ZNM.find(z=>z.k===b).n+' Trophy':a==='jm'?GEM[b].n+' ×'+n:a==='pop'?cap(b)+' Seal ×'+n:a==='orb'?cap(b)+' Orb ×'+n:a==='key'?'Key to '+JAIL[+b].n+' ×'+n:a==='gold'?n+' Gold coin'+(n>1?'s':''):''}).filter(Boolean).join(' · ');
 function lootPanel(ids){const its=ids.map(id=>S.bag.find(x=>x.id===id)).filter(Boolean);if(!its.length)return ids.length?'<p class="tiny">All drops from this run have been sold or salvaged.</p>':'';
@@ -1992,11 +2006,12 @@ const EVH=[
  {k:'cmp',n:'Campaign',ico:'ogre',d:'Allied fronts, medal ranks, Iron Ram gear',card:()=>cmpCard(),st:()=>nf(cpS().an)+' notes · '+CMEDAL[cRank()]},
  {k:'woe',n:'Walk of Echoes',ico:'wisp',d:'Fifteen confluxes, Kupofried weapons, Echo Fragments',card:()=>woeCard(),st:()=>(woS().best+1)+'/15 · '+nf(woS().frag)+' fragments'},
  {k:'ein',n:'Einherjar',ico:'gigas',d:'The final test. Needs gear from every event',card:()=>einCard(),st:()=>{const E=eS();return E.lamp+' lamps · '+nf(E.ich)+' Ichor'}}];
+const hardBtn=()=>`<button class="btn ${S.hard?'on':'alt'} wide" id="hardb" style="margin:10px 0${S.hard?';background:linear-gradient(#c23a4c,#7a1626);color:#fff':''}">Hard Mode: ${S.hard?'ON':'OFF'}<br><small>${S.hard?'Foes match your party\'s gear. +50% gold and XP, plus bonus loot when you win.':'Turn on to make foes match your party\'s gear, for better rewards.'}</small></button>`;
 function eventsTab(){
  if(evSub){const e=EVH.find(x=>x.k===evSub);if(e)return `<div class="phead"><button class="back" data-ev="">◀ EVENTS</button><div><b>${e.n}</b><small>${e.d}</small></div></div>${e.card()}`}
  const cy=S.cycle*NST,lvOf=e=>EVLV[e.k]?EVLV[e.k]():null,ord=[...EVH].sort((a,b)=>{const x=lvOf(a),y=lvOf(b);return (x?x[0]:-1)-(y?y[0]:-1)});
  const tiles=ord.map(e=>{const html=e.card(),lk=isLocked(html),hot=!lk&&e.hot&&e.hot(),lv=lvOf(e),rd=lk?null:evReady(e.k),off=e.k==='tower'?0:cy;return `<button class="evt${lk?' lk':''}${hot?' hot':''}" data-ev="${e.k}"><canvas data-s="${e.ico}" width="16" height="16"></canvas><span><b>${e.n}</b>${lv?`<small class="evlv">Lv ${lv[0]+off}–${lv[1]+off}${rd?` · <i style="color:${rd[1]}">● ${rd[0]}</i>`:''}</small>`:''}<small>${lk?'🔒 '+lockMsg(html):e.st()}</small></span></button>`}).join('');
- return `<div class="phead"><div><b>Events</b><small>Endgame content, sorted from easiest to hardest. ● shows where your party's power sits in each event's level range: Outgrown, your level inside the range, Tough (just below it) or Too strong. Gear from each event is built to carry you into the next.</small></div></div><div class="evg">${tiles}</div>`}
+ return `<div class="phead"><div><b>Events</b><small>Endgame content, sorted from easiest to hardest. ● shows where your party's power sits in each event's level range: Outgrown, your level inside the range, Tough (just below it) or Too strong. Gear from each event is built to carry you into the next.</small></div></div>${hardBtn()}<div class="evg">${tiles}</div>`}
 function alertsHtml(){const a=[];if(dynOpen()){hnmTick();for(const h of HNM){const s=S.hnm[h.k];if(s&&s.up)a.push([`${hnmName(h,s)} is UP in stage ${s.si+1}`,'events:hnm'])}
  ensureBnt();const rd=[...S.bnt.d,...S.bnt.w].filter(x=>x.p>=x.n&&!x.claimed).length;if(rd)a.push([rd+' bount'+(rd>1?'ies':'y')+' ready to claim','events:bounty'])}
  const back=Object.keys(S.exp||{}).filter(id=>S.exp[id].end<=Date.now()).length;if(back)a.push([back+' expedition'+(back>1?'s':'')+' back with loot','more:camp']);
@@ -2337,7 +2352,7 @@ function abyTick(dt){if(!['lim','aby','cmp','woe','maat'].includes(G.ev)||G.stat
 const EVLV={dyn:()=>[50,75],nyz:()=>[58,100],asl:()=>[64,100],znm:()=>[64,88],pw:()=>[94,110],amb:()=>[64,90],hnm:()=>[68,106],ody:()=>[72,113],sky:()=>[79,90],lim:()=>[84,100],cmp:()=>[70,107],woe:()=>[96,129],sea:()=>[89,113],aby:()=>[90,126],ein:()=>[100,130]};
 function powLv(){const P=power();let lo=1,hi=200000;while(hi-lo>1){const m=(lo+hi)>>1;if(expDps(m)<=P)lo=m;else hi=m}return lo}
 function evReady(k){const f=EVLV[k];if(!f)return null;const [a,z]=f(),cy=k==='tower'?0:S.cycle*NST,L=powLv()-cy,r=power()/expDps(a+cy);
- if(L>=z)return ['Outgrown','#a0a0a0'];if(L>=a){const q=(L-a)/Math.max(1,z-a);return ['You ~Lv '+(L+cy),q>=.66?'#8fff8f':q>=.33?'#c8ff70':'#ffe060']}
+ if(S.hard&&k!=='tower'&&L>=a)return ['Hard: matched to you','#ff7a85'];if(L>=z)return ['Outgrown','#a0a0a0'];if(L>=a){const q=(L-a)/Math.max(1,z-a);return ['You ~Lv '+(L+cy),q>=.66?'#8fff8f':q>=.33?'#c8ff70':'#ffe060']}
  return r>=.55?['Tough','#ffa040']:['Too strong','#ff6060']}
 /* ---------- Wings of the Goddess: Campaign and Walk of Echoes ---------- */
 const CMP_TIME=480,WOE_TIME=300;
@@ -2527,6 +2542,7 @@ function worldTab(){const pw=power();
  <button class="btn ${S.lvSync!==0?'on':'alt'} wide" id="lvsync">Level sync: ${S.lvSync!==0?'ON':'OFF'}<br><small>${S.lvSync!==0?'Stages you have outgrown scale up to your party. Gold, XP and drops rise to match, up to the level of your furthest stage.':'Old stages stay at their normal level. Easy farming, smaller rewards.'}</small></button>
  <button class="btn ${S.autoC?'on':'alt'} wide" id="autoc">Auto-continue: ${S.autoC?'ON':'OFF'}<br><small>${S.autoC?'After each boss the next stage starts on its own with AUTO march, until your party wipes.':'Turn on to clear stage after stage hands-free until your party wipes.'}</small></button>
  <button class="big" id="start">${r?'CONTINUE':'ENTER'} ${STAGES[si].name.toUpperCase()} ▶</button>
+ ${hardBtn()}
  ${r?`<button class="btn alt" id="restart" style="margin-top:10px;width:100%">Restart ${STAGES[si].name} from the first town</button>`:''}
  ${S.cleared>=NST?`<button class="big" id="cyc" style="background:#7a3fd8">BEGIN CYCLE ${S.cycle+2} ▶<br><small style="font-size:8px">Harder foes and higher gear tiers. Keeps everything else.</small></button>`:''}
  <h2>World ${S.cycle?'· Cycle '+(S.cycle+1):''} · ${Math.min(S.cleared,NST)}/${NST} bosses defeated</h2>${stg}
@@ -2559,6 +2575,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('.st [data-s]',b=>{S.stage=+b.dataset.s;save();draw()});
  if($('start'))$('start').onclick=()=>{startRun(Math.min(S.stage,S.cleared,NST-1));if(S.autoC&&G)G.auto=true};
  if($('autoc'))$('autoc').onclick=()=>{S.autoC=S.autoC?0:1;save();draw()};
+ if($('hardb'))$('hardb').onclick=()=>{S.hard=S.hard?0:1;save();draw()};
  if($('lvsync'))$('lvsync').onclick=()=>{S.lvSync=S.lvSync===0?1:0;save();draw()};
  if($('restart'))$('restart').onclick=()=>{delete S.runs[Math.min(S.stage,S.cleared,NST-1)];save();draw()};
  if($('tower'))$('tower').onclick=()=>startRun('tower');
@@ -4050,6 +4067,38 @@ modTab('vt','CLOCK',()=>{
  <div class="lab">Weather by region (8 min each)</div>${rows}
  <p class="hint">Night: foes deal +10% damage, party +10% XP, more Notorious Monsters. Day: +5% gold. Spells matching the weather: +15%.</p>`;
 },O=>{O.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>draw())});
+}
+
+/* ===== module: hard.js ===== */
+{
+/* Hard Mode rewards. Loot tier never goes above what the player's best clear already gives. */
+modOn('init',()=>{if(S.hard==null)S.hard=0;S.hardW=S.hardW||{n:0,day:{}};S.hardK=S.hardK||{}});
+modOn('gold',v=>G&&G.hard?v*1.5:v);
+modOn('xp',v=>G&&G.hard?v*1.5:v);
+/* Learn from the result, so each line-up settles at a close fight. Takes effect from the next run. */
+const clampH=(v,a,b)=>Math.max(a,Math.min(b,v));
+modOn('tick',()=>{if(!G||!G.hard)return;let l=G.hmLow==null?1:G.hmLow;for(const m of G.mem){if(m.ko){if(!m.hmKo){m.hmKo=1;G.hmKos=(G.hmKos||0)+1}l=0}else{m.hmKo=0;l=Math.min(l,m.hp/m.s.hp)}}G.hmLow=l});
+modOn('kill',f=>{if(G&&G.hard&&f.kind===2&&f.hmS&&f.eng>0)(G.hmB=G.hmB||[]).push(f.eng)});
+function learn(won){const key=G.hard.key;if(!key||!G.ents.some(f=>f.type==='foe'&&f.hmS))return;const k=Object.assign({},hmK(G.dyn?'dyn':G.ev||G.si)),b=G.hmB||[];
+ if(b.length){const t=b.reduce((x,y)=>x+y,0)/b.length;k.h=clampH(k.h*clampH(Math.pow((b.length>1?35:48)/t,.7),.7,won?1.8:1)*(won?1:.88),.5,4)}
+ const ko=G.hmKos||0,low=G.hmLow==null?1:G.hmLow;
+ k.a=clampH(k.a*(won?(ko>=5?.93:ko?1:low>.4?1.35:low>.2?1.2:1.08):.82),.6,5);
+ if(!won&&!b.length)k.h=clampH(k.h*.92,.6,4);
+ k.h=+k.h.toFixed(3);k.a=+k.a.toFixed(3);S.hardK[key]=k;if(G.ev||G.dyn)S.hardK['ev:'+key.split(':')[1]]=k; // starting point for events not tried yet
+ G.hmB=[]}
+modOn('lose',()=>{if(G&&G.hard&&!G.hardPaid)learn(false)});
+modOn('win',()=>{
+ if(!G||!G.hard||G.hardPaid)return;G.hardPaid=1;learn(true);
+ const W=S.hardW,key=G.dyn?'dyn':G.ev||'st',today=new Date().toDateString();W.n++;
+ const g={id:S.nid++,gem:pick(GEMPOOL),tier:Math.max(1,progTier())};S.gems.push(g);
+ let msg='Hard clear: '+GEM[g.gem].n+' materia';
+ // the first Hard event win each day guarantees a Mythic, 20% after that; stages give materia only
+ if(key!=='st'){const first=W.day.d!==today;W.day={d:today};
+  if(first||Math.random()<.2){const it=mkItem(pick(Object.keys(IT)),Math.max(1,eTier()),4);it.name='Hardened '+it.name;
+   S.bag.push(it);(G.dyn?G.dpieces:G.evLoot).push(it);msg+=' and '+it.name}}
+ G.rl=Object.assign({hard:{c:'ms',t:esc(msg),n:0}},G.rl||{}); // first line of the results
+});
+modOn('render',()=>{if(!G||!G.hard||G.bnr)return;txt('HARD',W-14,14,'#ff7a85',5)});
 }
 
 
