@@ -555,7 +555,7 @@ const TOWNS=['Hearthvale','Mossbridge','Lanternrest','Duskford','Cinderhold','Sa
 const RTAB=[[0,1],[2,1.05],[3,1.2],[5,1.2],[7,1.6],[12,1.75],[15,1.95],[19,2.1],[24,2.2],[37,2.2],[44,2.3],[60,2.3]];
 const ratio=d=>{for(let i=1;i<RTAB.length;i++)if(d<=RTAB[i][0]){const [a,x]=RTAB[i-1],[b,y]=RTAB[i];return x+(y-x)*(d-a)/(b-a)}return RTAB[RTAB.length-1][1]};
 const realDps=d=>expDps(d)*ratio(d);
-const BOSS_SECS=57,ELITE_SECS=21.5,FOE_SECS=2.7,ENRAGE=[0,45,60];
+const BOSS_SECS=57,ELITE_SECS=21.5,FOE_SECS=2.7,ENRAGE=[0,45,70];
 
 /* ---------- sound ---------- */
 let AC=null;
@@ -720,8 +720,9 @@ function fixRoll(it,key){const d=IT[it.type],r=RAR[it.rar],R=rng(hashS(key+':'+i
  const ks=Object.keys(BON);for(let i=0;i<r.b;i++){const k=ks[Math.floor(R()*ks.length)];st[k]=(st[k]||0)+BON[k]*(k==='spd'?it.tier:TM(it.tier))*1.15}
  for(const k in st)st[k]=k==='spd'?+st[k].toFixed(2):Math.max(1,Math.round(st[k]));it.st=st;it.fixed=key}
 const fixKey=it=>it.jset?'reg:'+it.jset+':'+it.slot:it.ev==='sea'?'aby:'+it.slot:it.ev==='sky'?'cel:'+it.name.split("'")[0]+':'+it.slot:null;
+let EVB=1;
 function makeFoe(k,pos,d,kind,st){const f=FT[k],dps=expDps(d),hit=expHit(d);
- const rd=realDps(d),hp=Math.round(kind===2?rd*BOSS_SECS:kind===1?rd*ELITE_SECS:rd*FOE_SECS*f.h);
+ const rd=realDps(d),hp=Math.round(kind===2?rd*BOSS_SECS*EVB:kind===1?rd*ELITE_SECS:rd*FOE_SECS*f.h);
  return{type:'foe',k,pos,kind,d,name:kind===2?st.bossName:kind===1?'Elite '+cap(k):k,hp,max:hp,
   atk:Math.max(1,Math.round(hit*(kind===2?1.5:kind===1?1.2:f.a))),int:f.int*(kind?1.15:1),
   gold:Math.round((2+f.h)*gs(d)*(kind===2?20:kind===1?8:1)),xp:Math.max(1,Math.round(xpUnit(d)*(kind===2?20:kind===1?8:f.h))),
@@ -732,7 +733,7 @@ function nmify(f,r){f.base=f.base||{k:f.k,max:f.max,atk:f.atk,name:f.name,pal:f.
 function unNM(f){if(!f.base)return;Object.assign(f,f.base);f.nm=null;f.hp=f.max}
 function syncOff(se){if(S.lvSync===0)return 0;const pw=power()*.85;if(pw<=expDps(se+1))return 0;let lo=se+1,hi=se+2;while(expDps(hi)<pw&&hi<se+600)hi=se+1+(hi-se-1)*2;
  for(let i=0;i<18;i++){const md=(lo+hi)/2;if(expDps(md)<pw)lo=md;else hi=md}return Math.max(0,Math.round((lo-se-1)*100)/100)}
-function genStage(si){const st=STAGES[si],R=rng(si*7919+S.cycle*104729+13),so=si<S.cleared?syncOff(si+S.cycle*NST):0,se=si+S.cycle*NST+so,Ls=secLen(si),ents=[],towns=[2];let pos=8;
+function genStage(si){const st=STAGES[si],R=rng(si*7919+S.cycle*104729+13),so=si<=S.cleared?syncOff(si+S.cycle*NST):0,se=si+S.cycle*NST+so,Ls=secLen(si),ents=[],towns=[2];let pos=8;
  for(let k=0;k<SECS;k++){const d=se+k/SECS,end=pos+Ls;let last=pos-2;
   for(let i=pos;i<end-6;i++){const r=R();
    if(r<.33&&i-last>=2){const f=Object.assign(makeFoe(st.foes[Math.floor(R()*Math.min(st.foes.length,2+k))],i,d,0,st),{home:i});if(R()<.02)nmify(f,st.reg);ents.push(f);last=i}
@@ -793,11 +794,11 @@ function calc(h){const j=h.job,s=base(j,jl(h)-1),fx=FX0();
  const tr=h.tal[j]||{};TAL[j].forEach((br,bi)=>br[1].forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[bi*3+ni]||0)}));MAST.forEach((n,ni)=>{fx[n[1]]+=n[2]*(tr[6+ni]||0)});
  {const J=h.jpx&&h.jpx[j];if(J&&J.g){const G2=jpGifts(j);for(const i in J.g)if(G2[i])fx[G2[i][0]]+=G2[i][2]*J.g[i]}}
  modFire('calc',h,s,fx);s.hp*=1+fx.hpP;s.atk*=1+fx.atkP;s.def*=1+fx.defP;s.mag*=1+fx.magP;
- {const pg=(1+.01*paraTot(h))*(1+.01*(S.asl?aRank():0))*(1+.01*(S.cmp?cRank():0))*(1+.01*mlOf(h,j)),as=Math.pow(1.06,ascR());for(const k of ['hp','atk','def','mag'])s[k]*=pg*as}
+ {const pg=(1+.01*paraEff(paraTot(h)))*(1+.01*(S.asl?aRank():0))*(1+.01*(S.cmp?cRank():0))*(1+.01*mlOf(h,j)),as=Math.pow(1.06,ascR());for(const k of ['hp','atk','def','mag'])s[k]*=pg*as}
  for(const k of ['hp','atk','def','mag'])s[k]=Math.round(s[k]);s.spd=+s.spd.toFixed(2);s.fx=fx;return s}
 // talent board: nodes 0-5 are the job's two branches (5 ranks, 10 from Lv 50), 6-8 Mastery (Lv 60, 5 ranks), 9 Paragon (Lv 80, no cap)
 const MAST=[['Overflow','free',.01],['Fortitude','hpP',.03],['Devastation','abil',.04]];
-const paraTot=h=>(h.para||0)+Object.values(h.tal||{}).reduce((a,t)=>a+((t&&t[9])||0),0),paraJobs=h=>Object.values(h.tal||{}).reduce((a,t)=>a+((t&&t[9])||0),0);
+const paraRaw=h=>(h.para||0)+Math.min(100,Object.values(h.tal||{}).reduce((a,t)=>a+((t&&t[9])||0),0)),paraEff=p=>p<=150?p:150+60*Math.log(1+(p-150)/60),paraTot=h=>paraRaw(h),paraJobs=h=>Object.values(h.tal||{}).reduce((a,t)=>a+((t&&t[9])||0),0);
 const PNEED=h=>Math.round(MXP()*(2+.05*(h.para||0)));
 const talMax=(i,lv)=>i<6?(lv>=50?10:5):i<9?(lv>=60?5:0):(lv>=80?1e9:0);
 const talSpent=h=>Object.values(h.tal[h.job]||{}).reduce((a,b)=>a+b,0);
@@ -806,7 +807,7 @@ const hitRate=cd=>1/(Math.ceil(cd/TAP-1e-9)*TAP);
 function dpsOf(j,s){const fx=s.fx||FX0();let d=s.atk*hitRate(CLS[j].cd)*(1+(j==='monk'?.2:.07)+fx.crit);return d+s.mag*.35*s.spd}
 const power=()=>Math.round(activeHeroes().reduce((a,h)=>a+dpsOf(h.job,calc(h)),0));
 // the party you are *expected* to have at difficulty d: six base jobs at level 2d+1 with Magic gear of tier floor(d)+1, no accessory
-function expStats(j,d){const c=CLS[j],L=Math.min(2*d,CAP-1),s=base(j,L),t=Math.floor(d)+1,r=1.2,ax=Math.pow(1.04,Math.max(0,2*d-(CAP-1)));for(const k of ['hp','atk','def','mag'])s[k]*=ax;
+function expStats(j,d){const c=CLS[j],L=Math.min(2*d,CAP-1),s=base(j,L),t=Math.floor(d)+1,r=1.2,ax=(x0=>Math.pow(1.04,Math.max(0,x0>155?155+.85*(x0-155):x0)))(2*d-(CAP-1));for(const k of ['hp','atk','def','mag'])s[k]*=ax;
  for(const it of [IT[c.ew],IT[c.ea]])for(const k in it.st)s[k]+=it.st[k]*(k==='spd'?t:TM(t))*r;return s}
 const EXP={};
 function expDps(d){const k=d.toFixed(2);if(EXP[k]==null)EXP[k]=Math.round(BASE.reduce((a,j)=>a+dpsOf(j,expStats(j,d)),0));return EXP[k]}
@@ -851,7 +852,7 @@ const AB=[
  {id:'protect',c:'white',n:'Protect',lv:1,cd:20,t:'buff',d:'Party takes 30% less damage for 10s.',go:()=>G.buf.protect=10},
  {id:'cura',c:'white',n:'Cura',lv:4,cd:12,t:'party',d:'Heals everyone for 2.5x magic.',ok:()=>avgHp()<.75,go:m=>healAll(m.s.mag*2.5+5)},
  {id:'raise',c:'white',n:'Raise',lv:8,cd:20,t:'ko',d:'Revives a fallen ally at 40% HP.',go:()=>raiseOne(.4)},
- {id:'holy',c:'white',n:'Holy',lv:12,cd:10,t:'front',d:'5x magic to the front foe, double vs undead.',go:m=>{const f=FF();hitF(m.s.mag*5*(f.undead?2:1))}},
+ {id:'holy',c:'white',n:'Holy',lv:12,cd:10,t:'front',d:'5x magic to the front foe, double vs undead.',go:m=>{const f=FF();if(f)hitF(m.s.mag*5*(f.undead?2:1))}},
  {id:'regen',c:'white',n:'Regen',lv:18,pas:1,d:'Passive: the whole party regenerates HP every second.'},
  {id:'fire',c:'black',n:'Fire',lv:1,cd:5,t:'seen',d:'Burns every foe on screen for 2.5x magic.',go:m=>area(m.s.mag*2.5)},
  {id:'thunder',c:'black',n:'Thunder',lv:1,cd:4,t:'front',d:'4x magic to the front foe.',go:m=>{hitF(m.s.mag*4);G.flash=.08}},
@@ -1005,7 +1006,7 @@ GAB.push(
 GAB.forEach(a=>a.c='gear');
 for(let i=AB.length-1;i>=0;i--)if(AB[i].pas)AB.splice(i,1);
 const ABI={};[...AB,...GAB].forEach(a=>ABI[a.id]=a);
-const rollGab=rar=>{const pool=GAB.filter(a=>!a.ev).filter(a=>rar>=3?(Math.random()<.6?a.leg:!a.leg):!a.leg);return pick(pool).id};
+const rollGab=rar=>{const leg=rar>=3&&Math.random()<.6;let pool=GAB.filter(a=>!a.ev&&!!a.leg===leg);if(!pool.length)pool=GAB.filter(a=>!a.ev);return pick(pool).id};
 const HARD={front:()=>FF(),buff:()=>FF(),seen:()=>seen().length,seen3:()=>seen(3).length,heal:()=>hurtBelow(1),party:()=>avgHp()<1,self:m=>pct(m)<1,ko:()=>anyKO()};
 const CONDS=[['auto','Smart (default)'],['always','Whenever possible'],['boss','Elites & bosses only'],['trash','Normal foes only'],['multi','2+ foes on screen'],['ally50','An ally below 50%'],['self30','Me below 30% HP'],['off','Never (hold it)']];
 function wants(cond,a,m){if(!HARD[a.t](m))return false;const f=FF();
@@ -1275,7 +1276,7 @@ function genTower(c){const R=rng(c*31+7),ents=[],towns=[2],st=TOWER_ST;let pos=8
   const e=makeFoe(k===9?'ogre':st.foes[Math.floor(R()*6)],pos+FL-2,d+.25,k===9?2:1,st);e.name=k===9?'Warden of Floor '+fl:'Floor '+fl+' Guardian';e.floor=fl;ents.push(e);pos+=FL+2}
  return{ents,towns,goal:pos,len:pos+1}}
 const floorAt=p=>G.towerC+Math.min(10,Math.max(1,Math.floor((p-8)/(FL+2))+1));
-function startRun(si){const ev=['sky','sea','znm','pw','nyz','asl','ein','amb','ody','lim','aby','cmp','woe','maat'].includes(si)?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):(()=>{const g0=genStage(si);placeHNM(g0,si);return g0})(),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
+function startRun(si){EVB=(typeof si==='string'&&si!=='tower')?.85:1;const ev=['sky','sea','znm','pw','nyz','asl','ein','amb','ody','lim','aby','cmp','woe','maat'].includes(si)?si:null,dy=si==='dyn',dz=dy?Math.min(S.dynAt||0,S.dynClr||0):0,tw=si==='tower',c=tw?S.tower.at:0,st=ev?EV_ST[ev]:dy?DYN_ST(dz):tw?TOWER_ST:STAGES[si],gen=ev?genEv(ev):dy?genDyn(dz):tw?genTower(c):(()=>{const g0=genStage(si);placeHNM(g0,si);return g0})(),r0=dy||ev?{}:S.runs[si]||{},r=tw&&r0.c!==c?{}:r0;
  G=Object.assign(gen,{st,si,ev,evGain:{},evLoot:[],dyn:dy,dz,dtime:DYN_TIME+(dy&&S.dynBuy?(S.dynBuy=0,120):0),dgain:{},dpieces:[],tower:tw,towerC:c,mod:tw?WMOD.k:null,ntime:ev==='ein'?EIN_TIME:ev==='asl'?ASL_TIME:ev==='amb'?AMB_TIME:ev==='ody'?ODY_TIME:ev==='lim'?LIM_TIME:ev==='aby'?ABY_TIME:ev==='cmp'?CMP_TIME:ev==='woe'?WOE_TIME:ev==='maat'?MAAT_TIME:NYZ_TIME,se:ev?gen.secs[0].d:dy?DYN[dz].d+S.cycle*NST:tw?fD(c+1):si+S.cycle*NST,tnames:ev?[{sky:'Sky camp',sea:'Sea camp',znm:'Arena camp',pw:'Arena camp',nyz:'Runic portal',asl:'Staging point',ein:'Hazhalm entrance',amb:'Ambuscade camp',ody:'Sheol entrance',lim:'Limbus gate',aby:'Abyssea cavernous maw',cmp:'Allied camp',woe:'Veridical Conflux',maat:"Maat's dojo"}[ev]]:dy?['Dynamis camp']:tw?['Floor '+c+' camp']:gen.towns.map((_,k)=>TOWNS[(si*2+k)%TOWNS.length]),
   p:r.p!=null?r.p:2,dir:r.dir||1,ckpt:r.ckpt!=null?r.ckpt:2,opened:new Set(r.opened||[]),beaten:new Set(r.beaten||[]),
   mem:activeHeroes().map(h=>mkMem(h,r.hp&&r.hp[h.id]?r.hp[h.id][0]:null,r.hp&&r.hp[h.id]?r.hp[h.id][1]:0)),
@@ -1435,7 +1436,7 @@ function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass
   if(f&&r('p_bhp')&&f.kind)d*=1-.04*r('p_bhp');if(f&&r('p_dsc')&&isDrag(f))d*=1-.06*r('p_dsc');if(r('p_pdef')){d*=1-.02*r('p_pdef')*stk(m,'p_pdef');addStk(m,'p_pdef',5)}
   if(G.buf.vall>0)d*=1-(G.vallV||0);if(nyMod('frail'))d*=1.2;if(f)d*=1-Math.min(.6,kfMul(m,f,'res'))}
  d=Math.max(1,Math.round(d));
- if((G.ev||G.dyn||G.tower||(f&&f.hnm))&&G.ev!=='maat'){const hp=m.s.hp,x=d/hp;if(x>.4){let y=.4*Math.pow(x/.4,.45);if((f?f.d:G.d||0)<=plvG()+8)y=Math.min(y,.8);d=Math.max(1,Math.round(y*hp))}}
+ if((G.ev||G.dyn||G.tower||G.hnmRun||(f&&f.hnm))&&G.ev!=='maat'){const hp=m.s.hp,x=d/hp;if(x>.4){let y=.4*Math.pow(x/.4,.45);if((f?f.d:G.d||0)<=plvG()+8)y=Math.min(y,.8);d=Math.max(1,Math.round(y*hp))}}
  if(m.hp-d<=0&&pr(m,'p_php')&&Math.random()<.3+.14*pr(m,'p_php')&&once(m,'p_php')){d=Math.max(0,m.hp-1);pop('Fealty!',memX(m),GY-44,'#ffe080')}
  m.hp-=d;m.tk=(m.tk||0)+d;if(m.st)delete m.st.p_atk;
  if(f&&pr(m,'p_hp')&&Math.random()<.08+.04*pr(m,'p_hp'))hurtFoe(f,Math.round(m.s.atk*1.5),false);
@@ -2011,7 +2012,7 @@ const gp=x=>Math.round(x*gs(Math.min(S.cleared,NST-1)+S.cycle*NST));
 const plusMul=it=>(1+.04*(it.plus||0))*(it.jset?(1+.06*(it.rk||0))*REF_MUL[it.ref||0]:1)*(it.empy?EMP_MUL[it.es||1]:1),iname=it=>it.name+(it.jset&&it.rk&&!it.ref?' R'+it.rk:'')+(it.plus?' ★'+it.plus:'');
 const enhOk=p=>p<4?1:Math.max(.25,1-.12*(p-3)),enhCost=it=>Math.round(val(it)*2*Math.pow(1.6,it.plus||0));
 const lockCost=(it,n)=>n?Math.round(val(it)*.6*Math.pow(2,n-1)):0;
-const gemCut=t=>gp(25*Math.pow(1.35,t));
+const gemCut=t=>gp(10*t*t),gemCap=()=>progTier()+8;
 const dailyN=(o,k)=>{const d=dayKey();o[k]=o[k]&&o[k].day===d?o[k]:{day:d,n:0};return o[k]};
 const sealCost=()=>gp(250)*(1+dailyN(S,'gbuy').n),keyCost=i=>gp(800*i)*(1+dailyN(S,'kbuy').n),hourCost=()=>gp(120);
 const rrCost=()=>gp(60)*Math.pow(2,dailyN(S,'rbuy').n),slot4Cost=()=>gp(3000);
@@ -2078,7 +2079,7 @@ function mogHandlers(O,on){
  on('[data-en]',b=>{const f=findItem(fsel);if(!f)return;const it=f.it,c=enhCost(it);if(S.gold<c||(it.plus||0)>=10)return;S.gold-=c;
   if(Math.random()<enhOk(it.plus||0)){it.plus=(it.plus||0)+1;sfx('lvl');lastEnh='Success! '+iname(it)}else{sfx('lose');lastEnh='The enhancement failed. The item is unharmed.'}if(f.h)fillAbilities(f.h);save();draw()});
  on('[data-lk]',b=>{const k=b.dataset.lk;flock.has(k)?flock.delete(k):flock.add(k);draw()});
- on('[data-gc]',b=>{const [g,t,l]=b.dataset.gc.split(':'),c=gemCut(+t),x=S.gems.find(q=>q.gem===g&&q.tier===+t&&(q.lv||1)===+l);if(!x||S.gold<c)return;S.gold-=c;x.tier++;save();sfx('magic');draw()});
+ on('[data-gc]',b=>{const [g,t,l]=b.dataset.gc.split(':'),c=gemCut(+t),x=S.gems.find(q=>q.gem===g&&q.tier===+t&&(q.lv||1)===+l);if(!x||S.gold<c||x.tier>=gemCap())return;S.gold-=c;x.tier++;save();sfx('magic');draw()});
  if($('hbuy'))$('hbuy').onclick=()=>{const c=hourCost();if(S.gold<c||S.dynBuy)return;S.gold-=c;S.dynBuy=1;save();draw()};
  on('[data-sb]',b=>{const c=sealCost();if(S.gold<c)return;S.gold-=c;S.sky.pop[b.dataset.sb]++;dailyN(S,'gbuy').n++;save();sfx('coin');draw()});
  on('[data-kb]',b=>{const i=+b.dataset.kb,c=keyCost(i);if(S.gold<c)return;S.gold-=c;S.sea.key[i]++;dailyN(S,'kbuy').n++;save();sfx('coin');draw()});
@@ -2103,7 +2104,7 @@ function hnmTick(){if(!dynOpen())return;const now=Date.now();for(const h of HNM)
 const hnmName=(h,s)=>s.hq?h.hq:h.n;
 function placeHNM(gen,si){if(!dynOpen())return;hnmTick();const cy=S.cycle*NST;
  for(const h of HNM){const s=S.hnm[h.k];if(!s||!s.up||s.si!==si)continue;const p=(gen.towns[1]||20)+5;gen.ents=gen.ents.filter(e=>Math.abs(e.pos-p)>1);
-  const b=makeFoe(h.sp,p,h.d+(s.hq?6:0)+cy,2,STAGES[si]);b.name=hnmName(h,s);b.pal=Object.assign({},FT[h.sp].pal,s.hq?h.hpal:h.pal);b.hnm=h.k;b.hq=s.hq;gen.ents.push(b)}}
+  const b=makeFoe(h.sp,p,h.d+(s.hq?6:0)+cy,2,STAGES[si]);b.name=hnmName(h,s);b.pal=Object.assign({},FT[h.sp].pal,s.hq?h.hpal:h.pal);b.hnm=h.k;b.hq=s.hq;gen.hnmRun=1;b.hp=b.max=Math.round(b.max*.85);gen.ents.push(b)}}
 function hnmKill(f){egMark(f.d);const h=HNM.find(q=>q.k===f.hnm),s=S.hnm[h.k],t=Math.floor(G.d+(f.hq?6:0)),x=px(f.pos)+12;
  s.up=0;s.kills++;if(f.hq)s.hqk=(s.hqk||0)+1;s.at=Date.now()+HNM_W+Math.random()*HNM_R;S.zeni=(S.zeni||0)+(f.hq?500:200);
  const it=mkItem(pick(Object.keys(IT)),Math.floor(f.d)+(f.hq?5:3),4);delete it.rule;it.ab=h.ab;it.ev='hnm';it.name=(f.hq?h.hq:h.n)+"'s "+IT[it.type].n;rollKf(it,h.fam||{adam:'beast',beh:'beast',faf:'wyrm'}[h.k],'kill');S.bag.push(it);pop(it.name,x,GY-70,RAR[4].c);
@@ -2189,7 +2190,7 @@ function nyzCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Nyz
  <button class="btn wide" id="nyz">INVESTIGATE FLOORS ${Z.start}–${Z.start+4} ▶</button>
  <details class="pouch" data-k="nyshop"><summary>Token exchange · any job's Nyzul weapon for ${nf(NYZ_W)} tokens</summary><div class="list">${JOBS.map(j=>`<div class="it"><div>${CLS[j].name} <small>${NWS[j][0]}: ${NWS[j][1]}</small></div><button data-nyb="${j}" ${Z.tok>=NYZ_W?'':'disabled'}>${nf(NYZ_W)}</button></div>`).join('')}</div></details></div>`}
 /* ---------- Assault ---------- */
-const ASL_TIME=300,ASL_WPN=3000,ASL_RING=2000,ARANK=['Private Second Class','Private First Class','Superior Private','Lance Corporal','Corporal','Sergeant','Sergeant Major','Chief Sergeant','Second Lieutenant','First Lieutenant','Captain'],ARANK_N=[0,3,8,15,25,40,60,85,115,150,190];
+const ASL_TIME=300,ASL_WPN=6000,ASL_RING=4000,ARANK=['Private Second Class','Private First Class','Superior Private','Lance Corporal','Corporal','Sergeant','Sergeant Major','Chief Sergeant','Second Lieutenant','First Lieutenant','Captain'],ARANK_N=[0,3,8,15,25,40,60,85,115,150,190];
 const AAREA=[{k:'leuj',n:'Leujaoam Sanctum',fam:'arcana',sky:['#0a3a3a','#3a8a7a'],m:[['Leujaoam Cleansing','clear',1],['Orichalcum Survey','crates',3],['Seek and Destroy','boss',6]]},
  {k:'mamo',n:'Mamool Ja Training Grounds',fam:'demon',sky:['#3a1a0a','#a05a2a'],m:[['Imperial Agent Rescue','boss',1],['Preemptive Strike','clear',4],['Mamool Ja Pursuit','crates',7]]},
  {k:'lebr',n:'Lebros Cavern',fam:'vermin',sky:['#1a1a0a','#6a5a2a'],m:[['Excavation Duty','crates',2],['Lebros Supplies','clear',5],['Troll Fugitives','boss',8]]},
@@ -2210,7 +2211,7 @@ const AWS={sword:['Savage Blade','2 hits of 6.5x power, critical',13,m=>{for(let
 for(const t in AWS){const [n,d,cd,go]=AWS[t],a={id:'aws_'+t,ev:1,c:'gear',n,cd,t:'front',d:'Weaponskill: '+d+'.',go};GAB.push(a);ABI[a.id]=a}
 const aS=()=>{const A=S.asl=S.asl||{tag:3,day:dayKey(),wins:0,pt:{},area:'leuj',best:{}};if(A.day!==dayKey()){A.tag=Math.max(A.tag,3);A.day=dayKey()}return A};
 const aRank=()=>{const w=aS().wins;let r=0;while(r<ARANK_N.length-1&&w>=ARANK_N[r+1])r++;return r};
-const aTagCost=()=>gp(400)*(1+dailyN(S,'tbuy').n);
+const aTagCost=()=>gp(400)*Math.pow(2,dailyN(S,'tbuy').n),aTagMax=5;
 const aD=L=>60+4*L+S.cycle*NST;
 function aWeapon(t,tier){const it=mkItem(t,tier,4);delete it.rule;it.ev='asl';it.ab='aws_'+t;it.name='Imperial '+IT[t].n+' · '+AWS[t][0];fixRoll(it,'asl:'+t);return it}
 function aRing(a,tier){const it=mkItem(pick(['ring','amulet','charm']),tier,4);delete it.rule;it.ev='asl';it.name=a.n.split(' ')[0]+' '+IT[it.type].n;fixRoll(it,'aring:'+a.k+':'+it.type);rollKf(it,a.fam,'kill');return it}
@@ -2229,7 +2230,7 @@ function aslCard(){if(!dynOpen())return `<div class="pow" style="opacity:.6">Ass
  <div class="chips3">${AAREA.map(x=>`<button data-aa="${x.k}" class="${x.k===a.k?'on':''}">${x.n.split(' ')[0]}</button>`).join('')}</div>
  <p class="hint">${a.n} · foes: ${FAM[a.fam].n} · ${nf(A.pt[a.k]||0)} Assault Points</p>
  <div class="list">${a.m.map((M,i)=>`<div class="it ${r+1>=M[2]?'':'lk'}"><div>${M[0]} <small>Level ${M[2]} · ${AOBJ[M[1]]}${r+1>=M[2]?'':' · needs rank '+ARANK[M[2]-1]}${A.best[a.k+M[0]]?' · ✓':''}</small></div><button data-am="${i}" ${r+1>=M[2]&&A.tag>0?'':'disabled'}>GO</button></div>`).join('')}</div>
- <button class="btn alt wide" id="atag" ${A.tag>=3||S.gold<aTagCost()?'disabled':''}>Buy an ID tag · ${nf(aTagCost())} G</button>
+ <button class="btn alt wide" id="atag" ${A.tag>=3||S.gold<aTagCost()||dailyN(S,'tbuy').n>=aTagMax?'disabled':''}>${dailyN(S,'tbuy').n>=aTagMax?'Tag shop sold out today':'Buy an ID tag · '+nf(aTagCost())+' G'}</button>
  <details class="pouch" data-k="ashop"><summary>${a.n.split(' ')[0]} exchange · Imperial weapons (${nf(ASL_WPN)}) and an accessory that kills ${FAM[a.fam].n} (${nf(ASL_RING)})</summary><div class="list">
  <div class="it"><div>${a.n.split(' ')[0]} accessory <small>Mythic, fixed stats, ⚔ +40% vs ${FAM[a.fam].n}</small></div><button data-ar="1" ${(A.pt[a.k]||0)>=ASL_RING?'':'disabled'}>${nf(ASL_RING)}</button></div>
  ${Object.keys(AWS).map(t=>`<div class="it"><div>Imperial ${IT[t].n} <small>${AWS[t][0]}: ${AWS[t][1]}</small></div><button data-aw="${t}" ${(A.pt[a.k]||0)>=ASL_WPN?'':'disabled'}>${nf(ASL_WPN)}</button></div>`).join('')}</div></details></div>`}
@@ -2333,8 +2334,8 @@ function abyCard(){if(!abyOpen())return `<div class="pow" style="opacity:.6">Aby
 function abyTick(dt){if(!['lim','aby','cmp','woe','maat'].includes(G.ev)||G.state!=='play')return;if(G.ev==='maat'){const b=G.ents.find(e=>e.maat&&e.alive);if(b&&!b.cal&&b.eng>=6){const dealt=b.max-b.hp,obs=dealt/b.eng,T=S.maatQ&&S.maatQ.k==='job'?50:45;b.max=Math.max(Math.round(dealt*1.3)+1,Math.round(dealt+obs*(T-6)));b.hp=Math.max(1,b.max-dealt);b.cal=1;b.c6=dealt;maatTune(b,6,(m=>m.s.hp-m.hp)(G.mem[0])/6,T);b.h6=G.mem[0].hp;pop('Maat sizes you up…',W/2,30,'#ffe080')}
   else if(b&&b.cal===1&&b.eng>=16){const dealt=b.max-b.hp,obs=(dealt-b.c6)/10,T=S.maatQ&&S.maatQ.k==='job'?50:45;if(obs>0){b.max=Math.max(Math.round(dealt*1.15)+1,Math.round(dealt+obs*(T-16)));b.hp=Math.max(1,b.max-dealt)}maatTune(b,16,(b.h6-G.mem[0].hp)/10,T);b.cal=2}}G.ntime-=dt;if(G.ntime<=0){G.ntime=0;endEv(false,G.ev==='aby'?'VISITANT TIME UP':"TIME'S UP")}}
 /* event levels for the hub: [min,max] before cycle offset */
-const EVLV={dyn:()=>[50,75],nyz:()=>[58,100],asl:()=>[64,100],znm:()=>[64,94],amb:()=>[64,88],hnm:()=>[68,106],ody:()=>[72,111],sky:()=>[77,87],lim:()=>[80,92],cmp:()=>[70,99],woe:()=>[96,125],sea:()=>[89,109],aby:()=>[90,122],ein:()=>[100,126]};
-function powLv(){const P=power();let lo=1,hi=400;while(hi-lo>1){const m=(lo+hi)>>1;if(expDps(m)<=P)lo=m;else hi=m}return lo}
+const EVLV={dyn:()=>[50,75],nyz:()=>[58,100],asl:()=>[64,100],znm:()=>[64,88],pw:()=>[94,110],amb:()=>[64,90],hnm:()=>[68,106],ody:()=>[72,113],sky:()=>[79,90],lim:()=>[84,100],cmp:()=>[70,107],woe:()=>[96,129],sea:()=>[89,113],aby:()=>[90,126],ein:()=>[100,130]};
+function powLv(){const P=power();let lo=1,hi=200000;while(hi-lo>1){const m=(lo+hi)>>1;if(expDps(m)<=P)lo=m;else hi=m}return lo}
 function evReady(k){const f=EVLV[k];if(!f)return null;const [a,z]=f(),cy=k==='tower'?0:S.cycle*NST,L=powLv()-cy,r=power()/expDps(a+cy);
  if(L>=z)return ['Outgrown','#a0a0a0'];if(L>=a){const q=(L-a)/Math.max(1,z-a);return ['You ~Lv '+(L+cy),q>=.66?'#8fff8f':q>=.33?'#c8ff70':'#ffe060']}
  return r>=.55?['Tough','#ffa040']:['Too strong','#ff6060']}
@@ -2416,7 +2417,7 @@ const ESRC=[['dyn','Dynamis Regalia or a relic',it=>it.jset||it.relic],['sky','S
 const ECH=[{k:'ross',n:'Rossweisse',t:1,b:'Andhrimnir',sp:'behemoth',pal:{g:'#8a5a3a',b:'#4a2a1a',y:'#ffe040'}},{k:'grim',n:'Grimgerde',t:1,b:'Hildesvini',sp:'behemoth',pal:{g:'#6a6a4a',b:'#3a3a2a',y:'#ff8040'}},{k:'sieg',n:'Siegrune',t:1,b:'Himinrjot',sp:'behemoth',pal:{g:'#3a5a8a',b:'#1a2a4a',y:'#e0e0ff'}},
  {k:'helm',n:'Helmwige',t:2,b:'Hraesvelg',sp:'harpy',pal:{g:'#e0e0f0',b:'#6a6a8a'}},{k:'schw',n:'Schwertleite',t:2,b:'Morbol Emperor',sp:'treant',pal:{g:'#4a7a2a',b:'#2a3a1a'}},{k:'walt',n:'Waltraute',t:2,b:'Dendainsonne',sp:'lizard',pal:{g:'#8a2a8a',b:'#3a0a3a',r:'#ffe040'}},
  {k:'ortl',n:'Ortlinde',t:3,b:'Ariri Samariri',sp:'imp',pal:{g:'#c0a040',k:'#2a1a0a',r:'#ff40ff'}},{k:'gerh',n:'Gerhilde',t:3,b:'Gogmagog',sp:'gigas',pal:{s:'#6a6a7a',b:'#2a2a3a',w:'#ff4040'}},{k:'brun',n:'Brunhilde',t:3,b:'Sjokrakjen',sp:'slime',pal:{g:'#2a4a8a',w:'#a0e0ff'}}];
-const ET={1:{d:100,src:3,ich:300},2:{d:108,src:5,ich:600},3:{d:116,src:7,ich:1000}},ODIN_D=126,EIN_SHOP=4000;
+const ET={1:{d:100,src:3,ich:300},2:{d:105,src:5,ich:600},3:{d:112,src:7,ich:1000}},ODIN_D=126,EIN_SHOP=4000;
 const eS=()=>S.ein=S.ein||{lamp:0,ich:0,clr:{},sel:'ross',odin:0};
 const eSrcHave=()=>{const have=new Set();for(const h of activeHeroes())for(const k of SLOTS){const it=h.eq[k];if(!it)continue;for(const [id,,f] of ESRC)if(f(it))have.add(id)}return have};
 const eLvOk=()=>activeHeroes().length>=6&&activeHeroes().every(h=>jl(h)>=CAP);
@@ -2640,7 +2641,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
   else if(k==='up'&&it.rar<3){const n=mkItem(it.type,it.tier,it.rar+1);it.rar++;it.st=n.st;it.name=n.name;while(it.sock.length<[0,0,1,2,3][it.rar])it.sock.push(null);if(!it.ab&&n.ab)it.ab=n.ab;if(!it.rule&&n.rule)it.rule=n.rule}
   else if(k==='ab'&&it.rar>=2&&!(it.ev==='sky'||it.ab==='e_virtue')){let a;do a=rollGab(it.rar);while(a===it.ab&&GAB.length>1);it.ab=a}
   if(f.h)fillAbilities(f.h);save();sfx('magic');draw()});
- const fuse=(key,all)=>{const [g,t,l]=key.split(':');let n=0;for(;;){const pool=S.gems.filter(x=>x.gem===g&&x.tier===+t&&(x.lv||1)===+(l||1)).slice(0,3),ids=pool.map(x=>x.id);if(ids.length<3)break;S.gems=S.gems.filter(x=>!ids.includes(x.id));S.gems.push({id:S.nid++,gem:g,tier:+t+3,lv:+(l||1),ap:Math.max(...pool.map(x=>x.ap||0))});n++;if(!all)break}if(n){save();sfx('magic');draw()}};
+ const fuse=(key,all)=>{const [g,t,l]=key.split(':');let n=0;if(+t+3>gemCap())return;for(;;){const pool=S.gems.filter(x=>x.gem===g&&x.tier===+t&&(x.lv||1)===+(l||1)).slice(0,3),ids=pool.map(x=>x.id);if(ids.length<3)break;S.gems=S.gems.filter(x=>!ids.includes(x.id));S.gems.push({id:S.nid++,gem:g,tier:+t+3,lv:+(l||1),ap:Math.max(...pool.map(x=>x.ap||0))});n++;if(!all)break}if(n){save();sfx('magic');draw()}};
  on('[data-fz]',b=>fuse(b.dataset.fz,false));on('[data-fza]',b=>fuse(b.dataset.fza,true));
  on('[data-in]',b=>{const f=findItem(fsel);if(!f)return;const [i,gid]=b.dataset.in.split(':').map(Number),gi=S.gems.findIndex(g=>g.id===gid);if(gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];save();sfx('loot');draw()});
  mogHandlers(O,on);paintStyle(O);
@@ -2668,7 +2669,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-ody]',b=>{const O=odS(),i=+b.dataset.ody;if(i>O.best+1)return;O.t=i;save();startRun('ody')});
  on('[data-rg]',()=>{const f=findItem(fsel);if(f&&f.it.jset&&regUp(f.it)){save();sfx('lvl');draw()}});
  on('[data-am]',b=>{const A=aS(),a=AAREA.find(x=>x.k===A.area),i=+b.dataset.am;if(A.tag<1||aRank()+1<a.m[i][2])return;A.tag--;A.mi=i;save();lastClaim=null;startRun('asl')});
- if($('atag'))$('atag').onclick=()=>{const A=aS(),c=aTagCost();if(A.tag>=3||S.gold<c)return;S.gold-=c;A.tag++;dailyN(S,'tbuy').n++;save();draw()};
+ if($('atag'))$('atag').onclick=()=>{const A=aS(),c=aTagCost();if(A.tag>=3||S.gold<c||dailyN(S,'tbuy').n>=aTagMax)return;S.gold-=c;A.tag++;dailyN(S,'tbuy').n++;save();draw()};
  on('[data-aw]',b=>{const A=aS();if((A.pt[A.area]||0)<ASL_WPN)return;A.pt[A.area]-=ASL_WPN;S.bag.push(aWeapon(b.dataset.aw,eTier()+2));save();sfx('loot');draw()});
  on('[data-ar]',b=>{const A=aS(),a=AAREA.find(x=>x.k===A.area);if((A.pt[a.k]||0)<ASL_RING)return;A.pt[a.k]-=ASL_RING;S.bag.push(aRing(a,eTier()+2));save();sfx('loot');draw()});
  on('[data-nst]',b=>{nyS().start=+b.dataset.nst;save();draw()});if($('nyz'))$('nyz').onclick=()=>{lastClaim=null;nyS().runs++;startRun('nyz')};
@@ -3751,7 +3752,7 @@ modTab('bsg','BESIEGE',bsgPage,bsgBind);
 {
 /* ===== Achievements and titles (module: achieve) =====
    Save: S.ach = {got:{id:timestamp}, c:{counter:n}, title:'', mg:maxGoldSeen}
-   Reward: +0.25% atk/hp/def/mag per achievement for every hero, capped at +20%. */
+   Reward: +0.2% atk/hp/def/mag per achievement for every hero, capped at +15%. */
 const ACH_CATS=[['all','ALL'],['cb','CMB'],['pr','PRG'],['wl','WLT'],['eg','END'],['sy','SYS'],['fn','???']];
 let achCat='all',achLast=0,achN=0;
 const ACH_Q=[];                       // unlocks waiting for a run to show them (not saved)
