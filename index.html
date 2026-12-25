@@ -491,7 +491,8 @@ const GEMPOOL=Object.keys(GEM);
 for(const j of JOBS)GEM['j_'+j]={n:CLS[j].name+' Materia',job:j,c:'#ff9af0',d:'+1 rank to every '+CLS[j].name+' passive per 2 stars (★1: +1, ★3: +2, ★5: +3) and +5% ability damage per star, when worn by a '+CLS[j].name};
 const MSTAR=[0,0,150,600,1800,4500],MMAST=9000;
 const mLv=g=>g.lv||1,mMul=g=>1+.25*(mLv(g)-1);
-const gemTxtM=g=>{const d=GEM[g.gem],s='★'.repeat(mLv(g))+'☆'.repeat(5-mLv(g));return d.n+' T'+g.tier+' '+s+' ('+(d.job?'job':d.st?d.st.toUpperCase()+'+'+nf(Math.round(d.v*TM(g.tier)*mMul(g))):'+'+(+(d.v*mMul(g)*100).toFixed(1))+TK[d.fx])+')'};
+const jmRank=l=>Math.floor((l+1)/2);
+const gemTxtM=g=>{const d=GEM[g.gem],s='★'.repeat(mLv(g))+'☆'.repeat(5-mLv(g));if(d.job){const r=jmRank(mLv(g));return d.n+' '+s+' ('+CLS[d.job].name+' only: +'+r+' rank'+(r>1?'s':'')+' to equipped passives, +'+5*mLv(g)+'% ability damage)'}return d.n+' T'+g.tier+' '+s+' ('+(d.st?d.st.toUpperCase()+'+'+nf(Math.round(d.v*TM(g.tier)*mMul(g))):'+'+(+(d.v*mMul(g)*100).toFixed(1))+TK[d.fx])+')'};
 const jobMat=j=>({id:S.nid++,gem:'j_'+j,tier:progTier(),lv:1,ap:0});
 function giveAP(n){if(!G)return;for(const m of G.mem)for(const k of SLOTS){const it=m.h.eq[k];if(!it)continue;for(const g of it.sock||[]){if(!g)continue;if(mLv(g)>=5&&g.ap>=MMAST)continue;g.ap=(g.ap||0)+n;
   while(mLv(g)<5&&g.ap>=MSTAR[mLv(g)+1]){g.lv=mLv(g)+1;pop(GEM[g.gem].n+' ★'+g.lv,memX(m),GY-60,GEM[g.gem].c);if(G.mem.includes(m))refreshMem(m)}
@@ -796,7 +797,7 @@ function base(j,L){const c=CLS[j],m=LM(L);return{hp:(c.hp+c.g.hp*L)*m,atk:(c.atk
 const FX0=()=>({free:0,atkP:0,hpP:0,defP:0,magP:0,crit:0,cdr:0,ls:0,gold:0,heal:0,dr:0,evade:0,abil:0});
 function calc(h){const j=h.job,s=base(j,jl(h)-1),fx=FX0();
  for(const k of SLOTS){const it=h.eq[k];if(!it)continue;const pm=plusMul(it);for(const st in it.st)s[st]+=st==='spd'?it.st[st]:it.st[st]*pm;
-  for(const g of it.sock||[])if(g){const d=GEM[g.gem];if(!d)continue;if(d.job){if(d.job===j){fx.jm=(fx.jm||0)+Math.floor((mLv(g)+1)/2);fx.abil+=.05*mLv(g)}}else if(d.st)s[d.st]+=Math.round(d.v*TM(g.tier)*mMul(g));else fx[d.fx]+=d.v*mMul(g)}}
+  for(const g of it.sock||[])if(g){const d=GEM[g.gem];if(!d)continue;if(d.job){if(d.job===j){fx.jm=(fx.jm||0)+jmRank(mLv(g));fx.abil+=.05*mLv(g)}}else if(d.st)s[d.st]+=Math.round(d.v*TM(g.tier)*mMul(g));else fx[d.fx]+=d.v*mMul(g)}}
  const cf=CLS[j].fx;if(cf)for(const k in cf)fx[k]+=cf[k];
  for(const id of eqPas(h)){const q=PSI[id];if(q&&q.k!=='S'&&q.k!=='A')fx[q.k]+=q.v*((h.pr&&h.pr[id])||1)}
  {const au={};for(const x of activeHeroes())for(const id of eqPas(x)){const q=PSI[id];if(q&&q.aura)au[id]=Math.max(au[id]||0,(x.pr&&x.pr[id])||1)}for(const id in au)for(const k in PSI[id].aura)fx[k]+=PSI[id].aura[k]*au[id]}
@@ -1744,11 +1745,12 @@ function townTab(){const k=G?G.towns.indexOf(G.p):-1,tn=G?G.tnames[k]:'Capital',
 let skSel=null,skFor=null;
 let fscope='party',fslot='all',fsort='rar',fpage=1,fpick=-1,fpx=null,fpkFor=null;
 function matPicker(i,stacks){const by={};for(const st of stacks)(by[st.gem]=by[st.gem]||[]).push(st);
+ for(const k in by)if((GEM[k]||{}).job)by[k].sort((a,b)=>b.lv-a.lv||b.tier-a.tier);
  const eff=t=>{const m=/\(([^)]*)\)\s*$/.exec(t);return m?m[1]:''},stars=t=>{const m=/[★☆]+/.exec(t);return m?m[0]:''};
  const types=Object.keys(by).sort((a,b)=>by[b][0].tier-by[a][0].tier||a.localeCompare(b));
  const rows=types.map(k=>{const L=by[k],b=L[0],G0=GEM[k]||{},n=L.reduce((a,x)=>a+x.ids.length,0),t0=gemTxt(b),open=fpx===k;
-  return `<div class="mrow"><button class="mbest" data-mput="${b.ids[0]}"><i style="background:${G0.c||'#fff'}"></i><span><b>${G0.n||k}</b><small>${eff(t0)} · T${b.tier} ${stars(t0)}</small></span><em>${n} owned</em></button>${L.length>1?`<button class="alt mexp" data-mpx="${k}" aria-label="Other tiers">${open?'▴':'▾'}</button>`:''}</div>`
-   +(open?`<div class="mtiers">${L.slice(1).map(st=>{const t=gemTxt(st);return `<button data-mput="${st.ids[0]}">T${st.tier} ${stars(t)} <small>${eff(t)}</small> <em>×${st.ids.length}</em></button>`}).join('')}</div>`:'')}).join('');
+  return `<div class="mrow"><button class="mbest" data-mput="${b.ids[0]}"><i style="background:${G0.c||'#fff'}"></i><span><b>${G0.n||k}</b><small>${eff(t0)} · ${G0.job?'':'T'+b.tier+' '}${stars(t0)}</small></span><em>${n} owned</em></button>${L.length>1?`<button class="alt mexp" data-mpx="${k}" aria-label="Other tiers">${open?'▴':'▾'}</button>`:''}</div>`
+   +(open?`<div class="mtiers">${L.slice(1).map(st=>{const t=gemTxt(st);return `<button data-mput="${st.ids[0]}">${G0.job?'':'T'+st.tier+' '}${stars(t)} <small>${eff(t)}</small> <em>×${st.ids.length}</em></button>`}).join('')}</div>`:'')}).join('');
  return `<div class="mpick"><div class="mph"><b>Socket ${i+1}: pick materia</b><button class="alt" data-mpk="-1">Cancel</button></div><p class="tiny">Tap a type to socket its best copy. ▾ shows lower tiers.</p>${rows}</div>`}
 function forgeTab(){
  const pool=[];
@@ -1770,7 +1772,7 @@ function forgeTab(){
    ${it.jset?regPath(it):''}<div class="enh"><div><b>Enhance ${it.plus?'★'+it.plus:''}</b><small>${(it.plus||0)>=10?'Fully enhanced: +40% stats.':`+4% stats per star, up to ★10. Next: ${Math.round(100*enhOk(it.plus||0))}% chance. A failure costs only the gil.`}</small>${lastEnh?`<small style="color:var(--acc)">${lastEnh}</small>`:''}</div>${(it.plus||0)>=10?'':`<button class="btn" data-en="1" ${S.gold>=enhCost(it)?'':'disabled'}>★${(it.plus||0)+1}<br><small>${nf(enhCost(it))} G</small></button>`}</div>
    ${socks?`<div class="socks">${socks}</div>`:'<p class="hint">No sockets. Rare gear has 1, Legendary 2, Mythic 3: upgrade rarity to add them.</p>'}</div>`}
  const gstk=gemStacks();
- const gemList=gstk.length?`<details class="pouch" data-k="gp"><summary>Materia · ${S.gems.length} in ${gstk.length} stacks · socketed materia earns AP from every kill and gains stars (★5 = double effect); a mastered ★5 materia gives birth to a new one · fuse 3 into one 3 tiers higher, or cut one up a tier for gil</summary><div class="list">${gstk.map(st=>`<div class="it"><div><span style="color:${GEM[st.gem].c}">◆ ${gemTxt(st)}</span> <b style="color:var(--acc)">×${st.ids.length}</b></div><div class="ud"><button data-fz="${st.gem}:${st.tier}:${st.lv}" ${st.ids.length>=3?'':'disabled'}>Fuse 3</button><button class="alt" data-fza="${st.gem}:${st.tier}:${st.lv}" ${st.ids.length>=3?'':'disabled'}>All</button><button class="alt" data-gc="${st.gem}:${st.tier}:${st.lv}" ${S.gold>=gemCut(st.tier)?'':'disabled'}>Cut +1 · ${nf(gemCut(st.tier))}G</button></div></div>`).join('')}</div></details>`:'';
+ const gemList=gstk.length?`<details class="pouch" data-k="gp"><summary>Materia · ${S.gems.length} in ${gstk.length} stacks · socketed materia earns AP from every kill and gains stars (★5 = double effect); a mastered ★5 materia gives birth to a new one · fuse 3 into one 3 tiers higher, or cut one up a tier for gil</summary><div class="list">${gstk.map(st=>`<div class="it"><div><span style="color:${GEM[st.gem].c}">◆ ${gemTxt(st)}</span> <b style="color:var(--acc)">×${st.ids.length}</b></div>${GEM[st.gem].job?'<div class="ud"><small class="hint">Gains stars from kills while worn</small>':`<div class="ud"><button data-fz="${st.gem}:${st.tier}:${st.lv}" ${st.ids.length>=3&&st.tier+3<=gemCap()?'':'disabled'}>Fuse 3</button><button class="alt" data-fza="${st.gem}:${st.tier}:${st.lv}" ${st.ids.length>=3&&st.tier+3<=gemCap()?'':'disabled'}>All</button><button class="alt" data-gc="${st.gem}:${st.tier}:${st.lv}" ${S.gold>=gemCut(st.tier)&&st.tier<gemCap()?'':'disabled'}>Cut +1 · ${nf(gemCut(st.tier))}G</button>`}</div></div>`).join('')}</div></details>`:'';
  const seg=(v,cur,attr,lab)=>`<button data-${attr}="${v}" class="${cur===v?'on':''}">${lab}</button>`;
  const tile=([it,o])=>`<button class="ft ${fsel===it.id?'sel':''}" data-fs="${it.id}" style="--rc:${RAR[it.rar].c}"><b>${iname(it)}</b><small>T${it.tier} · ${it.slot==='acc'?'acc':it.slot}${sockN(it)?' · '+it.sock.map(g=>g?'◆':'◇').join(''):''}${it.ab?' · ✦':''}${it.rule?' ⚑':''}${it.kf?(it.kf.k==='kill'?' ⚔':' 🛡'):''}${it.relic?' · Relic':''}</small><small class="own">${o?esc(o):'Bag'}</small></button>`;
  return `<div class="pow">Shards <b style="color:#9fd0ff">${nf(S.shards)} ◈</b> · salvage gear in the Town tab for more.</div>
@@ -2094,7 +2096,7 @@ function mogHandlers(O,on){
  on('[data-en]',b=>{const f=findItem(fsel);if(!f)return;const it=f.it,c=enhCost(it);if(S.gold<c||(it.plus||0)>=10)return;S.gold-=c;
   if(Math.random()<enhOk(it.plus||0)){it.plus=(it.plus||0)+1;sfx('lvl');lastEnh='Success! '+iname(it)}else{sfx('lose');lastEnh='The enhancement failed. The item is unharmed.'}if(f.h)fillAbilities(f.h);save();draw()});
  on('[data-lk]',b=>{const k=b.dataset.lk;flock.has(k)?flock.delete(k):flock.add(k);draw()});
- on('[data-gc]',b=>{const [g,t,l]=b.dataset.gc.split(':'),c=gemCut(+t),x=S.gems.find(q=>q.gem===g&&q.tier===+t&&(q.lv||1)===+l);if(!x||S.gold<c||x.tier>=gemCap())return;S.gold-=c;x.tier++;save();sfx('magic');draw()});
+ on('[data-gc]',b=>{const [g,t,l]=b.dataset.gc.split(':'),c=gemCut(+t),x=S.gems.find(q=>q.gem===g&&q.tier===+t&&(q.lv||1)===+l);if(!x||GEM[g].job||S.gold<c||x.tier>=gemCap())return;S.gold-=c;x.tier++;save();sfx('magic');draw()});
  if($('hbuy'))$('hbuy').onclick=()=>{const c=hourCost();if(S.gold<c||S.dynBuy)return;S.gold-=c;S.dynBuy=1;save();draw()};
  on('[data-sb]',b=>{const c=sealCost();if(S.gold<c)return;S.gold-=c;S.sky.pop[b.dataset.sb]++;dailyN(S,'gbuy').n++;save();sfx('coin');draw()});
  on('[data-kb]',b=>{const i=+b.dataset.kb,c=keyCost(i);if(S.gold<c)return;S.gold-=c;S.sea.key[i]++;dailyN(S,'kbuy').n++;save();sfx('coin');draw()});
@@ -2658,7 +2660,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
   else if(k==='up'&&it.rar<3){const n=mkItem(it.type,it.tier,it.rar+1);it.rar++;it.st=n.st;it.name=n.name;while(it.sock.length<[0,0,1,2,3][it.rar])it.sock.push(null);if(!it.ab&&n.ab)it.ab=n.ab;if(!it.rule&&n.rule)it.rule=n.rule}
   else if(k==='ab'&&it.rar>=2&&!(it.ev==='sky'||it.ab==='e_virtue')){let a;do a=rollGab(it.rar);while(a===it.ab&&GAB.length>1);it.ab=a}
   if(f.h)fillAbilities(f.h);save();sfx('magic');draw()});
- const fuse=(key,all)=>{const [g,t,l]=key.split(':');let n=0;if(+t+3>gemCap())return;for(;;){const pool=S.gems.filter(x=>x.gem===g&&x.tier===+t&&(x.lv||1)===+(l||1)).slice(0,3),ids=pool.map(x=>x.id);if(ids.length<3)break;S.gems=S.gems.filter(x=>!ids.includes(x.id));S.gems.push({id:S.nid++,gem:g,tier:+t+3,lv:+(l||1),ap:Math.max(...pool.map(x=>x.ap||0))});n++;if(!all)break}if(n){save();sfx('magic');draw()}};
+ const fuse=(key,all)=>{const [g,t,l]=key.split(':');let n=0;if(GEM[g].job||+t+3>gemCap())return;for(;;){const pool=S.gems.filter(x=>x.gem===g&&x.tier===+t&&(x.lv||1)===+(l||1)).slice(0,3),ids=pool.map(x=>x.id);if(ids.length<3)break;S.gems=S.gems.filter(x=>!ids.includes(x.id));S.gems.push({id:S.nid++,gem:g,tier:+t+3,lv:+(l||1),ap:Math.max(...pool.map(x=>x.ap||0))});n++;if(!all)break}if(n){save();sfx('magic');draw()}};
  on('[data-fz]',b=>fuse(b.dataset.fz,false));on('[data-fza]',b=>fuse(b.dataset.fza,true));
  on('[data-in]',b=>{const f=findItem(fsel);if(!f)return;const [i,gid]=b.dataset.in.split(':').map(Number),gi=S.gems.findIndex(g=>g.id===gid);if(gi<0||f.it.sock[i])return;f.it.sock[i]=S.gems.splice(gi,1)[0];save();sfx('loot');draw()});
  mogHandlers(O,on);paintStyle(O);
