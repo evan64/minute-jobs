@@ -1847,12 +1847,21 @@ function forgeRelic(j){const st=S.relic[j]||0,nx=st+1,R0=RELIC_STEP[nx];if(!R0)r
 function bestTier(){let t=0;const see=it=>{if(it&&!it.relic&&it.tier>t)t=it.tier};S.bag.forEach(see);(S.vault||[]).forEach(see);for(const h of S.roster)for(const k of SLOTS)see(h.eq[k]);return t}
 const relicT=()=>Math.max(progTier(),bestTier())+2;
 function temper(it){const j=it.relic,n=mkItem(it.type,relicT(),4),m=RELIC_STEP[S.relic[j]||1].mul;it.tier=relicT();it.st={};for(const k in n.st)it.st[k]=k==='spd'?n.st[k]:Math.round(n.st[k]*m);it.ab='sig_'+j;it.name=RELIC_STEP[S.relic[j]||1].nm+RELIC_N[j]}
+/* Tower milestones: every 10th floor pays once (S.tower.paid = highest floor claimed). Floors beaten before this existed pay too. */
+const twTier=b=>Math.max(1,Math.min(S.cleared,NST-1)+1+S.cycle*NST,Math.floor(fD(b))+1),twDue=()=>Math.max(0,Math.floor((S.tower.best||0)/10)-Math.floor((S.tower.paid||0)/10));
+function twNext(){const b=S.tower.best||0,t=twTier(b);let f=Math.floor(b/10)*10+10;if(twTier(f)>t)return `Clear floor ${f}: loot tier <span style="color:#8fff8f">${t} to ${twTier(f)}</span> for shops, bounties and materia.`;
+ while(twTier(f)<=t&&f<b+2000)f+=10;return `Your loot tier is ${t}. The tower starts raising it at floor ${f}.`}
+function twClaim(){const due=twDue();if(!due)return;const jobs=activeHeroes().map(h=>h.job),got={};let sh=0,my=0;
+ for(let i=0;i<due;i++){const f=(Math.floor((S.tower.paid||0)/10)+1)*10,g=jobMat(pick(jobs.length?jobs:JOBS));S.gems.push(g);got[GEM[g.gem].n]=(got[GEM[g.gem].n]||0)+1;sh+=20+f;
+  if(f%50===0){const it=mkItem(pick(Object.keys(IT)),progTier()+2,4);it.name="Warden's "+it.name;S.bag.push(it);my++}S.tower.paid=f}
+ S.shards+=sh;twMsg='Claimed: '+Object.entries(got).map(([n,c])=>n+(c>1?' x'+c:'')).join(', ')+', '+nf(sh)+' shards'+(my?', '+my+' Mythic item'+(my>1?'s':''):'')+'.';save();sfx('loot');draw()}
+let twMsg='';
 function towerCard(){if(S.cleared<10)return `<div class="pow" style="opacity:.6">The Endless Tower opens after you defeat the 10th boss.</div>`;
  const cps=[];for(let c=0;c<=S.tower.ckpt;c+=10)cps.push(c);const at=Math.min(S.tower.at,S.tower.ckpt),r=S.runs.tower;
- return `<div class="tw"><div><b>ENDLESS TOWER</b><small>Best floor ${S.tower.best} · climbing from floor ${at+1}${r&&r.c===at?' (in progress)':''}</small><small>This week: <span style="color:#ff9af0">${WMOD.n}</span> — ${WMOD.d}</small><small>Floor guardians drop gear 2 tiers above the floor. Mythic gear can drop from floor 50.</small></div>
+ return `<div class="tw"><div><b>ENDLESS TOWER</b><small>Best floor ${S.tower.best} · climbing from floor ${at+1}${r&&r.c===at?' (in progress)':''}</small><small>This week: <span style="color:#ff9af0">${WMOD.n}</span> — ${WMOD.d}</small><small>${twNext()}</small><small>Every 10 floors, once: a job materia for your party and shards. Every 50: a Mythic too.</small>${twDue()?`<button class="btn go" id="twclaim">Claim ${twDue()} floor reward${twDue()>1?'s':''}</button>`:''}${twMsg?`<small style="color:#8fff8f">${twMsg}</small>`:''}<small>Guardians drop gear 2 tiers above their floor. Mythics can drop from floor 50. Double JP.</small></div>
   <div class="row2 tight">${cps.slice(-6).map(c=>`<button class="btn ${c===at?'':'alt'}" data-tw="${c}">F${c+1}</button>`).join('')}<button class="btn" id="tower">CLIMB ▶</button></div></div>`}
 function towerResults(top){const O=$('ov');O.hidden=false;
- O.innerHTML=`<div class="pn res"><h1>FLOOR ${top} CLEARED</h1><p>The Warden falls. Checkpoint saved at floor ${top}.</p><p>Best: floor ${S.tower.best}</p>
+ O.innerHTML=`<div class="pn res"><h1>FLOOR ${top} CLEARED</h1><p>The Warden falls. Checkpoint saved at floor ${top}.</p><p>Best: floor ${S.tower.best}</p>${twDue()?`<p style="color:#8fff8f">Floor reward ready. Claim it on the tower page.</p>`:''}<p>${twNext()}</p>
  <div class="row"><button id="rm">WORLD MAP</button><button class="go" id="rn2">CLIMB ON ▶</button></div></div>`;
  $('rm').onclick=toWorld;$('rn2').onclick=()=>startRun('tower');$('rn2').focus()}
 /* ---------- Relics tab, Dynamis card and results ---------- */
@@ -2605,7 +2614,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  if($('hardb'))$('hardb').onclick=()=>{S.hard=S.hard?0:1;save();draw()};
  if($('lvsync'))$('lvsync').onclick=()=>{S.lvSync=S.lvSync===0?1:0;save();draw()};
  if($('restart'))$('restart').onclick=()=>{delete S.runs[Math.min(S.stage,S.cleared,NST-1)];save();draw()};
- if($('tower'))$('tower').onclick=()=>startRun('tower');
+ if($('tower'))$('tower').onclick=()=>startRun('tower');if($('twclaim'))$('twclaim').onclick=twClaim;
  if($('sky'))$('sky').onclick=()=>{lastClaim=null;startRun('sky')};if($('sea'))$('sea').onclick=()=>{lastClaim=null;startRun('sea')};
  on('[data-sj]',b=>{S.sea.at=+b.dataset.sj;save();draw()});
  on('[data-bc]',b=>{const id=b.dataset.bc,x=S.bnt[id[0]][+id.slice(1)];claimB(x);draw();O.scrollTop=0});
