@@ -2046,7 +2046,7 @@ function alertsHtml(){const a=[];if(dynOpen()){hnmTick();for(const h of HNM){con
  return a.length?`<div class="alerts">${a.map(([t,g])=>`<button data-go="${g}">● ${t}</button>`).join('')}</div>`:''}
 function lifeTab(){if(!MODT.length)return '<p class="hint">Nothing here yet.</p>';if(!MODT.some(q=>q.id===lifeSub))lifeSub=MODT[0].id;const t=MODT.find(q=>q.id===lifeSub);let b='';try{b=t.html()}catch(e){console.error('mod tab',e);b='<p class="hint">This page hit an error.</p>'}
  return `<div class="lifeseg">${MODT.map(q=>`<button data-lt="${q.id}" class="${q.id===lifeSub?'on':''}">${q.label}</button>`).join('')}</div><div class="lifepg">${b}</div>`}
-function moreTab(){return `<div class="seg3"><button data-ms="camp" class="${moreSub==='camp'?'on':''}">CAMP</button><button data-ms="style" class="${moreSub==='style'?'on':''}">STYLE</button><button data-ms="log" class="${moreSub==='log'?'on':''}">BESTIARY</button></div>${moreSub==='log'?logTab():moreSub==='style'?`<div class="it" style="margin-bottom:8px"><div>Boss battle view <small>Swirl into a big front-on boss screen when a boss fight starts.</small></div><button data-bvt="1" class="${S.bview===0?'alt':''}">${S.bview===0?'OFF':'ON'}</button></div><div class="it" style="margin-bottom:8px"><div>Hero sprites <small>Detailed: bigger animated heroes with their own attack moves. Classic: the original small sprites.</small></div><button data-lpt="1" class="${S.lpc===0?'alt':''}">${S.lpc===0?'CLASSIC':'DETAILED'}</button></div><div class="it" style="margin-bottom:8px"><div>Menu style <small>FF blue windows, or the original brown pixel frames.</small></div><button data-uit="1" class="${S.ui==='brown'?'alt':''}">${S.ui==='brown'?'BROWN':'FF BLUE'}</button></div><div class="it" style="margin-bottom:8px"><div>Save backup <small>Download your save as a file to keep, move to another device, or send for balance checks. Loading a file replaces this save.</small></div><div class="ud"><button data-svx="dl">SAVE FILE</button><button data-svx="cp">COPY</button><button data-svx="ld" class="alt">LOAD</button></div></div><input type="file" id="svin" accept=".json,.txt,application/json,text/plain" hidden>`+styleTab():campTab()}`}
+function moreTab(){return `<div class="seg3" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button data-ms="camp" class="${moreSub==='camp'?'on':''}">CAMP</button><button data-ms="style" class="${moreSub==='style'?'on':''}">STYLE</button><button data-ms="log" class="${moreSub==='log'?'on':''}">BESTIARY</button><button data-ms="dev" class="${moreSub==='dev'?'on':''}">DEV</button></div>${moreSub==='dev'?(window.MJ_DEV?MJ_DEV.html():''):moreSub==='log'?logTab():moreSub==='style'?`<div class="it" style="margin-bottom:8px"><div>Boss battle view <small>Swirl into a big front-on boss screen when a boss fight starts.</small></div><button data-bvt="1" class="${S.bview===0?'alt':''}">${S.bview===0?'OFF':'ON'}</button></div><div class="it" style="margin-bottom:8px"><div>Hero sprites <small>Detailed: bigger animated heroes with their own attack moves. Classic: the original small sprites.</small></div><button data-lpt="1" class="${S.lpc===0?'alt':''}">${S.lpc===0?'CLASSIC':'DETAILED'}</button></div><div class="it" style="margin-bottom:8px"><div>Menu style <small>FF blue windows, or the original brown pixel frames.</small></div><button data-uit="1" class="${S.ui==='brown'?'alt':''}">${S.ui==='brown'?'BROWN':'FF BLUE'}</button></div><div class="it" style="margin-bottom:8px"><div>Save backup <small>Download your save as a file to keep, move to another device, or send for balance checks. Loading a file replaces this save.</small></div><div class="ud"><button data-svx="dl">SAVE FILE</button><button data-svx="cp">COPY</button><button data-svx="ld" class="alt">LOAD</button></div></div><input type="file" id="svin" accept=".json,.txt,application/json,text/plain" hidden>`+styleTab():campTab()}`}
 function forgeHub(){return `<div class="seg3 two"><button data-fh="bench" class="${forgeSub==='bench'?'on':''}">WORKBENCH</button><button data-fh="relics" class="${forgeSub==='relics'?'on':''}">RELICS</button></div>${forgeSub==='relics'?relicsTab():forgeTab()}`}
 /* ---------- gil sinks ---------- */
 const bagMax=()=>99+20*(S.mog.bag||0),vaultMax=()=>30*(S.mog.vault||0);
@@ -2588,7 +2588,7 @@ function draw(){const O=$('ov'),y=O.scrollTop,sx=O.querySelector('.strip')?O.que
  on('[data-ev]',b=>{evSub=b.dataset.ev||null;lastClaim=null;O.scrollTop=0;draw();O.scrollTop=0});
  on('[data-go]',b=>{const [t,sb]=b.dataset.go.split(':');tab=t;if(t==='events')evSub=sb||null;if(t==='more')moreSub=sb||'camp';O.scrollTop=0;draw();O.scrollTop=0});
  on('[data-lt]',b=>{lifeSub=b.dataset.lt;O.scrollTop=0;draw()});if(tab==='life'){const t=MODT.find(q=>q.id===lifeSub);if(t&&t.bind)try{t.bind(O)}catch(e){console.error('mod tab',e)}}
- on('[data-ms]',b=>{moreSub=b.dataset.ms;draw()});on('[data-bvt]',()=>{S.bview=S.bview===0?1:0;save();draw()});on('[data-lpt]',()=>{S.lpc=S.lpc===0?1:0;save();draw()});on('[data-uit]',()=>{S.ui=S.ui==='brown'?'ff':'brown';applyUi();save();draw()});
+ on('[data-ms]',b=>{moreSub=b.dataset.ms;draw()});if(tab==='more'&&moreSub==='dev'&&window.MJ_DEV)MJ_DEV.bind();on('[data-bvt]',()=>{S.bview=S.bview===0?1:0;save();draw()});on('[data-lpt]',()=>{S.lpc=S.lpc===0?1:0;save();draw()});on('[data-uit]',()=>{S.ui=S.ui==='brown'?'ff':'brown';applyUi();save();draw()});
  on('[data-svx]',b=>{const k=b.dataset.svx;save();const txt=JSON.stringify(S);
   if(k==='dl'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='minute-jobs-save-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
   else if(k==='cp'){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>showMsg('SAVE COPIED','Your save is on the clipboard ('+Math.round(txt.length/1024)+' KB). Paste it into a text file or message.','OK',()=>{$('ov').hidden=false;draw()}),()=>showMsg('COPY FAILED','This browser blocked the clipboard. Use SAVE FILE instead.','OK',()=>{$('ov').hidden=false;draw()}))}
@@ -4126,6 +4126,41 @@ modOn('win',()=>{
  G.rl=Object.assign({hard:{c:'ms',t:esc(msg),n:0}},G.rl||{}); // first line of the results
 });
 modOn('render',()=>{if(!G||!G.hard||G.bnr)return;txt('HARD',W-14,14,'#ff7a85',5)});
+}
+
+/* ===== module: devbox.js ===== */
+{
+/* MORE > DEV: send an idea to Claude and read the replies.
+   The password is never checked or stored here in the public code. The page sends a SHA-256 proof made from it,
+   and Claude checks that proof when reading the private inbox. Replies come from carl.json next to index.html. */
+const DB_URL='https://docs.google.com/forms/d/e/1FAIpQLSf_UOHReeph6-dbdKRNud_B5zcQZ5aKdZf2rBf_GYuN6dM1Qg/formResponse',
+ DB_F={idea:'entry.1615866891',proof:'entry.1881675832',ref:'entry.1588074955'},DB_K='minutejobs-dev';
+let dbL={pw:'',sent:[]},dbR=null,dbMsg='',dbDraft='',dbBusy=false,dbAt=0;
+try{dbL=Object.assign(dbL,JSON.parse(localStorage.getItem(DB_K)||'{}'))}catch(e){}
+const dbSave=()=>{try{localStorage.setItem(DB_K,JSON.stringify(dbL))}catch(e){}};
+const dbHash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t.normalize('NFC'))))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const dbLoad=()=>{if(!location.protocol.startsWith('http')||Date.now()-dbAt<30e3)return;dbAt=Date.now();fetch('carl.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.msgs)){dbR=j;if(tab==='more'&&moreSub==='dev'&&!$('ov').hidden&&!(document.activeElement&&/dbidea|dbpw/.test(document.activeElement.id)))draw()}}).catch(()=>{})};
+const DB_S={live:['LIVE','#8fff8f'],building:['BUILDING','#ffe080'],question:['QUESTION','#9fd0ff'],no:['NOT DONE','#ff9a9a'],reply:['REPLY','#9fd0ff']};
+const dbSend=async()=>{const idea=dbDraft.trim(),pw=dbL.pw;if(dbBusy)return;
+ if(idea.length<5||!pw){dbMsg=!pw?'Type the password first.':'Type your idea first.';draw();return}
+ dbBusy=true;dbMsg='Sending...';draw();
+ try{const ref=Date.now().toString(36)+Math.random().toString(36).slice(2,6),proof=await dbHash(pw+'|'+ref+'|'+idea.replace(/\s+/g,''));
+  const b=new URLSearchParams();b.set(DB_F.idea,idea);b.set(DB_F.proof,proof);b.set(DB_F.ref,ref);
+  await fetch(DB_URL,{method:'POST',mode:'no-cors',body:b});
+  dbL.sent.unshift({ref,idea:idea.slice(0,300),t:Date.now()});dbL.sent=dbL.sent.slice(0,20);dbSave();dbDraft='';dbMsg='Sent! Claude checks about once an hour. A wrong password gets no reply.'}
+ catch(e){dbMsg='Could not send. Check your connection, and use the game on its website.'}
+ dbBusy=false;draw()};
+window.MJ_DEV={html(){dbLoad();const R=(dbR&&dbR.msgs)||[],done=new Set(R.map(m=>m.ref)),wait=dbL.sent.filter(m=>!done.has(m.ref));
+ const card=(q,st,rep)=>{const s=DB_S[st]||['WAITING','#c0c8e0'];return `<div class="wb" style="margin-top:8px"><b style="display:block;color:${s[1]};margin-bottom:6px">${s[0]}</b><small style="display:block;color:var(--mut);line-height:1.6">${esc(String(q||'').slice(0,300))}</small>${rep?`<p style="margin:8px 0 0;font-size:9px;line-height:1.7;white-space:pre-wrap">${esc(String(rep).slice(0,1200))}</p>`:''}</div>`};
+ const inp='width:100%;box-sizing:border-box;font:inherit;font-size:16px;background:#0a0f2e;color:#fff;border:2px solid #dfe6ff;border-radius:8px;padding:10px;margin-bottom:8px';
+ return `<h2>Dev menu</h2><p class="hint">Send Claude an idea or a bug. It builds it, tests it and replies here. Replies are public.</p>
+ <textarea id="dbidea" rows="5" maxlength="2000" aria-label="Your idea" placeholder="Your idea..." style="${inp};resize:vertical">${esc(dbDraft)}</textarea>
+ <input id="dbpw" type="password" autocomplete="off" aria-label="Password" placeholder="Password" value="${esc(dbL.pw).replace(/"/g,'&quot;')}" style="${inp}">
+ <button class="big" id="dbgo" ${dbBusy?'disabled':''}>${dbBusy?'SENDING':'SEND'}</button>${dbMsg?`<p class="hint" role="status">${esc(dbMsg)}</p>`:''}
+ ${wait.map(m=>card(m.idea,'wait','')).join('')}${R.slice(0,30).map(m=>card(m.idea,m.status,m.reply)).join('')}`},
+ bind(){const a=$('dbidea'),p=$('dbpw'),g=$('dbgo');if(!a)return;
+ for(const e of [a,p])for(const k of ['keydown','keyup','keypress'])e.addEventListener(k,v=>v.stopPropagation());
+ a.oninput=()=>{dbDraft=a.value};p.oninput=()=>{dbL.pw=p.value;dbSave()};g.onclick=dbSend}};
 }
 
 
