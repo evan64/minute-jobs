@@ -6,7 +6,7 @@ Browser FFXI-themed remake of MinuteQuest, played daily on phones by a few frien
 - `dev/build.py`: builds. `dev/check.py`: the release gate. It writes `index.html` only when everything passes. Screenshots land in `/tmp/mjcheck/`.
 - `dev/sim.js`: `mkProfile({...})` builds a test party and `bsim(run,secs)` plays a run in a `--test` build (paste into `__T`).
 - `dev/proof.py`: checks an inbox row. `carl.json`: replies shown in MORE > DEV, newest first.
-- `dev/readsave.py`: rebuilds the save sent with an idea (packed, in 7000 character pieces, because Google Forms silently drops very long answers). Saves are private: never commit one or quote it in `carl.json`.
+- `dev/readsave.py`: rebuilds the save sent with an idea (packed, in 7000 character pieces, because Google Forms silently drops very long answers). Read all pieces with one get_values call, then run it without SHEET files if the result was shown inline; never copy pieces by hand. Saves are private: never commit one or quote it in `carl.json`.
 - core.html has a few huge sprite-data lines. Search with `grep -n -o '.\{80\}word.\{80\}'` or cut lines, never print it whole.
 
 ## Never break these
