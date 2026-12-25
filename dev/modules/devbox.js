@@ -10,9 +10,13 @@ const dbSave=()=>{try{localStorage.setItem(DB_K,JSON.stringify(dbL))}catch(e){}}
 const dbHash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t.normalize('NFC'))))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const dbLoad=()=>{if(!location.protocol.startsWith('http')||Date.now()-dbAt<30e3)return;dbAt=Date.now();fetch('carl.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.msgs)){dbR=j;if(tab==='more'&&moreSub==='dev'&&!$('ov').hidden&&!(document.activeElement&&/dbidea|dbpw/.test(document.activeElement.id)))draw()}}).catch(()=>{})};
 /* A copy of the save goes along with each idea as extra inbox rows (ref.save1of2 ...), so Claude can look at the real party.
-   Plain ASCII JSON in pieces that fit one sheet cell, never cut next to a space because the form may trim it. */
-const dbParts=()=>{save();const t=JSON.stringify(S).replace(/[^ -~]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')),o=[];
- for(let i=0;i<t.length;){let e=Math.min(t.length,i+40000);while(e<t.length&&(t[e]===' '||t[e-1]===' '))e--;o.push(t.slice(i,e));i=e}return o};
+   Google Forms silently drops very long answers (40000 characters never arrived, 7300 did), so the save is zlib-packed
+   to base64url and cut into 7000 character pieces. Old browsers without CompressionStream send plain ASCII JSON,
+   never cut next to a space because the form may trim it. */
+const dbParts=async()=>{save();let t=JSON.stringify(S).replace(/[^ -~]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));const o=[];
+ try{const z=new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  let b='';for(const c of z)b+=String.fromCharCode(c);t=btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){}
+ for(let i=0;i<t.length;){let e=Math.min(t.length,i+7000);while(e<t.length&&(t[e]===' '||t[e-1]===' '))e--;o.push(t.slice(i,e));i=e}return o};
 const dbPost=async(ref,text,pw)=>{const b=new URLSearchParams();b.set(DB_F.idea,text);b.set(DB_F.proof,await dbHash(pw+'|'+ref+'|'+text.replace(/\s+/g,'')));b.set(DB_F.ref,ref);
  await fetch(DB_URL,{method:'POST',mode:'no-cors',body:b})};
 const DB_S={live:['LIVE','#8fff8f'],building:['BUILDING','#ffe080'],question:['QUESTION','#9fd0ff'],no:['NOT DONE','#ff9a9a'],reply:['REPLY','#9fd0ff']};
@@ -21,9 +25,9 @@ const dbSend=async()=>{const idea=dbDraft.trim(),pw=dbL.pw;if(dbBusy)return;
  dbBusy=true;dbMsg='Sending...';draw();
  try{const ref=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   // save first, so the idea never arrives without it; a save problem must not block the idea
-  try{const P=dbParts();for(let i=0;i<P.length;i++)await dbPost(ref+'.save'+(i+1)+'of'+P.length,P[i],pw)}catch(e){console.warn('save copy not sent',e)}
+  let sv=false;try{const P=await dbParts();for(let i=0;i<P.length;i++)await dbPost(ref+'.save'+(i+1)+'of'+P.length,P[i],pw);sv=true}catch(e){console.warn('save copy not sent',e)}
   await dbPost(ref,idea,pw);
-  dbL.sent.unshift({ref,idea:idea.slice(0,300),t:Date.now()});dbL.sent=dbL.sent.slice(0,20);dbSave();dbDraft='';dbMsg='Sent! Claude checks about once an hour. A wrong password gets no reply.'}
+  dbL.sent.unshift({ref,idea:idea.slice(0,300),t:Date.now()});dbL.sent=dbL.sent.slice(0,20);dbSave();dbDraft='';dbMsg=(sv?'Sent with your save!':'Sent, but without your save.')+' Claude checks about once an hour. A wrong password gets no reply.'}
  catch(e){dbMsg='Could not send. Check your connection, and use the game on its website.'}
  dbBusy=false;draw()};
 window.MJ_DEV={html(){dbLoad();const R=(dbR&&dbR.msgs)||[],done=new Set(R.map(m=>m.ref)),wait=dbL.sent.filter(m=>!done.has(m.ref));

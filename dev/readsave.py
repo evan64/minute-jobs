@@ -2,7 +2,7 @@
 """Rebuild the save sent with an idea.
 usage: MJ_PW=password python3 dev/readsave.py REF OUT.json SHEET.json [SHEET2.json ...]
 Each SHEET file is a Google Sheets get_values result with rows [Timestamp, Idea, Pass, Ref]. Keep OUT outside the repo."""
-import sys,json,re,os,subprocess
+import sys,json,re,os,subprocess,base64,zlib
 ref,out,files=sys.argv[1],sys.argv[2],sys.argv[3:];P={};n=0
 proof=os.path.join(os.path.dirname(os.path.abspath(__file__)),'proof.py')
 for f in files:
@@ -15,5 +15,9 @@ for f in files:
         if subprocess.run([sys.executable,proof],input=q,text=True,capture_output=True).stdout.strip()!='OK':print('BAD proof, skipped',r[3]);continue
         P[int(m[1])]=r[1];n=int(m[2])
 if not n or sorted(P)!=list(range(1,n+1)):sys.exit(f'save incomplete: have {sorted(P)} of {n}')
-s=json.loads(''.join(P[i] for i in range(1,n+1)))
+t=''.join(P[i] for i in range(1,n+1))
+if not t.startswith('{'):  # packed: base64url of zlib
+    z=zlib.decompressobj();t=z.decompress(base64.urlsafe_b64decode(t+'='*(-len(t)%4)),20_000_000)
+    if not z.eof:sys.exit('packed save is cut off or too big')
+s=json.loads(t)
 json.dump(s,open(out,'w'));print('OK',len(s['roster']),'heroes, cleared',s['cleared'],'->',out)
