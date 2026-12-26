@@ -744,13 +744,13 @@ const fixKey=it=>it.jset?'reg:'+it.jset+':'+it.slot:it.ev==='sea'?'aby:'+it.slot
 let EVB=1;
 /* Hard Mode: foes get at least enough HP for this party's damage and hit hard enough for this party's toughness.
    Only foe HP and attack change. Foe level (and so gear tier, gold, XP) stays the content's own, so gear can't snowball. */
-const HM_HP=1.1,HM_HIT=1.15;let HM=null;
+const HM_HP=1.1,HM_HIT=1.15,HM_AMAX=2;let HM=null;
 /* per line-up tuning learned from results: h = foe HP, a = foe attack */
 const hmJobs=()=>activeHeroes().map(h=>h.job).sort().join(),hmKey=si=>(typeof si==='number'?'st':si)+':'+hmJobs(),hmK=si=>{const T=S.hardK||{};return T[hmKey(si)]||typeof si!=='number'&&T['ev:'+hmJobs()]||{h:1,a:1}};
 const hmTough=a=>a.length/a.reduce((q,s)=>q+1/Math.max(1,s.hp*(20+s.def)/20),0);
 function hardCalc(si){if(!S.hard||si==='tower'||si==='maat')return null;const hs=activeHeroes();if(!hs.length)return null;
  const K=hmK(si),P=power(),L=powLv(),w=expStats('warrior',L),c=hmTough(BASE.map(j=>expStats(j,L)))/hmTough([w]);
- return{P,L,key:hmKey(si),r:P*ratio(L)*HM_HP*K.h,hit:.09*hmTough(hs.map(h=>calc(h)))/c*HM_HIT*K.a}}
+ return{P,L,key:hmKey(si),r:P*ratio(L)*HM_HP*K.h,hit:.09*hmTough(hs.map(h=>calc(h)))/c*HM_HIT*Math.min(HM_AMAX,K.a)}}
 function hardRescale(){if(!G||!G.hard)return;const n=hardCalc(G.si),o=G.hard;if(!n)return;const a=n.r/o.r,b=n.hit/o.hit;if(a<=1.02&&b<=1.02)return;
  const r=o.r*Math.max(1,a),hit=o.hit*Math.max(1,b);
  for(const f of G.ents)if(f.type==='foe'&&f.hn){const A=Math.max(r,f.hn[0])/Math.max(o.r,f.hn[0]),B=Math.max(hit,f.hn[1])/Math.max(o.hit,f.hn[1]),h=f.hp/f.max,up=q=>{q.max=Math.round(q.max*A);q.atk=Math.round(q.atk*B)};
@@ -1430,7 +1430,9 @@ function bossKit(f){if(f.kit)return f.kit;const ks=Object.keys(BMV).filter(k=>k!
 function bossMove(f,a){if(f.charge){f.charge=0;const M=BMV.meteor;ban(M.n,M.c);sfx('boom');M.go(f,a);return true}
  const cad=f.eng>ENRAGE[2]?2:3;if(f.hits%cad)return false;const kit=bossKit(f),k=kit[(f.mi=(f.mi||0)+1)%kit.length],M=BMV[k];
  ban(M.n,M.c);sfx(k==='quake'||k==='meteor'||k==='crush'?'boom':'slash');M.go(f,a);return true}
-function enemyStrike(f){f.swing=.15;f.hits++;let a=f.atk*(ruleOn('greed')?1.25:1);
+/* one enemy attack, all its hits together, takes at most 80% of a hero's max HP (see dmgMember) */
+let STKF=null;function enemyStrike(f){for(const m of G.mem)m.sd=0;STKF=f;try{strikeNow(f)}finally{STKF=null}}
+function strikeNow(f){f.swing=.15;f.hits++;let a=f.atk*(ruleOn('greed')?1.25:1);
  if(f.kind&&f.eng>ENRAGE[f.kind])a*=2.5+(f.eng-ENRAGE[f.kind])*.35;
  if(f.roar>0){f.roar--;a*=1.6}
  if(f.kind===2&&bossMove(f,a))return;
@@ -1458,6 +1460,7 @@ function wmHtml(h){const M=wmS(h,h.job),n=wmSlots(h,h.job),sl=[];for(let i=0;i<n
  <p class="hint">Gear abilities earn mastery on kills while worn (elites ×3, bosses ×10). When full, this job keeps the ability for good. Weapon skills still need that weapon type. Relic moves can't be mastered.</p>
  ${slots}${learned?`<div class="picks">${learned}</div>`:''}${prog?`<div class="lab">Learning</div>${prog}`:''}`}
 /* endgame hit smoothing: big hits grow slowly past 40% max HP; within 8 levels of the party's power one hit never takes more than 80% */
+const OVERLV=8;
 function plvG(){if(G._plvT==null||G.t-G._plvT>10){G._plv=powLv();G._plvT=G.t}return G._plv}
 function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass')a*=1.5;a=modMul('taken',a,m,f);
  const ev=m.fx.evade+(m.job==='ninja'?.15:0)+(G.buf.evade>0?.5:0);if(Math.random()<ev){popW('Miss',memX(m),GY-40,'#9fd0ff');if(pr(m,'p_ncr'))addStk(m,'p_ncr',5);if(pr(m,'p_dfd')){G.healBy=m;for(const q of alive())healOne(q,q.s.hp*.01*pr(m,'p_dfd'),true);G.healBy=null}return}
@@ -1473,7 +1476,9 @@ function dmgMember(m,a,f){if(!m||m.ko||G.state!=='play')return;if(G.mod==='glass
   if(f&&r('p_bhp')&&f.kind)d*=1-.04*r('p_bhp');if(f&&r('p_dsc')&&isDrag(f))d*=1-.06*r('p_dsc');if(r('p_pdef')){d*=1-.02*r('p_pdef')*stk(m,'p_pdef');addStk(m,'p_pdef',5)}
   if(G.buf.vall>0)d*=1-(G.vallV||0);if(nyMod('frail'))d*=1.2;if(f)d*=1-Math.min(.6,kfMul(m,f,'res'))}
  d=Math.max(1,Math.round(d));
- if((G.ev||G.dyn||G.tower||G.hnmRun||(f&&f.hnm))&&G.ev!=='maat'){const hp=m.s.hp,x=d/hp;if(x>.4){let y=.4*Math.pow(x/.4,.45);if((f?f.d:G.d||0)<=plvG()+8)y=Math.min(y,(f?f.hmS:G.hard)?1.05:.8);d=Math.max(1,Math.round(y*hp))}}
+ if((G.ev||G.dyn||G.tower||G.hnmRun||(f&&f.hnm))&&G.ev!=='maat'){const hp=m.s.hp,x=d/hp;if(x>.4){let y=.4*Math.pow(x/.4,.45);if((f?f.d:G.d||0)<=plvG()+OVERLV)y=Math.min(y,.8);d=Math.max(1,Math.round(y*hp))}}
+ // stages too, except enraged foes there; foes far above the party stay deadly everywhere
+ {const q=STKF;if(q&&G.ev!=='maat'&&q.d<=plvG()+OVERLV&&(typeof G.si!=='number'||!(q.kind&&q.eng>ENRAGE[q.kind]))){d=Math.max(1,Math.min(d,Math.round(m.s.hp*.8)-(m.sd||0)));m.sd=(m.sd||0)+d}}
  if(m.hp-d<=0&&pr(m,'p_php')&&Math.random()<.3+.14*pr(m,'p_php')&&once(m,'p_php')){if(sj(m,'paladin')){m.hp=Math.max(m.hp,m.s.hp*.4)+1;d=1}else d=Math.max(0,m.hp-1);pop('Fealty!',memX(m),GY-44,'#ffe080')}
  m.hp-=d;m.tk=(m.tk||0)+d;if(m.st&&!sj(m,'warrior'))delete m.st.p_atk;
  if(f&&pr(m,'p_hp')&&Math.random()<.08+.04*pr(m,'p_hp'))hurtFoe(f,Math.round(m.s.atk*1.5),false);
@@ -2043,8 +2048,11 @@ const EVH=[
  {k:'woe',n:'Walk of Echoes',ico:'wisp',d:'Fifteen confluxes, Kupofried weapons, Echo Fragments',card:()=>woeCard(),st:()=>(woS().best+1)+'/15 · '+nf(woS().frag)+' fragments'},
  {k:'ein',n:'Einherjar',ico:'gigas',d:'The final test. Needs gear from every event',card:()=>einCard(),st:()=>{const E=eS();return E.lamp+' lamps · '+nf(E.ich)+' Ichor'}}];
 const hardBtn=()=>`<button class="btn ${S.hard?'on':'alt'} wide" id="hardb" style="margin:10px 0${S.hard?';background:linear-gradient(#c23a4c,#7a1626);color:#fff':''}">Hard Mode: ${S.hard?'ON':'OFF'}<br><small>${S.hard?'Foes match your party\'s gear. +50% gold and XP, plus bonus loot when you win.':'Turn on to make foes match your party\'s gear, for better rewards.'}</small></button>`;
+/* foes more than OVERLV levels above the party ignore the one-hit limit, so say so on the event's page */
+function overWarn(k){const f=EVLV[k];if(!f)return '';const [a,z]=f(),cy=S.cycle*NST,L=powLv(),t=L+OVERLV;if(z+cy<=t)return '';
+ return `<p class="hint" style="color:${a+cy>t?'#ff6060':'#ffa040'}">${a+cy>t?'Too high level. ':''}Your party is Lv ${L}. Foes above Lv ${t} can kill anyone in one hit.</p>`}
 function eventsTab(){
- if(evSub){const e=EVH.find(x=>x.k===evSub);if(e)return `<div class="phead"><button class="back" data-ev="">◀ EVENTS</button><div><b>${e.n}</b><small>${e.d}</small></div></div>${e.card()}`}
+ if(evSub){const e=EVH.find(x=>x.k===evSub);if(e)return `<div class="phead"><button class="back" data-ev="">◀ EVENTS</button><div><b>${e.n}</b><small>${e.d}</small></div></div>${overWarn(e.k)}${e.card()}`}
  const cy=S.cycle*NST,lvOf=e=>EVLV[e.k]?EVLV[e.k]():null,ord=[...EVH].sort((a,b)=>{const x=lvOf(a),y=lvOf(b);return (x?x[0]:-1)-(y?y[0]:-1)});
  const tiles=ord.map(e=>{const html=e.card(),lk=isLocked(html),hot=!lk&&e.hot&&e.hot(),lv=lvOf(e),rd=lk?null:evReady(e.k),off=e.k==='tower'?0:cy;return `<button class="evt${lk?' lk':''}${hot?' hot':''}" data-ev="${e.k}"><canvas data-s="${e.ico}" width="16" height="16"></canvas><span><b>${e.n}</b>${lv?`<small class="evlv">Lv ${lv[0]+off}–${lv[1]+off}${rd?` · <i style="color:${rd[1]}">● ${rd[0]}</i>`:''}</small>`:''}<small>${lk?'🔒 '+lockMsg(html):e.st()}</small></span></button>`}).join('');
  return `<div class="phead"><div><b>Events</b><small>Endgame content, sorted from easiest to hardest. ● shows where your party's power sits in each event's level range: Outgrown, your level inside the range, Tough (just below it) or Too strong. Gear from each event is built to carry you into the next.</small></div></div>${hardBtn()}<div class="evg">${tiles}</div>`}

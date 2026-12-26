@@ -10,7 +10,7 @@ modOn('kill',f=>{if(G&&G.hard&&f.kind===2&&f.hmS&&f.eng>0)(G.hmB=G.hmB||[]).push
 function learn(won){const key=G.hard.key;if(!key||!G.ents.some(f=>f.type==='foe'&&f.hmS))return;const k=Object.assign({},hmK(G.dyn?'dyn':G.ev||G.si)),b=G.hmB||[];
  if(b.length){const t=b.reduce((x,y)=>x+y,0)/b.length;k.h=clampH(k.h*clampH(Math.pow((b.length>1?35:48)/t,.7),.7,won?1.8:1)*(won?1:.88),.5,4)}
  const ko=G.hmKos||0,low=G.hmLow==null?1:G.hmLow;
- k.a=clampH(k.a*(won?(ko>=5?.93:ko?1:low>.4?1.35:low>.2?1.2:1.08):.82),.6,5);
+ k.a=clampH(k.a*(won?(ko>=5?.93:ko?1:low>.4?1.35:low>.2?1.2:1.08):.82),.6,HM_AMAX);
  if(!won&&!b.length)k.h=clampH(k.h*.92,.6,4);
  k.h=+k.h.toFixed(3);k.a=+k.a.toFixed(3);S.hardK[key]=k;if(G.ev||G.dyn)S.hardK['ev:'+key.split(':')[1]]=k; // starting point for events not tried yet
  G.hmB=[]}
